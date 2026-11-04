@@ -200,9 +200,9 @@ function config(code) {
     project.configs[code] = {
       type: c.type,
       senderCode: c.code,
-      samples: c.type === 'daq' ? 1000 : 16,
-      intervalUs: c.type === 'daq' ? (c.code.includes('200K') ? 5 : 100) : 1000000,
-      publishMs: 1000,
+      samples: c.type === 'daq' ? (c.code.includes('200K') ? 20000 : 1000) : 16,
+      intervalUs: c.type === 'daq' ? (c.code.includes('200K') ? 5 : 100) : 50000,
+      publishMs: c.type === 'daq' ? 100 : 1000,
       jitter: 0,
       count: 0,
       signals: points(code).map((p, i) => defaultSignal(p, c.type, i))
@@ -578,7 +578,10 @@ $('applyPresetBtn').onclick = () => {
       project.selected = collectors().map(c => c.code);
       collectors().forEach(c => {
         const cfg = config(c.code);
-        cfg.publishMs = 1000;
+        cfg.samples = c.type === 'daq' ? (c.code.includes('200K') ? 20000 : 1000) : 16;
+        cfg.intervalUs = c.type === 'daq' ? (c.code.includes('200K') ? 5 : 100) : 50000;
+        cfg.publishMs = c.type === 'daq' ? 100 : 1000;
+        cfg.jitter = 0;
         cfg.signals.forEach((s, i) => {
           const p = points(c.code)[i];
           if (p) Object.assign(s, defaultSignal(p, c.type, i));
@@ -745,6 +748,11 @@ async function loadProductionBaseline() {
     renderProject();
     notice('');
     toast('✅ 13 采集来源 (8 DAQ + 5 PLC) 与 508 物理测点生产基线载入就绪！');
+    setTimeout(() => {
+      if (currentCode && $('previewBtn') && !latestPacket) {
+        $('previewBtn').click();
+      }
+    }, 150);
   });
 }
 
@@ -806,7 +814,20 @@ for (const key of ['samples', 'intervalUs', 'publishMs', 'count', 'jitter']) {
     if (running(currentCode)) return;
     const value = Number(e.target.value);
     if (!Number.isFinite(value) || e.target.value === '') { renderEditor(); return; }
-    config(currentCode)[key] = key === 'jitter' ? value / 100 : value;
+    const cfg = config(currentCode);
+    cfg[key] = key === 'jitter' ? value / 100 : value;
+
+    // 连续 DAQ 自动保持微秒等式：点数 × 采样间隔 = 上报周期 (μs)
+    if (cfg.type === 'daq') {
+      if (key === 'samples' || key === 'intervalUs') {
+        cfg.publishMs = Math.max(10, Math.round(cfg.samples * cfg.intervalUs / 1000));
+        $('publishMs').value = cfg.publishMs;
+      } else if (key === 'publishMs') {
+        cfg.samples = Math.max(1, Math.round(cfg.publishMs * 1000 / cfg.intervalUs));
+        $('samples').value = cfg.samples;
+      }
+    }
+
     persist();
     timingHint();
     invalidatePreview();
@@ -931,7 +952,9 @@ if (!project.assets || !project.assets.collectors?.length) {
   loadProductionBaseline();
 } else {
   renderProject();
-  drawWave([]);
+  setTimeout(() => {
+    if (currentCode && $('previewBtn') && !latestPacket) $('previewBtn').click();
+  }, 150);
   refreshStatus();
 }
 
