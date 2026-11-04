@@ -1,0 +1,15 @@
+server:
+  address: 127.0.0.1
+  port: 19090
+  error:
+    include-message: never
+spring:
+  main:
+    allow-circular-references: false
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      accept-float-as-int: false

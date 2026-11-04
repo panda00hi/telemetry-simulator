@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FieldLab — 工艺数采与算法调试工作台</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- 顶部精细 46px Top Shell -->
+  <header class="topbar">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <a class="brand" href="/">
+        <div class="brand-mark">FL</div>
+        <div class="brand-title">
+          <strong>FIELDLAB</strong>
+          <span class="sep">/</span>
+          <span>工艺数采与算法调试台</span>
+        </div>
+      </a>
+      <span class="version-pill">v2.4-stable</span>
+    </div>
+
+    <!-- 中部通信状态胶囊群 -->
+    <div class="status-capsules">
+      <!-- 主系统资产状态 -->
+      <div class="status-capsule" title="主系统 HTTP 契约接口">
+        <span id="assetDot" class="status-dot"></span>
+        <span>主系统:</span>
+        <strong id="platformAddress">127.0.0.1:18880</strong>
+        <span id="assetStatus" class="badge neutral">未读取</span>
+        <button id="loadAssets" class="text-btn" title="从主系统读取资产或刷新基线">同步</button>
+        <button id="demoBtn" class="text-btn" title="加载全量 13 流生产基准">生产基线</button>
+        <button id="phmPreset" hidden></button>
+      </div>
+
+      <!-- MQTT Broker 状态 -->
+      <div class="status-capsule" title="MQTT Broker 通信状态">
+        <span id="brokerDot" class="status-dot"></span>
+        <span>Broker:</span>
+        <strong id="brokerAddress">127.0.0.1:1883</strong>
+        <span class="type-badge" style="font-size:9px; padding:0 4px;" title="认证凭据锁定为 mock/mock">mock</span>
+        <span id="brokerStatus" class="badge neutral">未连接</span>
+        <button id="connectBroker" class="text-btn" style="color:var(--text); font-weight:600;">连接</button>
+        <button id="disconnectBroker" class="text-btn" style="color:var(--negative);" hidden>断开</button>
+      </div>
+
+      <!-- 时间基准指示 -->
+      <div class="status-capsule" title="工业协议微秒时钟基准">
+        <span class="status-dot active"></span>
+        <span>时钟基准:</span>
+        <strong id="liveMicros" class="mono">μs (微秒)</strong>
+      </div>
+    </div>
+
+    <!-- 顶栏右侧辅助操作与预设 -->
+    <div class="top-actions">
+      <!-- 预置场景快速载入 -->
+      <div class="preset-container">
+        <select id="scenarioPreset" class="preset-select" aria-label="快捷预置场景">
+          <option value="custom">-- 快捷预置场景 --</option>
+          <option value="normal">全厂平稳运转基线 (全13流 508测点)</option>
+          <option value="h202_warn">H202 供料戽斗振动预警 (+300%)</option>
+          <option value="v126_leak">V126 压空缓冲罐泄漏告警</option>
+          <option value="plc_loss">PLC 楼层数据丢包抖动</option>
+        </select>
+        <button id="applyPresetBtn" class="primary" style="height:26px; padding:0 8px; font-size:11px;">载入</button>
+      </div>
+
+      <div style="height:16px; width:1px; background:var(--border);"></div>
+
+      <select id="projectSelect" class="preset-select" style="height:26px; max-width:140px;" aria-label="项目列表"></select>
+      <button id="projectSettings" class="quiet" style="height:26px; font-size:11px;">设置</button>
+      <button id="exportBtn" class="quiet" style="height:26px; font-size:11px;">导出</button>
+      <button id="importBtn" class="quiet" style="height:26px; font-size:11px;">导入</button>
+      <input id="importFile" type="file" accept="application/json" hidden>
+    </div>
+  </header>
+
+  <!-- 紧凑 Telemetry Counter Strip (替换原 4 个冗余 KPI 巨石卡片) -->
+  <section class="telemetry-counter-strip">
+    <div class="counter-item">
+      <span class="counter-label">采集来源:</span>
+      <strong id="selectedStat">0</strong>
+      <span class="counter-sub">/ <span id="totalCollectorsStat">0</span> 已选</span>
+    </div>
+    <span class="counter-sep">|</span>
+    <div class="counter-item">
+      <span class="counter-label">推流引擎:</span>
+      <strong id="runningStat">0</strong>
+      <span class="counter-sub">路活跃</span>
+    </div>
+    <span class="counter-sep">|</span>
+    <div class="counter-item">
+      <span class="counter-label">已发包数:</span>
+      <strong id="packetsStat">0</strong>
+      <span class="counter-sub">pkts</span>
+    </div>
+    <span class="counter-sep">|</span>
+    <div class="counter-item">
+      <span class="counter-label">传输吞吐:</span>
+      <strong id="bytesStat">0 B</strong>
+    </div>
+    <span class="counter-sep">|</span>
+    <div class="counter-item">
+      <span class="counter-label">时间协议:</span>
+      <strong class="mono" style="font-size:11px; font-weight:500;">DAQ tsMode=-1 / PLC 显式</strong>
+    </div>
+    <div style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+      <span id="saved" style="font-size:11px; color:var(--faint);">已就绪</span>
+    </div>
+  </section>
+
+  <!-- 工作台选项卡导航 -->
+  <nav class="workbench-tabs" aria-label="工作台主功能">
+    <button data-view="collectorPage" class="tab-btn active">01 采集推流 (Telemetry)</button>
+    <button data-view="algorithmPage" class="tab-btn">02 算法与诊断 (Algorithm)</button>
+    <button data-view="verificationPage" class="tab-btn">03 SSE 实时接收核验</button>
+  </nav>
+
+  <main>
+    <!-- 内嵌微弱消息通知（遵守 §11：错误在发生区域局部提示，绝无全屏大红横幅） -->
+    <div id="notice" class="local-notice" hidden></div>
+
+    <!-- Tab 1: 模拟数采推流工作台 -->
+    <div id="collectorPage">
+      <section class="workspace-grid">
+        <!-- 左侧采集来源总线 (280px) -->
+        <aside class="sheet-panel">
+          <div class="panel-header">
+            <h2>采集来源总线 <span id="collectorCount" class="count-chip">0</span></h2>
+            <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:var(--muted); cursor:pointer;">
+              <input id="selectVisible" type="checkbox"> 全选可见
+            </label>
+          </div>
+          <div class="list-filter-bar">
+            <input id="search" placeholder="筛选名称、编码或频次..." aria-label="搜索采集器">
+            <div class="filter-toggle-group">
+              <button class="active" data-filter="all">全部 (13)</button>
+              <button data-filter="daq">DAQ 板卡 (8)</button>
+              <button data-filter="plc">PLC 楼层 (5)</button>
+            </div>
+          </div>
+          <div id="collectorList" class="collector-scroll"></div>
+          <div id="cacheTime" class="panel-footer-note">
+            从主系统读取资产后开始配置
+          </div>
+        </aside>
+
+        <!-- 中间参数与信号调音台 (自适应) -->
+        <section class="sheet-panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="editorTitle">请在左侧选择采集来源</h2>
+              <span id="editorSubtitle" style="font-size:11px; color:var(--muted);">勾选用于批量推流调度，点击名称展开调音台</span>
+            </div>
+            <span id="editorType" class="tag-code" hidden></span>
+          </div>
+
+          <!-- 精致低饱和等待态（杜绝粗苯大雷达图标） -->
+          <div id="emptyEditor" class="empty-workbench">
+            <div class="empty-mark">FL-BUS</div>
+            <h3>现场数采信号调音台就绪</h3>
+            <p>已预置包含 5 大工艺系统（供料/过滤/炉尾气/压空/负压）、13 个采集流与 508 个物理测点的全量工业基准。</p>
+            <div style="display:flex; gap:8px; justify-content:center; margin-top:14px;">
+              <button id="loadBaselineBtn" class="primary" style="height:30px; font-size:12px;">载入 13 流生产基准</button>
+              <button id="emptySetup" class="quiet" style="height:30px; font-size:12px;">检查连接配置</button>
+            </div>
+          </div>
+
+          <div id="editorBody" class="editor-container" hidden>
+            <div class="group-label">
+              <span>采样调度与时间基线 (微秒级对齐)</span>
+              <span id="lockNote" style="color:var(--warning); font-size:10px;"></span>
+            </div>
+
+            <div class="param-grid">
+              <div class="field-box">
+                <label for="senderCode">发送采集器 code</label>
+                <input id="senderCode" type="text" maxlength="64">
+              </div>
+              <div class="field-box">
+                <label for="samples">单包采样点数 (samples)</label>
+                <input id="samples" type="number" min="1" max="100000">
+              </div>
+              <div class="field-box">
+                <label for="intervalUs">采样间隔 intervalUs (μs)</label>
+                <input id="intervalUs" type="number" min="1">
+              </div>
+              <div class="field-box">
+                <label for="publishMs">上报周期 (ms)</label>
+                <input id="publishMs" type="number" min="10">
+              </div>
+              <div class="field-box">
+                <label for="count">发送包数 (0 为持续流)</label>
+                <input id="count" type="number" min="0">
+              </div>
+              <div class="field-box" id="jitterLabel">
+                <label for="jitter">PLC 显式间隔抖动 (%)</label>
+                <input id="jitter" type="number" min="0" max="90">
+              </div>
+            </div>
+
+            <div id="timingHint" class="timing-badge"></div>
+
+            <!-- 即时异常注入操作药丸组 (Clean Anomaly Strip) -->
+            <div class="quick-action-strip">
+              <div class="action-title">
+                <span>⚡ 测点即时异常注入</span>
+                <span style="font-weight:400; color:var(--muted); font-size:10px;">用于核验主系统告警引擎与清洗容错</span>
+              </div>
+              <div class="action-pills">
+                <button type="button" id="injectShock" class="pill-action alert">振动超标冲击 (+300%)</button>
+                <button type="button" id="injectUnbalance" class="pill-action warn">三相缺相断线</button>
+                <button type="button" id="injectLeak" class="pill-action warn">压力泄漏 (-50%)</button>
+                <button type="button" id="injectZero" class="pill-action">信号断线归零</button>
+                <button type="button" id="injectRestore" class="pill-action" style="margin-left:auto;">↺ 恢复基准</button>
+              </div>
+            </div>
+
+            <div class="group-label">
+              <span>测点物理通道映射 <small id="pointCount" style="color:var(--faint); font-weight:400;"></small></span>
+              <div style="display:flex; gap:4px;">
+                <button id="allPoints" class="text-btn">全选</button>
+                <button id="noPoints" class="text-btn">清空</button>
+                <button id="copySignal" class="text-btn">复制到已选</button>
+              </div>
+            </div>
+
+            <div class="table-frame" style="max-height:220px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:28px;"><span class="sr-only">启用</span></th>
+                    <th>测点名称 / 编码</th>
+                    <th style="width:65px;">单位</th>
+                    <th style="width:130px;">发生波形规则</th>
+                  </tr>
+                </thead>
+                <tbody id="pointsTable"></tbody>
+              </table>
+            </div>
+
+            <!-- 测点调音器 -->
+            <div id="signalEditor" class="signal-well" hidden>
+              <div class="group-label" style="margin-bottom:4px;">
+                <span>测点调音器: <span id="signalCode" style="color:var(--accent);"></span></span>
+              </div>
+              <div class="signal-tuning-grid" id="signalFields"></div>
+            </div>
+
+            <!-- 单机底部操作 -->
+            <div class="editor-bottom-bar">
+              <button id="previewBtn">预览波形与报文</button>
+              <button id="sendOnce" class="quiet">点发单包</button>
+              <button id="startOne" class="primary" style="margin-left:auto;">启动此路推流</button>
+              <button id="stopOne" class="danger" style="margin-left:auto;" hidden>停止此路</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 右侧波形与报文透视 (440px Precision Scope) -->
+        <aside class="sheet-panel">
+          <div class="panel-header">
+            <h2>波形与报文透视</h2>
+            <span class="badge neutral">示波器 & 协议报文</span>
+          </div>
+
+          <div class="scope-panel-body">
+            <div class="group-label">MQTT 发布 TOPIC 契约</div>
+            <div id="topicPreview" class="topic-tag">—</div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+              <span class="group-label" style="margin-bottom:0;">示波器波形 (高精度蓝色曲线)</span>
+              <span id="chartMeta" style="font-size:10px; color:var(--muted);">等待生成</span>
+            </div>
+
+            <div class="canvas-holder">
+              <canvas id="waveform" width="600" height="260" aria-label="波形预览图"></canvas>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+              <span class="group-label" style="margin-bottom:0;">格式化 JSON 报文</span>
+              <div style="display:flex; gap:6px;">
+                <button id="copyJsonBtn" class="text-btn">复制 JSON</button>
+                <button id="downloadPacket" class="text-btn" disabled>下载文件</button>
+              </div>
+            </div>
+            <pre id="packetPreview">生成波形或点发单包后，在此实时查看工业协议对齐的 JSON 报文。</pre>
+          </div>
+        </aside>
+      </section>
+
+      <!-- 底部推流监视与事件流水 -->
+      <section class="sheet-panel" style="margin-top:12px;">
+        <div class="panel-header">
+          <h2>推流监视与事件流水 <span style="font-size:11px; color:var(--muted); font-weight:400;">(每 2 秒同步)</span></h2>
+          <button id="exportLogs" class="text-btn">导出日志</button>
+        </div>
+        <div class="stream-grid">
+          <div class="table-frame" style="max-height:160px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>采集器 code</th>
+                  <th>状态</th>
+                  <th>确认包数</th>
+                  <th>失败</th>
+                  <th>最后确认时间</th>
+                </tr>
+              </thead>
+              <tbody id="runsTable">
+                <tr><td colspan="5" style="color:var(--muted); text-align:center; padding:16px;">尚无运行推流记录</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="logs" class="logs-window">连接 MQTT 后，运行调度与推流事件将在此流式打印...</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tab 2: 算法与诊断模拟控制台 -->
+    <section id="algorithmPage" hidden>
+      <section class="sheet-panel">
+        <div class="panel-header">
+          <div>
+            <h2>算法与健康诊断模拟控制台</h2>
+            <span style="font-size:11px; color:var(--muted);">向 algorithm/up 发布符合主系统字典定义的特征值与诊断结果</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="loadAlgoBaselineBtn" class="quiet" style="font-size:11px;">载入 43 组算法基准</button>
+            <button id="loadCatalog" class="primary">读取主系统字典</button>
+          </div>
+        </div>
+
+        <div style="padding:16px 20px;">
+          <div id="catalogStatus" style="font-size:11px; color:var(--muted); margin-bottom:12px; background:var(--surface-raised); padding:8px 12px; border-radius:4px; border:1px solid var(--border);">
+            请先读取算法配置，选择设备/部件算法组。
+          </div>
+
+          <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:14px; margin-bottom:12px;">
+            <div class="field-box">
+              <label for="algorithmGroup">平台算法部件组 (43 组基准已就绪)</label>
+              <select id="algorithmGroup" style="width:100%;"><option value="">请先读取特征配置</option></select>
+            </div>
+            <div class="field-box">
+              <label for="producerCode">算法生产者标识 (producerCode)</label>
+              <input id="producerCode" value="ALG_SIM_01" maxlength="64">
+            </div>
+          </div>
+
+          <!-- 健康状态选择胶囊 -->
+          <div class="group-label">部件健康状态 (HealthState 0/1/2/3)</div>
+          <div class="health-group">
+            <div class="health-option health-pill opt-0 active" data-health="0">
+              <strong>0 · 正常健康</strong>
+              <small>指标平稳</small>
+            </div>
+            <div class="health-option health-pill opt-1" data-health="1">
+              <strong>1 · 关注待观察</strong>
+              <small>轻微波动</small>
+            </div>
+            <div class="health-option health-pill opt-2" data-health="2">
+              <strong>2 · 预警 Warning</strong>
+              <small>达到预警阈值</small>
+            </div>
+            <div class="health-option health-pill opt-3" data-health="3">
+              <strong>3 · 紧急报警 Alarm</strong>
+              <small>严重超标异常</small>
+            </div>
+          </div>
+          <input id="algorithmHealth" type="hidden" value="0">
+
+          <!-- 评分推杆 -->
+          <div class="group-label">综合评分模拟推杆 (0 ~ 100 分)</div>
+          <div class="fader-grid">
+            <div class="fader-cell">
+              <div class="fader-top">
+                <strong>机械评分 (jx_score)</strong>
+                <span id="jxScoreVal" class="fader-value">92.0</span>
+              </div>
+              <input id="jxScoreRange" type="range" min="0" max="100" value="92" step="0.5">
+            </div>
+            <div class="fader-cell">
+              <div class="fader-top">
+                <strong>工艺评分 (gy_score)</strong>
+                <span id="gyScoreVal" class="fader-value">88.5</span>
+              </div>
+              <input id="gyScoreRange" type="range" min="0" max="100" value="88.5" step="0.5">
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0;">
+            <div class="field-box">
+              <label for="algorithmDelay">模拟计算延时 (ms)</label>
+              <input id="algorithmDelay" type="number" value="200" min="0">
+            </div>
+            <div class="field-box">
+              <label for="algorithmFault">诊断故障标识 (faultAlarmFlag)</label>
+              <input id="algorithmFault" type="number" value="0" min="0">
+            </div>
+          </div>
+
+          <div style="display:flex; gap:18px; align-items:center; margin-bottom:12px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;"><input id="emitFeature" type="checkbox" checked> 发送特征包 (feature/up)</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;"><input id="emitDiag" type="checkbox" checked> 发送诊断包 (diag/up)</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;"><input id="linkedAlgorithm" type="checkbox"> 逐包联动原始数据推流</label>
+          </div>
+
+          <div id="algorithmSource" style="font-size:11px; color:var(--muted); margin-bottom:8px;"></div>
+
+          <div class="table-frame" style="max-height:280px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px;">seq</th>
+                  <th>平台算法特征</th>
+                  <th>模拟计算方式</th>
+                  <th>来源测点 (物理绑定)</th>
+                  <th>设定数值</th>
+                </tr>
+              </thead>
+              <tbody id="algorithmRules"></tbody>
+            </table>
+          </div>
+
+          <!-- 来源包推流 -->
+          <div style="margin-top:14px; background:var(--surface-raised); padding:12px; border-radius:var(--radius-sm); border:1px solid var(--border);">
+            <div class="group-label">关联来源原始包进行算法推流</div>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <select id="sourceBatch" style="flex:1;"><option value="">尚无已确认的来源原始包</option></select>
+              <button id="refreshBatches">刷新来源</button>
+              <button id="previewAlgorithm">预览算法 JSON</button>
+              <button id="sendAlgorithm" class="primary">推送算法结果</button>
+            </div>
+            <pre id="algorithmPacket" style="margin-top:8px; max-height:200px;">等待选择算法组与来源原始包...</pre>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- Tab 3: SSE 实时核验 -->
+    <section id="verificationPage" hidden>
+      <section class="sheet-panel">
+        <div class="panel-header">
+          <div>
+            <h2>主系统 SSE 实时接收核验</h2>
+            <span style="font-size:11px; color:var(--muted);">验证主系统推流的原始数据、特征趋势及告警事件</span>
+          </div>
+          <span id="sseState" class="badge neutral">未订阅</span>
+        </div>
+
+        <div style="padding:16px 20px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:12px;">
+            <div class="field-box">
+              <label for="sseTarget">订阅设备 / 采集器</label>
+              <select id="sseTarget"><option value="">请先读取资产或配置</option></select>
+            </div>
+            <div class="field-box">
+              <label for="sseClient">逻辑客户端 ID</label>
+              <input id="sseClient">
+            </div>
+          </div>
+
+          <div style="display:flex; gap:18px; align-items:center; margin-bottom:12px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;"><input id="watchRaw" type="checkbox" checked> 原始波形 (RAW_DATA)</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;"><input id="watchFeature" type="checkbox" checked> 算法特征 (ALGO_FEATURE)</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;"><input id="watchStatus" type="checkbox" checked> 状态快照 (STATUS_DASHBOARD)</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;"><input id="sseAuto" type="checkbox" checked> 自动重连</label>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button id="startSse" class="primary">连接主系统 SSE</button>
+            <button id="stopSse" class="danger" disabled>断开</button>
+            <button id="clearSse" class="quiet">清空视图</button>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin:14px 0;">
+            <div class="fader-cell"><span>原始波形帧</span><strong id="rawFrames" class="fader-value">0</strong></div>
+            <div class="fader-cell"><span>特征数据帧</span><strong id="featureFrames" class="fader-value">0</strong></div>
+            <div class="fader-cell"><span>状态快照帧</span><strong id="statusFrames" class="fader-value">0</strong></div>
+            <div class="fader-cell"><span>最近业务事件</span><strong id="lastEventTime" style="font-size:12px; color:var(--text)">—</strong></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="canvas-holder">
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <span class="group-label" style="margin-bottom:0;">实收原始波形</span>
+                <select id="receivedPoint" style="font-size:11px; padding:2px 6px; height:24px;"></select>
+              </div>
+              <canvas id="receivedWave" width="500" height="180"></canvas>
+            </div>
+            <div class="canvas-holder">
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <span class="group-label" style="margin-bottom:0;">实收特征趋势</span>
+                <select id="receivedFeature" style="font-size:11px; padding:2px 6px; height:24px;"></select>
+              </div>
+              <canvas id="featureWave" width="500" height="180"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- 底部常驻控制条 (Runbar) -->
+  <footer class="runbar">
+    <div class="runbar-left">
+      <span class="status-dot"></span>
+      <strong id="footerStatus">就绪</strong>
+      <span style="font-size:11px; color:var(--muted)">· 模拟服务端口 19090 · 真实微秒时间轴驱动</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button id="stopAll" class="danger">全部停止</button>
+      <button id="startSelected" class="primary">启动已选采集器 (<span id="startCount">0</span>)</button>
+    </div>
+  </footer>
+
+  <!-- 设置对话框 -->
+  <dialog id="settings">
+    <form id="settingsForm">
+      <div class="dialog-head">
+        <h2>项目与通信配置</h2>
+        <button type="button" id="closeSettings" class="quiet" aria-label="关闭">✕</button>
+      </div>
+      <div class="dialog-body">
+        <div class="field-box" style="margin-bottom:12px;">
+          <label for="settingName">项目名称</label>
+          <input id="settingName" required maxlength="80">
+        </div>
+
+        <h3>主系统 HTTP 接口 (标准 RESTful 规范，无 /list 动词)</h3>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+          <div class="field-box">
+            <label for="settingBase">主系统地址</label>
+            <input id="settingBase" type="url" placeholder="http://127.0.0.1:18880" required>
+          </div>
+          <div class="field-box">
+            <label for="settingToken">Bearer Token (可选)</label>
+            <input id="settingToken" type="password">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+          <div class="field-box">
+            <label for="settingCollectorsPath">采集器列表接口</label>
+            <input id="settingCollectorsPath" value="/api/v1/collectors" required>
+          </div>
+          <div class="field-box">
+            <label for="settingPointsPath">测点列表接口</label>
+            <input id="settingPointsPath" value="/api/v1/points" required>
+          </div>
+        </div>
+
+        <details>
+          <summary style="font-size:11px; color:var(--muted); cursor:pointer;">高级字段映射 (JSON Pointer)</summary>
+          <textarea id="settingMapping" rows="6" style="margin-top:6px; font-size:11px; font-family:var(--font-mono);"></textarea>
+        </details>
+
+        <h3>MQTT Broker 认证 (默认 mock / mock)</h3>
+        <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:10px;">
+          <div class="field-box">
+            <label for="settingHost">Broker IP/域名</label>
+            <input id="settingHost" required placeholder="127.0.0.1">
+          </div>
+          <div class="field-box">
+            <label for="settingPort">端口</label>
+            <input id="settingPort" type="number" min="1" max="65535" required value="1883">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+          <div class="field-box">
+            <label for="settingUser">用户名</label>
+            <input id="settingUser" value="mock">
+          </div>
+          <div class="field-box">
+            <label for="settingPassword">密码</label>
+            <input id="settingPassword" type="password" value="mock">
+          </div>
+        </div>
+
+        <div class="field-box" style="margin-bottom:12px;">
+          <label for="settingTopic">MQTT Topic 模板</label>
+          <input id="settingTopic" value="process/v1/collector/{collectorCode}/telemetry/up" required>
+        </div>
+
+        <div id="settingError" style="color:var(--negative); font-size:11px; margin-top:6px;"></div>
+      </div>
+
+      <div class="dialog-foot">
+        <button type="button" id="deleteProject" class="danger">删除当前项目</button>
+        <button type="submit" class="primary">保存设置</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 浮动提示 -->
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- 脚本 -->
+  <script src="/app.js"></script>
+  <script src="/experiments.js"></script>
+</body>
+</html>

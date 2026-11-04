@@ -1,0 +1,28 @@
+{
+  "batch": {
+    "id": "dce0d0e3-8ac9-4758-ae61-92fe3708731f",
+    "collectorCode": "DAQ_RACK_01",
+    "ts": 1792229228754000,
+    "createdAt": 1792229228779,
+    "samples": 10000,
+    "fields": [
+      "CD_MOTOR1_CUR_U",
+      "CD_MOTOR1_CUR_V",
+      "CD_MOTOR1_CUR_W",
+      "CD_MOTOR1_SPEED"
+    ],
+    "featurePublished": true,
+    "diagPublished": true,
+    "state": "confirmed",
+    "error": ""
+  },
+  "sourceLookupSamples": 10000,
+  "featureHistory": {
+    "timestamps": [
+      1792229228754000
+    ],
+    "values": [
+      12.727922061357855
+    ]
+  }
+}

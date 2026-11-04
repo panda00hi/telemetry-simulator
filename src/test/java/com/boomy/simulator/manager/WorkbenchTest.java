@@ -1,0 +1,133 @@
+package com.boomy.simulator.manager;
+
+import com.boomy.simulator.model.Models.BrokerReq;
+import com.boomy.simulator.model.Models.Packet;
+import com.boomy.simulator.model.Models.PlatformReq;
+import com.boomy.simulator.model.Models.RunReq;
+import com.boomy.simulator.model.Models.Signal;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class WorkbenchTest {
+    final PacketGenerator generator = new PacketGenerator();
+    final ObjectMapper mapper = new ObjectMapper();
+    Signal signal(String code) { return new Signal(code,"sine",0,10,50,0,0,0,1,1,10); }
+    RunReq req(String code, String type, long count) { return new RunReq(code,type,10,1000,10,0,count,
+            "phm/v1/collector/{collectorCode}/telemetry/up",List.of(signal("POINT_A"))); }
+
+    @Test void daqTimeAxisAndMatrixAreContinuous() {
+        RunReq r=req("DAQ_A","daq",0); generator.validate(r);
+        Packet a=generator.generate(r,1000000,0),b=generator.generate(r,1010000,10);
+        assertEquals("phm/v1/collector/DAQ_A/telemetry/up",a.topic());
+        assertEquals(1009000L,a.payload().get("ts")); assertEquals(1019000L,b.payload().get("ts"));
+        assertEquals(-1,a.payload().get("tsMode"));assertFalse(a.payload().containsKey("timestamps"));
+        assertEquals(List.of("POINT_A"),a.payload().get("fields"));
+        List<?> row=(List<?>)((List<?>)a.payload().get("values")).getFirst();assertEquals(10,row.size());
+        assertEquals(0.0,(double)row.getFirst(),1e-10);
+    }
+    @Test void plcExplicitTimeAxisIsStrictlyIncreasingAndHasNoInterval() {
+        RunReq r=new RunReq("PLC_A","plc",10,1000,30,0.8,0,req("X","plc",0).topicTemplate(),List.of(signal("PLC_TEMP")));
+        generator.validate(r); Packet p=generator.generate(r,1000000,0);
+        assertFalse(p.payload().containsKey("interval"));assertFalse(p.payload().containsKey("tsMode"));
+        List<?> times=(List<?>)p.payload().get("timestamps");assertEquals(times.getFirst(),p.payload().get("ts"));
+        for(int i=1;i<times.size();i++)assertTrue((long)times.get(i)>(long)times.get(i-1));
+    }
+    @Test void invalidTimingAndDuplicateChannelsAreRejected() {
+        RunReq bad=new RunReq("DAQ_A","daq",10,100,1000,0,0,req("X","daq",0).topicTemplate(),List.of(signal("P")));
+        assertThrows(IllegalArgumentException.class,()->generator.validate(bad));
+        RunReq duplicate=new RunReq("DAQ_A","daq",10,1000,10,0,0,bad.topicTemplate(),List.of(signal("P"),signal("P")));
+        assertThrows(IllegalArgumentException.class,()->generator.validate(duplicate));
+        RunReq plc=req("PLC_A","plc",0);assertDoesNotThrow(()->generator.validate(plc));
+    }
+    @Test void platformSupportsMappedFieldsAndCollectorScopedQueries() throws Exception {
+        HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        List<String> queries=new CopyOnWriteArrayList<>();
+        server.createContext("/collectors",exchange->{byte[] bytes="{\"items\":[{\"key\":\"a b\",\"serial\":\"PLC_A\",\"kind\":\"PLC\"}]}".getBytes(StandardCharsets.UTF_8);exchange.sendResponseHeaders(200,bytes.length);exchange.getResponseBody().write(bytes);exchange.close();});
+        server.createContext("/points",exchange->{queries.add(exchange.getRequestURI().getRawQuery());assertEquals("Bearer token",exchange.getRequestHeaders().getFirst("Authorization"));byte[] bytes="{\"items\":[{\"id\":1,\"code\":\"TEMP\"}]}".getBytes(StandardCharsets.UTF_8);exchange.sendResponseHeaders(200,bytes.length);exchange.getResponseBody().write(bytes);exchange.close();});
+        server.start();
+        try {
+            PlatformManager platform=new PlatformManager(mapper);
+            var assets=platform.load(new PlatformReq("http://127.0.0.1:"+server.getAddress().getPort(),"token","/collectors","/points?collector={collectorId}",Map.of("collectorsRoot","/items","pointsRoot","/items","collectorId","/key","collectorCode","/serial","collectorType","/kind","plcType","PLC")));
+            assertEquals("plc",assets.collectors().getFirst().type());assertEquals("a b",assets.points().getFirst().collectorId());
+            assertEquals(List.of("collector=a+b"),queries);
+            assertThrows(IllegalArgumentException.class,()->platform.load(new PlatformReq("http://127.0.0.1:"+server.getAddress().getPort(),"token","http://elsewhere.invalid/collectors","/points",Map.of())));
+        }finally{server.stop(0);}
+    }
+    @Test void realMqttWirePublishesQosOneAndStopsAtRequestedCount() throws Exception {
+        try(FakeBroker broker=new FakeBroker()) {
+            SimulationManager manager=new SimulationManager(generator,mapper,new AlgorithmManager(new PlatformManager(mapper)));
+            try {
+                manager.connect(new BrokerReq("127.0.0.1",broker.port(),"","",false));
+                manager.start(List.of(req("DAQ_A","daq",3),req("PLC_A","plc",2)));
+                await(()->manager.status().runs().size()==2&&manager.status().runs().stream().allMatch(r->r.state().equals("stopped")));
+                assertEquals(5,broker.packets.size());
+                assertEquals(5,manager.status().runs().stream().mapToLong(r->r.published()).sum());
+                assertTrue(broker.headers.stream().allMatch(h->h==0x32));
+                List<Long> daqTimes=new ArrayList<>();
+                for(String body:broker.packets){var json=mapper.readTree(body);if(json.has("interval"))daqTimes.add(json.get("ts").asLong());}
+                assertEquals(10000,daqTimes.get(1)-daqTimes.get(0));
+                assertEquals(10000,daqTimes.get(2)-daqTimes.get(1));
+            } finally {manager.disconnect();}
+        }
+    }
+    @Test void batchValidationDoesNotPartiallyStartAndStopHaltsPublishing() throws Exception {
+        try(FakeBroker broker=new FakeBroker()) {
+            SimulationManager manager=new SimulationManager(generator,mapper,new AlgorithmManager(new PlatformManager(mapper)));
+            try {
+                manager.connect(new BrokerReq("127.0.0.1",broker.port(),null,null,false));
+                assertThrows(IllegalArgumentException.class,()->manager.start(List.of(req("DAQ_A","daq",1),req("DAQ_A","daq",1))));
+                assertTrue(manager.status().runs().isEmpty());assertTrue(broker.packets.isEmpty());
+                manager.start(List.of(req("DAQ_A","daq",0)));await(()->broker.packets.size()>=2);
+                assertThrows(IllegalArgumentException.class,()->manager.connect(new BrokerReq("127.0.0.1",broker.port(),null,null,false)));
+                manager.stop(List.of());await(()->manager.status().runs().stream().allMatch(r->r.state().equals("stopped")));
+                int stoppedCount=broker.packets.size();Thread.sleep(60);assertEquals(stoppedCount,broker.packets.size());
+            } finally{manager.disconnect();}
+        }
+    }
+    @Test void droppedIdleConnectionReconnectsAndResumesWithoutBacklog() throws Exception {
+        try(FakeBroker broker=new FakeBroker()) {
+            SimulationManager manager=new SimulationManager(generator,mapper,new AlgorithmManager(new PlatformManager(mapper)));
+            try {
+                manager.connect(new BrokerReq("127.0.0.1",broker.port(),null,null,false));
+                RunReq slow=new RunReq("PLC_A","plc",1,1000,500,0,0,req("X","plc",0).topicTemplate(),List.of(signal("P")));
+                manager.start(List.of(slow));await(()->manager.status().runs().getFirst().published()>=1);
+                broker.socket.close();
+                await(()->manager.status().runs().getFirst().state().equals("reconnecting"));
+                await(()->manager.status().runs().getFirst().published()>=2);
+                assertTrue(manager.status().connected());
+                assertEquals(0,manager.status().runs().getFirst().failures());
+            } finally {manager.disconnect();}
+        }
+    }
+    void await(BooleanSupplier done) throws InterruptedException {
+        assertTimeoutPreemptively(Duration.ofSeconds(8),()->{while(!done.getAsBoolean())Thread.sleep(10);});
+    }
+    // A small MQTT 3.1.1 test peer exercises actual TCP CONNECT, PUBLISH and PUBACK bytes.
+    static class FakeBroker implements AutoCloseable {
+        final ServerSocket server = new ServerSocket(0,10,InetAddress.getLoopbackAddress());
+        final List<String> packets=new CopyOnWriteArrayList<>();
+        final List<Integer> headers=new CopyOnWriteArrayList<>();
+        volatile Socket socket;
+        final Thread thread;
+        FakeBroker() throws Exception {thread=Thread.ofVirtual().start(()->{while(!server.isClosed()){try(Socket accepted=server.accept()){socket=accepted;InputStream in=accepted.getInputStream();OutputStream out=accepted.getOutputStream();while(true){int header=in.read();if(header<0)break;int len=0,mult=1,b;do{b=in.read();if(b<0)return;len+=(b&127)*mult;mult*=128;}while((b&128)!=0);byte[] data=in.readNBytes(len);if((header>>4)==1){out.write(new byte[]{0x20,2,0,0});out.flush();}else if((header>>4)==3){int topicLen=((data[0]&255)<<8)|(data[1]&255);int pos=2+topicLen;headers.add(header);packets.add(new String(data,pos+2,data.length-pos-2,StandardCharsets.UTF_8));out.write(new byte[]{0x40,2,data[pos],data[pos+1]});out.flush();}else if((header>>4)==12){out.write(new byte[]{(byte)0xd0,0});out.flush();}else if((header>>4)==14)break;}}catch(Exception ignored){}}});}
+        int port(){return server.getLocalPort();}
+        public void close() throws Exception {if(socket!=null)socket.close();server.close();thread.join(1000);}
+    }
+}
