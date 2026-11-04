@@ -30,7 +30,13 @@ public final class Models {
                             String username, String password, boolean tls) {}
     public record Signal(@NotBlank @Size(max = 64) String code, @NotBlank String kind,
                          double offset, double amplitude, double frequency, double phase,
-                         double noise, double min, double max, double step, double period) {}
+                         double noise, double min, double max, double step, double period,
+                         String dataType) {
+        public Signal(String code, String kind, double offset, double amplitude, double frequency,
+                      double phase, double noise, double min, double max, double step, double period) {
+            this(code, kind, offset, amplitude, frequency, phase, noise, min, max, step, period, null);
+        }
+    }
     public record RunReq(@NotBlank @Pattern(regexp = "[A-Za-z_][A-Za-z0-9_]{0,63}") String code,
                          @NotBlank @Pattern(regexp = "daq|plc") String type,
                          @Min(1) @Max(100000) int samples,
@@ -50,6 +56,6 @@ public final class Models {
     public record Packet(String topic, Map<String, Object> payload) {}
     public record LogEntry(long at, String code, String level, String message) {}
     public record RunStatus(String code, String state, long published, long bytes, long failures,
-                            Long lastSentAt, String error) {}
+                            Long lastSentAt, long lastPacketBytes, String error) {}
     public record Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs, int pendingAlgorithms) {}
 }

@@ -28,9 +28,9 @@
       <div class="station-pill" title="主系统 HTTP 接口 (wd-process 18880)">
         <span id="assetDot" class="status-dot"></span>
         <span class="station-label">主系统:</span>
-        <span id="assetStatus" class="station-val">基线就绪 (13流)</span>
+        <span id="assetStatus" class="station-val">基线就绪 (12流)</span>
         <button id="loadAssets" class="ghost-btn" title="从主系统 18880 同步真实资产">同步</button>
-        <button id="demoBtn" class="ghost-btn" title="重载出厂 13 流 508 点基线">基线</button>
+        <button id="demoBtn" class="ghost-btn" title="重载出厂 12 流 508 点基线">基线</button>
         <button id="phmPreset" hidden></button>
       </div>
 
@@ -55,7 +55,7 @@
     <div class="action-station">
       <select id="scenarioPreset" class="preset-picker" aria-label="快捷演练场景">
         <option value="custom">-- 快捷演练场景 --</option>
-        <option value="normal">全厂平稳运转基线 (全13流 508测点)</option>
+        <option value="normal">全厂平稳运转基线 (全12流 508测点)</option>
         <option value="h202_warn">H202 供料戽斗振动预警 (+300%)</option>
         <option value="v126_leak">V126 压空缓冲罐泄漏告警</option>
         <option value="plc_loss">PLC 楼层数据丢包抖动</option>
@@ -89,7 +89,7 @@
       <div class="counter-group">
         <span>已选来源:</span>
         <strong id="selectedStat">0</strong>
-        <span>/ <span id="totalCollectorsStat">0</span></span>
+        <span>/ <span id="totalCollectorsStat">12</span></span>
       </div>
       <span class="counter-divider"></span>
       <div class="counter-group">
@@ -98,20 +98,27 @@
         <span>路</span>
       </div>
       <span class="counter-divider"></span>
-      <div class="counter-group">
-        <span>已发包数:</span>
-        <strong id="packetsStat">0</strong>
-        <span>pkts</span>
+      <div class="counter-group" title="当前所有活跃采集器每秒产生并序列化发送的网络载荷带宽">
+        <span>实时瞬时带宽:</span>
+        <strong id="liveBandwidthStat" class="mono" style="color:var(--accent);">0.00 B/s</strong>
+        <span id="liveMbpsStat" class="mono" style="font-size:10px; color:var(--text-muted);">(0.0 Mbps)</span>
+      </div>
+      <span class="counter-divider"></span>
+      <div class="counter-group" title="当前推流每秒穿透网络进入平台的浮点/整型测点总数">
+        <span>瞬时采样通量:</span>
+        <strong id="liveThroughputStat" class="mono">0 S/s</strong>
+      </div>
+      <span class="counter-divider"></span>
+      <div class="counter-group" title="每秒经由 MQTT Broker 投递的工业协议报文数 (PPS)">
+        <span>发包频度:</span>
+        <strong id="livePpsStat" class="mono">0</strong>
+        <span>pkts/s</span>
       </div>
       <span class="counter-divider"></span>
       <div class="counter-group">
-        <span>传输吞吐:</span>
-        <strong id="bytesStat">0 B</strong>
-      </div>
-      <span class="counter-divider"></span>
-      <div class="counter-group">
-        <span>时间契约:</span>
-        <span class="mono" style="color:var(--accent);">DAQ tsMode=-1 / PLC 显式微秒</span>
+        <span>累计传输:</span>
+        <strong id="bytesStat" class="mono">0 B</strong>
+        <span style="font-size:10px; color:var(--text-faint);">(<span id="packetsStat">0</span> pkts)</span>
       </div>
       <span class="counter-divider"></span>
       <div style="display:flex; gap:6px;">
@@ -143,9 +150,9 @@
               <input id="search" placeholder="筛选名称、编码或频率..." aria-label="搜索采集器">
             </div>
             <div class="filter-segments">
-              <button class="active" data-filter="all">全部 (13)</button>
+              <button class="active" data-filter="all">全部 (12)</button>
               <button data-filter="daq">DAQ 板卡 (8)</button>
-              <button data-filter="plc">PLC 楼层 (5)</button>
+              <button data-filter="plc">PLC 楼层 (4)</button>
             </div>
             <label style="display:flex; align-items:center; gap:6px; font-size:10px; color:var(--text-muted); cursor:pointer;">
               <input id="selectVisible" type="checkbox"> 勾选当前筛选可见项
@@ -153,7 +160,7 @@
           </div>
           <div id="collectorList" class="collector-cards-list"></div>
           <div id="cacheTime" style="padding:6px 10px; font-size:10px; color:var(--text-faint); border-top:1px solid var(--border); background:var(--surface-subtle);">
-            生产基线 13 采集流已装载
+            生产基线 12 采集流已装载
           </div>
         </aside>
 
@@ -176,7 +183,7 @@
             <div style="font-family:var(--font-mono); font-size:24px; font-weight:800; color:var(--text-faint); margin-bottom:8px;">FL-TELEMETRY</div>
             <h3 style="font-size:13px; font-weight:700; color:var(--text-main); margin-bottom:6px;">现场信号调音台待命</h3>
             <p style="color:var(--text-muted); font-size:11px; max-width:380px; line-height:1.6;">
-              已就绪全厂 5 大系统（供料/过滤/炉尾气/压空/负压）、13 个采集来源与 508 个物理测点的工业基线。<br>
+              已就绪全厂 5 大系统（供料/过滤/炉尾气/压空/负压）、12 个采集来源与 508 个物理测点的工业基线。<br>
               请在左侧总线点击任意采集来源展开调测。
             </p>
             <div style="display:flex; gap:8px; margin-top:16px;">
@@ -222,6 +229,9 @@
 
               <!-- 微秒连续公式校验条 -->
               <div id="timingHint" class="timing-verification-bar"></div>
+
+              <!-- 单路数据包与带宽压力估算条 -->
+              <div id="channelStressHint" class="channel-stress-hint"></div>
 
               <!-- 异常注入工具条 -->
               <div class="anomaly-rack">
@@ -273,14 +283,66 @@
           </div>
         </section>
 
-        <!-- 右栏 (420px): 虚拟数字示波器与工业协议透视 -->
+        <!-- 右栏 (420px): 资源负荷监测、数字示波器与工业协议透视 -->
         <aside class="studio-panel">
           <div class="panel-header">
-            <h2>虚拟数字示波器 (DSO)</h2>
+            <h2>遥测负荷与示波透视</h2>
             <span class="count-chip" id="chartMeta">等待生成</span>
           </div>
 
           <div class="inspector-deck">
+            <!-- 工业遥测总线负载与资源压力仪表 -->
+            <div class="bus-pressure-card">
+              <div class="pressure-header">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span class="pressure-title">总线吞吐与资源负荷</span>
+                  <span id="stressBadge" class="stress-badge idle">待命中</span>
+                </div>
+                <span id="liveBandwidthBadge" class="mono" style="font-size:11px; font-weight:700; color:var(--text-main);">0.00 B/s</span>
+              </div>
+
+              <!-- 动态负载量规进度槽 -->
+              <div class="stress-meter-wrap" title="总线网络带宽压力刻度 (0 ~ 30 MB/s)">
+                <div class="stress-track">
+                  <div id="stressBar" class="stress-bar" style="width: 0%;"></div>
+                </div>
+                <div class="stress-ticks">
+                  <span>0</span>
+                  <span>5M</span>
+                  <span>15M (高负载)</span>
+                  <span>30M+ (重载告警)</span>
+                </div>
+              </div>
+
+              <!-- 资源压力指标四宫格 -->
+              <div class="pressure-quad-grid">
+                <div class="pressure-quad-cell">
+                  <span class="quad-label">单包载荷 (Size)</span>
+                  <strong id="resPacketSize" class="quad-val mono">--</strong>
+                  <span id="resPacketSamples" class="quad-sub">单包 0 采样</span>
+                </div>
+                <div class="pressure-quad-cell">
+                  <span class="quad-label">瞬时带宽 (Rate)</span>
+                  <strong id="resNetRate" class="quad-val mono">0.00 B/s</strong>
+                  <span id="resNetMbps" class="quad-sub">0.0 Mbps</span>
+                </div>
+                <div class="pressure-quad-cell">
+                  <span class="quad-label">采样通量 (Throughput)</span>
+                  <strong id="resThroughput" class="quad-val mono">0 S/s</strong>
+                  <span id="resThroughputSub" class="quad-sub">点位吞吐基准</span>
+                </div>
+                <div class="pressure-quad-cell">
+                  <span class="quad-label">发包频度 (PPS)</span>
+                  <strong id="resPps" class="quad-val mono">0</strong>
+                  <span id="resPpsSub" class="quad-sub">pkts/s 消息流</span>
+                </div>
+              </div>
+
+              <div id="stressHint" class="stress-hint-box">
+                启动采集器推流或点击“生成波形与全报文预览”，即可在此实时体验高频工业数据流对系统、网络和 Broker 的吞吐压力。
+              </div>
+            </div>
+
             <!-- 示波器视口 -->
             <div class="dso-bezel">
               <div class="dso-hud-overlay">
@@ -318,20 +380,23 @@
       </section>
 
       <!-- 底部推流监控流水线 (130px) -->
-      <section style="height:130px; border-top:1px solid var(--border); background:var(--surface); display:grid; grid-template-columns:1fr 1fr; overflow:hidden;">
+      <section style="height:130px; border-top:1px solid var(--border); background:var(--surface); display:grid; grid-template-columns:1.2fr 0.8fr; overflow:hidden;">
         <div style="overflow-y:auto; border-right:1px solid var(--border);">
           <table class="channel-table">
             <thead>
               <tr>
                 <th>采集器 code</th>
                 <th>状态</th>
+                <th>单包尺寸</th>
+                <th>瞬时速率</th>
+                <th>采样深度</th>
                 <th>确认包数</th>
                 <th>失败</th>
                 <th>最后确认时间</th>
               </tr>
             </thead>
             <tbody id="runsTable">
-              <tr><td colspan="5" style="color:var(--text-faint); text-align:center; padding:12px;">尚无运行推流记录</td></tr>
+              <tr><td colspan="8" style="color:var(--text-faint); text-align:center; padding:12px;">尚无运行推流记录</td></tr>
             </tbody>
           </table>
         </div>

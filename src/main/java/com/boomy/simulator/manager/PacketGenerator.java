@@ -88,7 +88,7 @@ public class PacketGenerator {
 
     private double value(Signal s, double seconds, long index) {
         double random = ThreadLocalRandom.current().nextDouble(-1, 1);
-        return switch (s.kind()) {
+        double val = switch (s.kind()) {
             case "constant" -> s.offset();
             case "sine" -> s.offset() + s.amplitude() * Math.sin(2 * Math.PI * s.frequency() * seconds + Math.toRadians(s.phase())) + random * s.noise();
             case "noise" -> s.offset() + random * s.amplitude();
@@ -97,5 +97,15 @@ public class PacketGenerator {
             case "counter" -> s.offset() + s.step() * index;
             default -> throw new IllegalArgumentException("未知信号类型");
         };
+        if (s.dataType() != null) {
+            String dt = s.dataType().toLowerCase(Locale.ROOT);
+            if (dt.equals("integer") || dt.equals("int")) {
+                return Math.rint(val);
+            }
+            if (dt.equals("boolean") || dt.equals("bool")) {
+                return val > 0.5 ? 1.0 : 0.0;
+            }
+        }
+        return val;
     }
 }

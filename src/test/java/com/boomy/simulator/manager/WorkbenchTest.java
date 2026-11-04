@@ -116,6 +116,36 @@ class WorkbenchTest {
             } finally {manager.disconnect();}
         }
     }
+    @Test void integerAndBooleanSignalsAreRoundedWithoutFractions() {
+        Signal intSig = new Signal("PLC_CALCINER_R0346", "drift", 0.35, 3.0, 50, 0, 0.05, 0, 1, 1, 10, "integer");
+        Signal boolSig = new Signal("PLC_RUN_STATUS", "sine", 0.5, 1.0, 50, 0, 0.1, 0, 1, 1, 10, "boolean");
+        Signal floatSig = new Signal("PLC_FLOAT_VAL", "drift", 0.35, 3.0, 50, 0, 0.05, 0, 1, 1, 10, "float");
+
+        RunReq r = new RunReq("PLC_FLOOR_02", "plc", 20, 50000, 1000, 0, 0,
+                "process/v1/collector/{collectorCode}/telemetry/up", List.of(intSig, boolSig, floatSig));
+        generator.validate(r);
+        Packet p = generator.generate(r, 1000000L, 0);
+
+        @SuppressWarnings("unchecked")
+        List<List<Double>> values = (List<List<Double>>) p.payload().get("values");
+        List<Double> intRow = values.get(0);
+        List<Double> boolRow = values.get(1);
+        List<Double> floatRow = values.get(2);
+
+        assertEquals(20, intRow.size());
+        for (Double v : intRow) {
+            assertEquals(v, Math.rint(v), "整型测点生成值必须没有小数");
+        }
+
+        assertEquals(20, boolRow.size());
+        for (Double v : boolRow) {
+            assertTrue(v == 0.0 || v == 1.0, "布尔测点生成值必须为0.0或1.0");
+        }
+
+        // float测点允许保留小数
+        boolean hasFraction = floatRow.stream().anyMatch(v -> v != Math.rint(v));
+        assertTrue(hasFraction, "浮点测点可以保留小数");
+    }
     void await(BooleanSupplier done) throws InterruptedException {
         assertTimeoutPreemptively(Duration.ofSeconds(8),()->{while(!done.getAsBoolean())Thread.sleep(10);});
     }

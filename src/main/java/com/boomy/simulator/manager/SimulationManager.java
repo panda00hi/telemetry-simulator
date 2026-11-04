@@ -97,7 +97,7 @@ public class SimulationManager {
 
     public synchronized Status status() {
         List<RunStatus> states = jobs.values().stream().map(j -> new RunStatus(j.req.code(), j.state(), j.published,
-                j.bytes, j.failures, j.lastSentAt, j.error)).sorted((a, b) -> a.code().compareTo(b.code())).toList();
+                j.bytes, j.failures, j.lastSentAt, j.lastPacketBytes, j.error)).sorted((a, b) -> a.code().compareTo(b.code())).toList();
         List<LogEntry> entries;
         synchronized (logs) { entries = new ArrayList<>(logs); }
         return new Status(client != null && client.isConnected(), broker, states, entries, algorithmTasks.size());
@@ -184,7 +184,7 @@ public class SimulationManager {
         final Thread thread;
         volatile boolean running = true, cancelled;
         final Set<Thread> pending=ConcurrentHashMap.newKeySet();
-        volatile long published, bytes, failures;
+        volatile long published, bytes, failures, lastPacketBytes;
         volatile Long lastSentAt;
         volatile String error = "";
         volatile String phase = "running";
@@ -218,7 +218,7 @@ public class SimulationManager {
                         failures++; error = "MQTT 发布未确认，已停止；平台是否接收需要核对，避免自动重复发送";
                         log(req.code(), "error", error); break;
                     }
-                    published++; bytes += payload.length; lastSentAt = System.currentTimeMillis();
+                    published++; bytes += payload.length; lastPacketBytes = payload.length; lastSentAt = System.currentTimeMillis();
                     Batch source=remember(req,packet,payload);
                     if(req.algorithm()!=null) {
                         try{schedule(source,req.algorithm(),this);}

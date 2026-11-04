@@ -64,13 +64,6 @@
       "frequency": null
     },
     {
-      "id": "10",
-      "code": "PLC_FLOOR_03",
-      "name": "3楼PLC",
-      "type": "plc",
-      "frequency": null
-    },
-    {
       "id": "11",
       "code": "PLC_FLOOR_04",
       "name": "4楼PLC",

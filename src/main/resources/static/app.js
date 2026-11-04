@@ -49,7 +49,7 @@ try {
   activeId = projects[0].id;
 }
 
-// 自动对齐 wd-process 真实 REST 列表接口规范 (带 /list)
+// 自动对齐 wd-process 真实 REST 列表接口规范 (带 /list) 并深度净化旧缓存
 for (const p of projects) {
   if (p.platform) {
     if (!p.platform.collectorsPath || !p.platform.collectorsPath.endsWith('/list')) {
@@ -61,6 +61,19 @@ for (const p of projects) {
   }
   if (p.broker) {
     if (!p.broker.username || p.broker.username === 'wd-process') p.broker.username = 'mock';
+  }
+  // 彻底剔除已下线的 3 楼 PLC (PLC_FLOOR_03) 及关联残留
+  if (p.assets?.collectors) {
+    p.assets.collectors = p.assets.collectors.filter(c => c.code !== 'PLC_FLOOR_03');
+  }
+  if (p.assets?.points) {
+    p.assets.points = p.assets.points.filter(pt => pt.collectorCode !== 'PLC_FLOOR_03' && pt.collectorId !== '10');
+  }
+  if (Array.isArray(p.selected)) {
+    p.selected = p.selected.filter(code => code !== 'PLC_FLOOR_03');
+  }
+  if (p.configs && p.configs['PLC_FLOOR_03']) {
+    delete p.configs['PLC_FLOOR_03'];
   }
 }
 
@@ -184,27 +197,68 @@ function anyRunning() { return runtime.runs.some(r => ['running', 'reconnecting'
 
 function defaultSignal(point, type, index) {
   const code = point.code.toUpperCase();
-  const discrete = /RUN|STATUS|FLAG|BOOL/.test(code) || /bool/i.test(point.dataType);
+  const isBool = /bool/i.test(point.dataType) || /RUN|STATUS|FLAG|BOOL/.test(code);
+  const isInt = /int/i.test(point.dataType);
   const counter = /TOTAL|COUNT/.test(code);
+  let kind, offset, amplitude, noise, min = 0, max = 1, step = 1, period = 10;
+
+  if (isBool) {
+    kind = 'toggle';
+    offset = 0;
+    min = 0;
+    max = 1;
+    amplitude = 1;
+    noise = 0;
+  } else if (isInt) {
+    const isSwitch = /风机|切换|编号|位|状态/.test(point.name || '') || /R0068|R0069|R0070|R0071|R0072|R0073|R0208|R0346/.test(code);
+    if (isSwitch) {
+      kind = 'toggle';
+      offset = 0;
+      min = 0;
+      max = 1;
+      amplitude = 1;
+      noise = 0;
+      period = 10;
+    } else {
+      kind = 'drift';
+      offset = /TEMP/.test(code) ? 55 : /SPEED|SPD/.test(code) ? 1480 : /CUR|I_/.test(code) ? 8 : /VOL|V_/.test(code) ? 220 : /PRESSURE|P_/.test(code) ? 650 : 10;
+      amplitude = 5;
+      noise = 0;
+      period = 20;
+    }
+  } else if (counter) {
+    kind = 'counter';
+    offset = 1000;
+    amplitude = 0;
+    noise = 0;
+  } else {
+    kind = type === 'daq' ? 'sine' : 'drift';
+    offset = /TEMP/.test(code) ? 55 : /SPEED|SPD/.test(code) ? 1480 : /CUR|I_/.test(code) ? 8.2 : /VOL|V_/.test(code) ? 220 : /PRESSURE|P_/.test(code) ? 650 : 0.35;
+    amplitude = type === 'daq' ? (/CUR/.test(code) ? 2.5 : /VOL/.test(code) ? 10 : 0.25) : 3;
+    noise = 0.02;
+  }
+
   return {
     code: point.code,
+    dataType: point.dataType || (isBool ? 'boolean' : isInt ? 'integer' : 'float'),
     enabled: true,
-    kind: discrete ? 'toggle' : counter ? 'counter' : type === 'daq' ? 'sine' : 'drift',
-    offset: discrete ? 0 : counter ? 1000 : /TEMP/.test(code) ? 55 : /SPEED|SPD/.test(code) ? 1480 : /CUR|I_/.test(code) ? 8.2 : /VOL|V_/.test(code) ? 220 : /PRESSURE|P_/.test(code) ? 650 : 0.35,
-    amplitude: type === 'daq' ? (/CUR/.test(code) ? 2.5 : /VOL/.test(code) ? 10 : 0.25) : 3,
+    kind,
+    offset,
+    amplitude,
     frequency: 50,
     phase: type === 'daq' ? -120 * (index % 3) : 0,
-    noise: 0.02,
-    min: 0,
-    max: 1,
-    step: 1,
-    period: 10
+    noise,
+    min,
+    max,
+    step,
+    period
   };
 }
 
 function config(code) {
   const c = collectors().find(c => c.code === code);
   if (!c) return null;
+  const ps = points(code);
   if (!project.configs[code]) {
     project.configs[code] = {
       type: c.type,
@@ -214,8 +268,24 @@ function config(code) {
       publishMs: c.type === 'daq' ? 100 : 1000,
       jitter: 0,
       count: 0,
-      signals: points(code).map((p, i) => defaultSignal(p, c.type, i))
+      signals: ps.map((p, i) => defaultSignal(p, c.type, i))
     };
+  } else {
+    // 自愈与补齐：如果旧配置缺失 dataType，或者 integer/boolean 测点保留了带小数的旧信号配置，自动升级
+    project.configs[code].signals.forEach((s, i) => {
+      const p = ps.find(pt => pt.code === s.code) || ps[i];
+      if (p) {
+        if (!s.dataType) s.dataType = p.dataType;
+        if ((p.dataType === 'integer' || p.dataType === 'boolean') && s.noise > 0) {
+          const fresh = defaultSignal(p, c.type, i);
+          s.kind = fresh.kind;
+          s.noise = 0;
+          s.min = fresh.min;
+          s.max = fresh.max;
+          s.dataType = fresh.dataType;
+        }
+      }
+    });
   }
   return project.configs[code];
 }
@@ -301,8 +371,31 @@ function renderEditor() {
   $('topicPreview').textContent = project.topicTemplate.replaceAll('{collectorCode}', senderCode(c.code));
   renderPoints();
   timingHint();
+  updateChannelStressHint();
   lockEditor();
   window.lab?.updateFooter();
+}
+
+function updateChannelStressHint() {
+  const c = currentCollector();
+  const el = $('channelStressHint');
+  if (!c || !el) return;
+  const cfg = config(c.code);
+  const activeSignals = cfg.signals.filter(s => s.enabled).length;
+  const samples = Number(cfg.samples) || 1;
+  const totalSamples = samples * activeSignals;
+  const publishMs = Math.max(10, Number(cfg.publishMs) || 100);
+
+  let estPacketBytes = 0;
+  if (c.type === 'daq') {
+    estPacketBytes = Math.round(280 + activeSignals * 28 + totalSamples * 4.2);
+  } else {
+    estPacketBytes = Math.round(350 + activeSignals * 28 + samples * 18 + totalSamples * 4.5);
+  }
+  const estRateBps = estPacketBytes * (1000 / publishMs);
+  const estMbps = (estRateBps * 8) / 1000000;
+
+  el.innerHTML = `<span>📊 <strong>单路负荷估算</strong>: ${samples.toLocaleString()} 点 × ${activeSignals} 通道 = <strong>${totalSamples.toLocaleString()} 采样/包</strong> (单包约 <strong>${bytes(estPacketBytes)}</strong>) · 周期 ${publishMs}ms 持续推流预计产生 <strong>${bytes(estRateBps)}/s (${estMbps.toFixed(1)} Mbps)</strong> 吞吐压力</span>`;
 }
 
 function timingHint() {
@@ -363,6 +456,7 @@ function renderPoints() {
     </tr>`;
   }).join('') : '<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:15px;">该采集器无测点</td></tr>';
   renderSignal();
+  updateChannelStressHint();
   lockEditor();
   window.lab?.updateFooter();
 }
@@ -397,7 +491,14 @@ function buildRun(code, countOverride) {
   const c = collectors().find(c => c.code === code), cfg = config(code);
   if (!c || c.type === 'unsupported') throw Error(code + ' 采集器类型不受支持');
   const { signals, senderCode: override, ...rest } = cfg;
-  const activeSignals = signals.filter(s => s.enabled).map(({ enabled, ...s }) => s);
+  const pts = points(code);
+  const activeSignals = signals.filter(s => s.enabled).map(({ enabled, ...s }) => {
+    const pt = pts.find(p => p.code === s.code);
+    return {
+      ...s,
+      dataType: s.dataType || pt?.dataType || null
+    };
+  });
   if (!activeSignals.length) throw Error(code + ' 没有启用的测点');
 
   let samples = Number(rest.samples) || 1000;
@@ -440,6 +541,11 @@ function bytes(n) {
   return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
 }
 
+let lastStatsTime = 0;
+let lastBytesTotal = 0;
+let lastPacketsTotal = 0;
+const prevRunMap = new Map();
+
 function updateRuntime() {
   $('brokerAddress').textContent = (project.broker.tls ? 'TLS · ' : '') + project.broker.host + ':' + project.broker.port + ' (mock)';
   const runningCount = runtime.runs.filter(r => ['running', 'reconnecting', 'stopping', 'finishing'].includes(r.state)).length;
@@ -447,11 +553,115 @@ function updateRuntime() {
 
   const validSelected = project.selected.filter(code => points(code).length > 0);
 
-  $('selectedStat').textContent = project.selected.length;
-  $('runningStat').textContent = runningCount;
-  $('packetsStat').textContent = runtime.runs.reduce((n, r) => n + r.published, 0).toLocaleString();
-  $('bytesStat').innerHTML = `${bytes(runtime.runs.reduce((n, r) => n + r.bytes, 0))} <span style="color:var(--text-faint); font-size:10px;">/ 失败 ${runtime.runs.reduce((n, r) => n + r.failures, 0)}</span>`;
+  const totalPublished = runtime.runs.reduce((n, r) => n + r.published, 0);
+  const totalBytes = runtime.runs.reduce((n, r) => n + r.bytes, 0);
+  const totalFailures = runtime.runs.reduce((n, r) => n + r.failures, 0);
 
+  // 1. 实时速率与总线压力计算 (Rate, Mbps, PPS, Samples/s)
+  const now = Date.now();
+  let liveRateBps = 0;
+  let livePps = 0;
+  let liveThroughput = 0;
+
+  if (lastStatsTime > 0) {
+    const deltaSec = (now - lastStatsTime) / 1000;
+    if (deltaSec >= 0.4 && deltaSec <= 10) {
+      if (totalBytes >= lastBytesTotal) {
+        liveRateBps = (totalBytes - lastBytesTotal) / deltaSec;
+      }
+      if (totalPublished >= lastPacketsTotal) {
+        livePps = Math.round((totalPublished - lastPacketsTotal) / deltaSec);
+      }
+    }
+  }
+
+  if (runningCount === 0) {
+    liveRateBps = 0;
+    livePps = 0;
+    liveThroughput = 0;
+  } else {
+    // 累加所有活跃采集器的瞬时采样通量 (S/s)
+    runtime.runs.forEach(r => {
+      if (['running', 'finishing'].includes(r.state)) {
+        const cfg = config(r.code);
+        if (cfg) {
+          const activeSignals = cfg.signals?.filter(s => s.enabled)?.length || 0;
+          const samplesPerPkt = (Number(cfg.samples) || 1) * activeSignals;
+          const pubMs = Math.max(10, Number(cfg.publishMs) || 100);
+          liveThroughput += Math.round(samplesPerPkt * (1000 / pubMs));
+        }
+      }
+    });
+  }
+
+  lastStatsTime = now;
+  lastBytesTotal = totalBytes;
+  lastPacketsTotal = totalPublished;
+
+  const liveMbps = (liveRateBps * 8) / 1000000;
+
+  // 2. 更新顶部次级计数条
+  $('selectedStat').textContent = project.selected.length;
+  if ($('totalCollectorsStat')) $('totalCollectorsStat').textContent = collectors().length;
+  $('runningStat').textContent = runningCount;
+  $('packetsStat').textContent = totalPublished.toLocaleString();
+  $('bytesStat').textContent = bytes(totalBytes);
+
+  if ($('liveBandwidthStat')) $('liveBandwidthStat').textContent = bytes(liveRateBps) + '/s';
+  if ($('liveMbpsStat')) $('liveMbpsStat').textContent = `(${liveMbps.toFixed(1)} Mbps)`;
+  if ($('liveThroughputStat')) {
+    $('liveThroughputStat').textContent = liveThroughput >= 1000000
+      ? (liveThroughput / 1000000).toFixed(2) + ' MS/s'
+      : liveThroughput.toLocaleString() + ' S/s';
+  }
+  if ($('livePpsStat')) $('livePpsStat').textContent = livePps.toLocaleString();
+
+  // 3. 更新右栏总线压力与资源仪表卡片
+  if ($('liveBandwidthBadge')) $('liveBandwidthBadge').textContent = bytes(liveRateBps) + '/s';
+  if ($('resNetRate')) $('resNetRate').textContent = bytes(liveRateBps) + '/s';
+  if ($('resNetMbps')) $('resNetMbps').textContent = `${liveMbps.toFixed(1)} Mbps`;
+  if ($('resThroughput')) {
+    $('resThroughput').textContent = liveThroughput >= 1000000
+      ? (liveThroughput / 1000000).toFixed(2) + ' MS/s'
+      : liveThroughput.toLocaleString() + ' S/s';
+  }
+  if ($('resPps')) $('resPps').textContent = livePps.toLocaleString();
+
+  // 压力等级与进度槽计算 (按 30 MB/s 为 100% 满量程)
+  const mbPerSec = liveRateBps / 1048576;
+  const stressPercent = Math.min(100, Math.max(0, (mbPerSec / 30) * 100));
+  const stressBar = $('stressBar');
+  if (stressBar) stressBar.style.width = stressPercent.toFixed(1) + '%';
+
+  const stressBadge = $('stressBadge');
+  const stressHint = $('stressHint');
+  if (stressBadge) {
+    if (runningCount === 0) {
+      stressBadge.className = 'stress-badge idle';
+      stressBadge.textContent = '待命中 (IDLE)';
+      if (stressHint && !latestPacket) {
+        stressHint.textContent = '启动采集器推流或点击“生成波形与全报文预览”，即可在此实时体验高频工业数据流对系统、网络和 Broker 的吞吐压力。';
+      }
+    } else if (mbPerSec < 1.0) {
+      stressBadge.className = 'stress-badge low';
+      stressBadge.textContent = '微量载荷 (<1MB/s)';
+      if (stressHint) stressHint.textContent = `少量通道平稳推流中，当前瞬时带宽 ${bytes(liveRateBps)}/s，网络与 Broker 资源无明显压力。`;
+    } else if (mbPerSec < 10.0) {
+      stressBadge.className = 'stress-badge normal';
+      stressBadge.textContent = '常态工业负荷';
+      if (stressHint) stressHint.textContent = `典型 10kHz DAQ 板卡推流中，当前瞬时网络负载 ${bytes(liveRateBps)}/s (${liveMbps.toFixed(1)} Mbps)，采样通量 ${$('resThroughput').textContent}。`;
+    } else if (mbPerSec < 25.0) {
+      stressBadge.className = 'stress-badge high';
+      stressBadge.textContent = '密集高通量 (HIGH)';
+      if (stressHint) stressHint.textContent = `⚠️ 多板卡或 200kHz 高频流正在高速吞吐！当前网络负载达 ${bytes(liveRateBps)}/s (${liveMbps.toFixed(1)} Mbps)，Broker 与消费端需保持高效反压调度。`;
+    } else {
+      stressBadge.className = 'stress-badge extreme';
+      stressBadge.textContent = '极限重载压测 (EXTREME)';
+      if (stressHint) stressHint.textContent = `🔥 全厂高频板卡重载压测中！瞬时通量突破 ${bytes(liveRateBps)}/s (${liveMbps.toFixed(1)} Mbps)，采样点写入超 2.5 MS/s，对网络带宽、Broker 消息吞吐及磁盘 I/O 产生极限压力！`;
+    }
+  }
+
+  // Broker 状态与按钮
   $('brokerStatus').textContent = runtime.connected ? '已连接 (mock)' : runningCount ? '重连中' : '未连接 (mock)';
   const brokerDot = $('brokerDot');
   if (brokerDot) brokerDot.className = 'status-dot ' + (runtime.connected ? 'active' : runningCount ? 'warning' : '');
@@ -464,22 +674,42 @@ function updateRuntime() {
   $('startSelected').disabled = busy || !validSelected.some(c => !running(c));
   $('stopAll').disabled = !active;
 
-  $('footerStatus').textContent = runningCount ? `${runningCount} 路采集器高速推流中` : runtime.connected ? 'MQTT Broker 已就绪 (mock/mock)' : '等待连接 MQTT Broker';
+  $('footerStatus').textContent = runningCount ? `${runningCount} 路采集器高速推流中 (${bytes(liveRateBps)}/s)` : runtime.connected ? 'MQTT Broker 已就绪 (mock/mock)' : '等待连接 MQTT Broker';
 
   document.querySelectorAll('[data-run-code]').forEach(el => {
     const r = runtime.runs.find(r => r.code === senderCode(el.dataset.runCode));
     el.innerHTML = r ? stateBadge(r) : '';
   });
 
-  $('runsTable').innerHTML = runtime.runs.length ? runtime.runs.map(r => `
-    <tr>
-      <td><strong>${escapeHtml(r.code)}</strong>${r.error ? `<small style="color:var(--negative)">${escapeHtml(r.error)}</small>` : ''}</td>
-      <td>${stateBadge(r)}</td>
-      <td class="mono" style="color:var(--text);">${r.published}</td>
-      <td class="mono" style="color:${r.failures ? 'var(--negative)' : 'var(--text-muted)'};">${r.failures}</td>
-      <td style="font-size:10px; color:var(--text-muted);">${r.lastSentAt ? new Date(r.lastSentAt).toLocaleTimeString() : '—'}</td>
-    </tr>
-  `).join('') : '<tr><td colspan="5" style="color:var(--text-muted); text-align:center; padding:12px;">尚无运行推流记录</td></tr>';
+  // 4. 渲染推流流水线表格 (包含单包尺寸、单路速率、采样深度)
+  $('runsTable').innerHTML = runtime.runs.length ? runtime.runs.map(r => {
+    const prev = prevRunMap.get(r.code);
+    let runRate = 0;
+    if (prev && prev.time > 0) {
+      const dt = (now - prev.time) / 1000;
+      if (dt > 0.4 && r.bytes >= prev.bytes) {
+        runRate = (r.bytes - prev.bytes) / dt;
+      }
+    }
+    prevRunMap.set(r.code, { bytes: r.bytes, published: r.published, time: now });
+
+    const cfg = config(r.code);
+    const activeSignals = cfg?.signals?.filter(s => s.enabled)?.length || 0;
+    const depth = (Number(cfg?.samples) || 1) * activeSignals;
+
+    return `
+      <tr>
+        <td><strong>${escapeHtml(r.code)}</strong>${r.error ? `<br><small style="color:var(--negative)">${escapeHtml(r.error)}</small>` : ''}</td>
+        <td>${stateBadge(r)}</td>
+        <td class="mono" style="font-size:10px; color:var(--accent-deep); font-weight:600;">${r.lastPacketBytes > 0 ? bytes(r.lastPacketBytes) : '—'}</td>
+        <td class="mono" style="font-size:10px; color:var(--text-main); font-weight:600;">${runRate > 0 ? bytes(runRate) + '/s' : '—'}</td>
+        <td class="mono" style="font-size:10px; color:var(--text-muted);">${depth ? depth.toLocaleString() + ' pts' : '—'}</td>
+        <td class="mono" style="color:var(--text);">${r.published}</td>
+        <td class="mono" style="color:${r.failures ? 'var(--negative)' : 'var(--text-muted)'};">${r.failures}</td>
+        <td style="font-size:10px; color:var(--text-muted);">${r.lastSentAt ? new Date(r.lastSentAt).toLocaleTimeString() : '—'}</td>
+      </tr>
+    `;
+  }).join('') : '<tr><td colspan="8" style="color:var(--text-muted); text-align:center; padding:12px;">尚无运行推流记录</td></tr>';
 
   $('logs').innerHTML = runtime.logs.length ? runtime.logs.map(l => `
     <div class="log-line ${escapeHtml(l.level)}"><time>${new Date(l.at).toLocaleTimeString()}</time>${l.code ? '[' + escapeHtml(l.code) + '] ' : ''}${escapeHtml(l.message)}</div>
@@ -781,15 +1011,15 @@ $('loadAssets').onclick = () => action(async () => {
   } catch (error) {
     assetReadState.set(project.id, 'failed');
     renderAssetState();
-    notice(`主系统 18880 暂未连接 (${error.message})，已为您保留出厂 13 流 508 测点生产基线供正常调测。`);
+    notice(`主系统 18880 暂未连接 (${error.message})，已为您保留出厂 12 流 508 测点生产基线供正常调测。`);
     toast('主系统未连接，继续使用离线生产基线', true);
   }
 }, $('loadAssets'));
 
-/* 载入出厂全量 13 采集流与 508 测点生产基线 */
+/* 载入出厂全量 12 采集流与 508 测点生产基线 */
 async function loadProductionBaseline() {
   action(async () => {
-    notice('正在载入全量 13 采集来源与 508 测点生产基线…');
+    notice('正在载入全量 12 采集来源与 508 测点生产基线…');
     const resp = await fetch('/baseline_assets.json');
     if (!resp.ok) throw new Error('基线文件未找到');
     const data = await resp.json();
@@ -803,7 +1033,7 @@ async function loadProductionBaseline() {
     for (const c of data.collectors) {
       project.configs[c.code] = config(c.code);
     }
-    // 默认只选中拥有物理测点的有效采集器 (排除 0 测点的 PLC_FLOOR_03)
+    // 默认选中拥有物理测点的有效采集器 (8 DAQ + 4 PLC)
     project.selected = data.collectors.filter(c => points(c.code).length > 0).map(c => c.code);
     currentCode = data.collectors[0].code;
     currentPoint = null;
@@ -812,7 +1042,7 @@ async function loadProductionBaseline() {
     invalidatePreview();
     renderProject();
     notice('');
-    toast('✅ 13 采集来源 (8 DAQ + 5 PLC) 与 508 物理测点生产基线载入就绪！');
+    toast('✅ 12 采集来源 (8 DAQ + 4 PLC) 与 508 物理测点生产基线载入就绪！');
     setTimeout(() => {
       if (currentCode && $('previewBtn') && !latestPacket) {
         $('previewBtn').click();
@@ -914,6 +1144,7 @@ for (const key of ['samples', 'intervalUs', 'publishMs', 'count', 'jitter']) {
 
     persist();
     timingHint();
+    updateChannelStressHint();
     invalidatePreview();
   };
 }
@@ -978,6 +1209,20 @@ $('previewBtn').onclick = () => action(async () => {
   latestPacket = await api('/simulations/preview', buildRun(currentCode));
   $('packetPreview').textContent = packetSummary(latestPacket);
   $('topicPreview').textContent = latestPacket.topic;
+
+  // 实时分析单包资源占用 (Packet Size & Throughput)
+  const payloadBytes = JSON.stringify(latestPacket).length;
+  if ($('resPacketSize')) $('resPacketSize').textContent = bytes(payloadBytes);
+  const totalSamplesInPkt = (latestPacket.payload.values?.[0]?.length || 0) * (latestPacket.payload.fields?.length || 0);
+  if ($('resPacketSamples')) $('resPacketSamples').textContent = `单包 ${totalSamplesInPkt.toLocaleString()} 采样`;
+
+  const cfg = config(currentCode);
+  const pubMs = Math.max(10, Number(cfg?.publishMs) || 100);
+  const estRate = payloadBytes * (1000 / pubMs);
+  const estMbps = (estRate * 8) / 1000000;
+  if ($('stressHint') && !runtime.runs.some(r => r.state === 'running')) {
+    $('stressHint').innerHTML = `🔍 <strong>${escapeHtml(currentCode)}</strong> 单包载荷达 <strong>${bytes(payloadBytes)}</strong> (${totalSamplesInPkt.toLocaleString()} 点采样) · 周期 ${pubMs}ms 持续推流将产生约 <strong>${bytes(estRate)}/s (${estMbps.toFixed(1)} Mbps)</strong> 瞬时网络带宽。`;
+  }
   
   let channelIdx = 0;
   if (currentPoint && latestPacket.payload.fields) {
