@@ -442,32 +442,36 @@
     const c = $(id);
     if (!c) return;
     const ctx = c.getContext('2d'), w = c.width, h = c.height;
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#050811';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#f1f5f9';
-    ctx.lineWidth = 1;
-    for (let y = 20; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.strokeStyle = '#0f1c30';
+    ctx.lineWidth = 0.8;
+    for (let x = 0; x <= w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y <= h; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
     if (!values.length) {
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '11px sans-serif';
-      ctx.fillText('等待事件数据推送…', 15, h / 2);
+      ctx.fillStyle = '#475569';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText('STANDBY · 等待主系统 SSE 事件推送…', 15, h / 2 + 4);
       return;
     }
     let min = Math.min(...values), max = Math.max(...values);
     if (max === min) { min -= 1; max += 1; }
-    ctx.strokeStyle = '#1d5fbf';
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 4;
+    ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     values.forEach((v, i) => {
-      const x = 12 + i / Math.max(values.length - 1, 1) * (w - 24);
+      const x = 10 + i / Math.max(values.length - 1, 1) * (w - 20);
       const y = h - 16 - (v - min) / (max - min) * (h - 32);
       i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
     });
     ctx.stroke();
-    ctx.fillStyle = '#64748b';
-    ctx.font = '10px monospace';
-    ctx.fillText(max.toPrecision(5), 10, 14);
-    ctx.fillText(min.toPrecision(5), 10, h - 5);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText('MAX: ' + max.toPrecision(5), 10, 14);
+    ctx.fillText('MIN: ' + min.toPrecision(5), 10, h - 5);
   }
 
   function updateFooter() {

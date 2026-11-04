@@ -106,6 +106,22 @@ public class PlatformManager {
             throw new IllegalArgumentException("平台网络或TLS连接失败: " + endpoint + "，请检查地址、网络和证书");
         }
         if (response.statusCode() != 200) {
+            // 兼容容错：若请求路径未带 /list 导致 404，尝试自动追加 /list 重试
+            if (response.statusCode() == 404 && !path.endsWith("/list")) {
+                String retryPath = path.endsWith("/") ? path + "list" : path + "/list";
+                try {
+                    URI retryUri = base.resolve(retryPath.startsWith("/") ? retryPath : "./" + retryPath);
+                    HttpRequest.Builder retryBuilder = HttpRequest.newBuilder(retryUri).timeout(Duration.ofSeconds(15)).GET();
+                    if (token != null && !token.isBlank()) retryBuilder.header("Authorization", "Bearer " + token);
+                    HttpResponse<String> retryResp = http.send(retryBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                    if (retryResp.statusCode() == 200) {
+                        response = retryResp;
+                        endpoint = retryUri.getScheme() + "://" + retryUri.getAuthority() + retryUri.getPath();
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+        if (response.statusCode() != 200) {
             String hint = switch (response.statusCode()) {
                 case 401, 403 -> "，请检查 Bearer Token 与访问权限";
                 case 404 -> "，请检查接口路径和平台端口（PHM默认18880）";

@@ -85,13 +85,13 @@ function renderAssetState() {
     statusEl.textContent = `已同步 (${count}流)`;
     dot.className = 'status-dot active';
   } else if (state === 'failed') {
-    statusEl.textContent = '18880离线 (基线运行)';
+    statusEl.textContent = '18880离线 (基线就绪)';
     dot.className = 'status-dot warning';
   } else if (project.assetSource === 'baseline') {
     statusEl.textContent = `基线就绪 (${count}流)`;
     dot.className = 'status-dot active';
   } else {
-    statusEl.textContent = project.assets ? `缓存就绪 (${count}流)` : '未读取';
+    statusEl.textContent = project.assets ? `就绪 (${count}流)` : '未连接';
     dot.className = 'status-dot ' + (project.assets ? 'active' : '');
   }
 
@@ -110,7 +110,7 @@ function toast(message, bad = false) {
   $('toast').className = 'toast' + (bad ? ' bad' : '');
   $('toast').hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').hidden = true, 4000);
+  toastTimer = setTimeout(() => $('toast').hidden = true, 3500);
 }
 
 function notice(message, bad = false) {
@@ -229,7 +229,7 @@ function renderProject() {
   $('projectSelect').innerHTML = projects.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
   $('projectSelect').value = project.id;
   $('platformAddress').textContent = project.platform.baseUrl.replace(/^https?:\/\//, '');
-  $('brokerAddress').textContent = (project.broker.tls ? 'TLS · ' : '') + project.broker.host + ':' + project.broker.port;
+  $('brokerAddress').textContent = (project.broker.tls ? 'TLS · ' : '') + project.broker.host + ':' + project.broker.port + ' (mock)';
   renderAssetState();
   renderList();
   renderEditor();
@@ -245,19 +245,24 @@ function renderList() {
     const n = points(c.code).length;
     const isRun = running(c.code);
     const disabled = c.type === 'unsupported' || n === 0;
-    return `<div class="collector-row ${c.code === currentCode ? 'selected' : ''}" data-code="${escapeHtml(c.code)}" tabindex="0" role="button">
-      <input type="checkbox" data-check="${escapeHtml(c.code)}" ${project.selected.includes(c.code) ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
-      <div class="collector-info">
-        <strong class="collector-title">${escapeHtml(c.name || c.code)}</strong>
-        <div class="collector-code">${escapeHtml(c.code)}</div>
-        <div class="collector-meta">
-          <span><span class="type-badge ${escapeHtml(c.type)}">${escapeHtml(c.type)}</span> · ${n > 0 ? n + ' 测点' : '<em style="color:var(--faint);">0 测点(无接入)</em>'}</span>
-          <span>${isRun ? '<span class="badge success">● 运行中</span>' : ''}</span>
+    const isCur = c.code === currentCode;
+    const isChecked = project.selected.includes(c.code);
+    return `<div class="bus-card ${isCur ? 'active-editor' : ''}" data-code="${escapeHtml(c.code)}" tabindex="0" role="button">
+      <input type="checkbox" data-check="${escapeHtml(c.code)}" ${isChecked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+      <div class="bus-card-info">
+        <span class="bus-card-name">${escapeHtml(c.name || c.code)}</span>
+        <div class="bus-card-sub">
+          <span>${escapeHtml(c.code)}</span>
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span class="badge-tag ${escapeHtml(c.type)}">${escapeHtml(c.type.toUpperCase())}</span>
+            <span>${n > 0 ? n + ' 点' : '<em style="color:var(--text-disabled);">0点</em>'}</span>
+            ${isRun ? '<span class="badge-running">● 推流</span>' : ''}
+          </div>
         </div>
       </div>
     </div>`;
-  }).join('') : `<div style="text-align:center; padding:50px 10px; color:var(--muted);">
-      ${collectors().length ? '无匹配项' : '尚无采集器数据<br>点击上方“基线”即可立即载入'}
+  }).join('') : `<div style="text-align:center; padding:40px 10px; color:var(--text-muted);">
+      ${collectors().length ? '无匹配采集器' : '尚无采集器数据<br>点击上方“基线”即可立即载入'}
     </div>`;
 
   const enabled = list.filter(c => c.type !== 'unsupported' && points(c.code).length > 0);
@@ -278,14 +283,16 @@ function renderEditor() {
   const c = currentCollector();
   $('emptyEditor').hidden = !!c;
   $('editorBody').hidden = !c;
+  $('emptyEditor').style.display = c ? 'none' : 'flex';
+  $('editorBody').style.display = c ? 'flex' : 'none';
   $('singleControls').hidden = !c;
+  $('editorType').hidden = !c;
   $('editorTitle').textContent = c?.name || c?.code || '请在左侧选择采集来源';
   $('editorSubtitle').textContent = c ? c.code : '勾选用于批量推流调度，点击进入调音台';
-  $('editorType').hidden = !c;
   if (!c) { $('topicPreview').textContent = '—'; return; }
 
   $('editorType').textContent = c.type.toUpperCase();
-  $('editorType').className = 'type-badge ' + c.type;
+  $('editorType').className = 'badge-tag ' + c.type;
   const cfg = config(c.code);
   for (const key of ['samples', 'intervalUs', 'publishMs', 'count']) $(key).value = cfg[key];
   $('senderCode').value = cfg.senderCode || c.code;
@@ -302,9 +309,20 @@ function timingHint() {
   const c = currentCollector();
   if (!c) return;
   const cfg = config(c.code);
-  $('timingHint').textContent = c.type === 'daq'
-    ? `连续板卡采集：单包 ${cfg.samples} 点 × ${cfg.intervalUs} μs = ${(cfg.samples * cfg.intervalUs / 1000).toFixed(1)} ms 跨度 · 显式末点时间戳 tsMode=-1`
-    : `PLC 离散上报：单包 ${cfg.samples} 点，共用显式微秒递增 timestamps 数组`;
+  const el = $('timingHint');
+  if (c.type === 'daq') {
+    const spanUs = cfg.samples * cfg.intervalUs;
+    const pubUs = cfg.publishMs * 1000;
+    const match = spanUs === pubUs;
+    el.className = 'timing-verification-bar' + (match ? '' : ' warning');
+    el.innerHTML = match
+      ? `<span>✓ 连续 DAQ 满足：${cfg.samples} 点 × ${cfg.intervalUs} μs = ${pubUs.toLocaleString()} μs (${cfg.publishMs} ms) · tsMode=-1</span>`
+      : `<span>⚠ 周期不匹配：${cfg.samples} 点 × ${cfg.intervalUs} μs = ${spanUs.toLocaleString()} μs ≠ ${pubUs.toLocaleString()} μs (上报周期)</span>`;
+  } else {
+    const spanUs = Math.ceil((cfg.samples - 1) * cfg.intervalUs * (1 + (cfg.jitter || 0)));
+    el.className = 'timing-verification-bar';
+    el.innerHTML = `<span>PLC 离散上报：单包 ${cfg.samples} 点，跨度 ${spanUs.toLocaleString()} μs < ${cfg.publishMs} ms，显式 timestamps 数组</span>`;
+  }
 }
 
 $('senderCode').onchange = e => {
@@ -329,17 +347,21 @@ function renderPoints() {
   if (!cfg.signals.some(s => s.code === currentPoint)) currentPoint = cfg.signals[0]?.code || null;
   $('pointsTable').innerHTML = ps.length ? ps.map(p => {
     const s = cfg.signals.find(s => s.code === p.code);
-    return `<tr class="point-row ${p.code === currentPoint ? 'selected-point' : ''}" data-point="${escapeHtml(p.code)}">
+    const isAct = p.code === currentPoint;
+    return `<tr class="${isAct ? 'active-channel' : ''}" data-point="${escapeHtml(p.code)}">
       <td><input type="checkbox" data-point-check="${escapeHtml(p.code)}" ${s?.enabled ? 'checked' : ''}></td>
-      <td><strong>${escapeHtml(p.name || p.code)}</strong><small>${escapeHtml(p.code)}</small></td>
-      <td><span class="badge neutral">${escapeHtml(p.unit || '—')}</span></td>
       <td>
-        <select data-kind="${escapeHtml(p.code)}" style="font-size:11px; padding:2px 4px; height:22px;">
+        <div class="channel-code">${escapeHtml(p.code)}</div>
+        <div class="channel-name">${escapeHtml(p.name || p.code)}</div>
+      </td>
+      <td><span class="badge-tag">${escapeHtml(p.unit || '—')}</span></td>
+      <td>
+        <select data-kind="${escapeHtml(p.code)}" style="font-size:10px; height:22px; background:var(--surface); border:1px solid var(--border); color:var(--text-main); border-radius:3px; padding:0 4px;">
           ${Object.entries(kinds).map(([v, n]) => `<option value="${v}" ${s?.kind === v ? 'selected' : ''}>${n}</option>`).join('')}
         </select>
       </td>
     </tr>`;
-  }).join('') : '<tr><td colspan="4" style="color:var(--muted); text-align:center; padding:15px;">该采集器无测点</td></tr>';
+  }).join('') : '<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:15px;">该采集器无测点</td></tr>';
   renderSignal();
   lockEditor();
   window.lab?.updateFooter();
@@ -351,7 +373,7 @@ function renderSignal() {
   if (!s) return;
   $('signalCode').textContent = s.code;
   $('signalFields').innerHTML = visibleFields[s.kind].map(k => `
-    <div class="field-box">
+    <div class="field-unit">
       <label>${fields[k][0]}</label>
       <input type="number" step="any" data-signal-field="${k}" ${fields[k][1] !== null ? `min="${fields[k][1]}"` : ''} value="${s[k]}">
     </div>
@@ -363,11 +385,11 @@ function renderSignal() {
 function lockEditor() {
   const locked = running(currentCode);
   $('lockNote').textContent = locked ? '· 当前推流中 (只读锁定)' : '';
-  document.querySelectorAll('#editorBody input, #editorBody select, #allPoints, #noPoints, #copySignal, .pill-action').forEach(el => el.disabled = locked);
+  document.querySelectorAll('#editorBody input, #editorBody select, #allPoints, #noPoints, #copySignal, .pill-btn').forEach(el => el.disabled = locked);
   $('startOne').hidden = locked;
   $('stopOne').hidden = !locked;
-  $('sendOnce').disabled = locked || !runtime.connected;
-  $('startOne').disabled = !runtime.connected;
+  $('sendOnce').disabled = locked;
+  $('startOne').disabled = false;
   $('previewBtn').disabled = busy;
 }
 
@@ -377,8 +399,29 @@ function buildRun(code, countOverride) {
   const { signals, senderCode: override, ...rest } = cfg;
   const activeSignals = signals.filter(s => s.enabled).map(({ enabled, ...s }) => s);
   if (!activeSignals.length) throw Error(code + ' 没有启用的测点');
+
+  let samples = Number(rest.samples) || 1000;
+  let intervalUs = Number(rest.intervalUs) || 100;
+  let publishMs = Number(rest.publishMs) || 100;
+  let jitter = Number(rest.jitter) || 0;
+
+  if (c.type === 'daq') {
+    // 连续 DAQ 必须满足：点数 × 采样间隔 = 上报周期（统一微秒）
+    publishMs = Math.round((samples * intervalUs) / 1000);
+  } else if (c.type === 'plc') {
+    // PLC 最大批次跨度必须小于上报周期
+    const spanUs = Math.ceil((samples - 1) * intervalUs * (1 + jitter));
+    if (spanUs >= publishMs * 1000) {
+      publishMs = Math.ceil((spanUs + 50000) / 1000);
+    }
+  }
+
   return {
     ...rest,
+    samples,
+    intervalUs,
+    publishMs,
+    jitter,
     type: c.type,
     code: override || c.code,
     count: countOverride ?? cfg.count,
@@ -398,17 +441,16 @@ function bytes(n) {
 }
 
 function updateRuntime() {
-  $('brokerAddress').textContent = runtime.broker || ((project.broker.tls ? 'TLS · ' : '') + project.broker.host + ':' + project.broker.port);
+  $('brokerAddress').textContent = (project.broker.tls ? 'TLS · ' : '') + project.broker.host + ':' + project.broker.port + ' (mock)';
   const runningCount = runtime.runs.filter(r => ['running', 'reconnecting', 'stopping', 'finishing'].includes(r.state)).length;
   const active = runningCount > 0 || runtime.pendingAlgorithms > 0;
 
-  // 过滤出真正有测点的有效采集器数
   const validSelected = project.selected.filter(code => points(code).length > 0);
 
   $('selectedStat').textContent = project.selected.length;
   $('runningStat').textContent = runningCount;
   $('packetsStat').textContent = runtime.runs.reduce((n, r) => n + r.published, 0).toLocaleString();
-  $('bytesStat').innerHTML = `${bytes(runtime.runs.reduce((n, r) => n + r.bytes, 0))} <span style="color:var(--muted); font-size:10px;">/ 失败 ${runtime.runs.reduce((n, r) => n + r.failures, 0)}</span>`;
+  $('bytesStat').innerHTML = `${bytes(runtime.runs.reduce((n, r) => n + r.bytes, 0))} <span style="color:var(--text-faint); font-size:10px;">/ 失败 ${runtime.runs.reduce((n, r) => n + r.failures, 0)}</span>`;
 
   $('brokerStatus').textContent = runtime.connected ? '已连接 (mock)' : runningCount ? '重连中' : '未连接 (mock)';
   const brokerDot = $('brokerDot');
@@ -419,7 +461,7 @@ function updateRuntime() {
   $('disconnectBroker').hidden = !runtime.connected && !runningCount;
 
   $('startCount').textContent = validSelected.length;
-  $('startSelected').disabled = busy || !runtime.connected || !validSelected.some(c => !running(c));
+  $('startSelected').disabled = busy || !validSelected.some(c => !running(c));
   $('stopAll').disabled = !active;
 
   $('footerStatus').textContent = runningCount ? `${runningCount} 路采集器高速推流中` : runtime.connected ? 'MQTT Broker 已就绪 (mock/mock)' : '等待连接 MQTT Broker';
@@ -434,10 +476,10 @@ function updateRuntime() {
       <td><strong>${escapeHtml(r.code)}</strong>${r.error ? `<small style="color:var(--negative)">${escapeHtml(r.error)}</small>` : ''}</td>
       <td>${stateBadge(r)}</td>
       <td class="mono" style="color:var(--text);">${r.published}</td>
-      <td class="mono" style="color:${r.failures ? 'var(--negative)' : 'var(--muted)'};">${r.failures}</td>
-      <td style="font-size:10px; color:var(--muted);">${r.lastSentAt ? new Date(r.lastSentAt).toLocaleTimeString() : '—'}</td>
+      <td class="mono" style="color:${r.failures ? 'var(--negative)' : 'var(--text-muted)'};">${r.failures}</td>
+      <td style="font-size:10px; color:var(--text-muted);">${r.lastSentAt ? new Date(r.lastSentAt).toLocaleTimeString() : '—'}</td>
     </tr>
-  `).join('') : '<tr><td colspan="5" style="color:var(--muted); text-align:center; padding:16px;">尚无运行推流记录</td></tr>';
+  `).join('') : '<tr><td colspan="5" style="color:var(--text-muted); text-align:center; padding:12px;">尚无运行推流记录</td></tr>';
 
   $('logs').innerHTML = runtime.logs.length ? runtime.logs.map(l => `
     <div class="log-line ${escapeHtml(l.level)}"><time>${new Date(l.at).toLocaleTimeString()}</time>${l.code ? '[' + escapeHtml(l.code) + '] ' : ''}${escapeHtml(l.message)}</div>
@@ -461,72 +503,67 @@ async function refreshStatus() {
   }
 }
 
-/* 高精度示波器绘图 (Achromatic Ledger 纯蓝 #1d5fbf) */
+/* 高精度数字示波器绘图 (深黑底 #050811 + 精密刻度网格 + 发光青蓝波形 #38bdf8) */
 function drawWave(values, pointCode) {
   const canvas = $('waveform');
+  if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
 
-  // 纯白背景
-  ctx.fillStyle = '#ffffff';
+  // 示波器深暗底色
+  ctx.fillStyle = '#050811';
   ctx.fillRect(0, 0, w, h);
 
-  // 极细网格线 (0.5px 质感)
-  ctx.strokeStyle = '#f1f5f9';
+  // 精密网格线 (每 30px 一格)
+  ctx.strokeStyle = '#0f1c30';
+  ctx.lineWidth = 0.8;
+  for (let x = 0; x <= w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let y = 0; y <= h; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+  // 中心十字刻度准星 (带点状刻度)
+  ctx.strokeStyle = '#1e293b';
   ctx.lineWidth = 1;
-  for (let x = 0; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-  for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  ctx.setLineDash([2, 4]);
+  ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
+  ctx.setLineDash([]);
 
   if (!values.length) {
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillStyle = '#475569';
+    ctx.font = '11px ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('等待生成或接收波形数据...', w / 2, h / 2);
+    ctx.fillText('STANDBY · 等待生成或点选测点接收波形', w / 2, h / 2 + 4);
     ctx.textAlign = 'left';
+    $('scopePointName').textContent = 'CH-1: 待命';
+    $('scopeMetrics').textContent = 'Vpp: -- / RMS: --';
     return;
   }
+
   const view = values.slice(0, Math.min(values.length, 1000));
   let min = Math.min(...view), max = Math.max(...view);
   if (max === min) { min -= 1; max += 1; }
+  const vpp = max - min;
+  const rms = Math.sqrt(view.reduce((acc, v) => acc + v * v, 0) / view.length);
 
-  // 高精度工程蓝渐变填充
-  const gradient = ctx.createLinearGradient(0, 0, 0, h);
-  gradient.addColorStop(0, 'rgba(29, 95, 191, 0.08)');
-  gradient.addColorStop(1, 'rgba(29, 95, 191, 0.0)');
-
+  // 荧光青蓝描边与辉光
+  ctx.shadowColor = '#38bdf8';
+  ctx.shadowBlur = 5;
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   view.forEach((v, i) => {
-    const x = 12 + i / (Math.max(view.length - 1, 1)) * (w - 24);
-    const y = h - 22 - (v - min) / (max - min) * (h - 44);
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  });
-  ctx.lineTo(12 + (w - 24), h - 10);
-  ctx.lineTo(12, h - 10);
-  ctx.closePath();
-  ctx.fillStyle = gradient;
-  ctx.fill();
-
-  // 高精工程蓝波形线
-  ctx.strokeStyle = '#1d5fbf';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  view.forEach((v, i) => {
-    const x = 12 + i / (Math.max(view.length - 1, 1)) * (w - 24);
-    const y = h - 22 - (v - min) / (max - min) * (h - 44);
+    const x = 8 + i / (Math.max(view.length - 1, 1)) * (w - 16);
+    const y = h - 16 - (v - min) / (max - min) * (h - 32);
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
   ctx.stroke();
 
-  // 精准数字标尺
-  ctx.fillStyle = '#64748b';
-  ctx.font = '10px monospace';
-  ctx.fillText(`Max: ${max.toFixed(3)}`, 14, 16);
-  ctx.fillText(`Min: ${min.toFixed(3)}`, 14, h - 6);
-  if (pointCode) {
-    ctx.fillStyle = '#0f172a';
-    ctx.font = '11px monospace';
-    ctx.fillText(`测点: ${pointCode}`, w - 180, 16);
-  }
+  // 清除发光影响后续绘制
+  ctx.shadowBlur = 0;
+
+  // 示波器 OSD 实时测量数据指标
+  $('scopePointName').textContent = pointCode ? `CH-1: ${pointCode}` : 'CH-1';
+  $('scopeMetrics').textContent = `Vpp: ${vpp.toFixed(2)} | RMS: ${rms.toFixed(2)} | MAX: ${max.toFixed(2)}`;
 }
 
 function packetSummary(packet) {
@@ -540,8 +577,12 @@ function packetSummary(packet) {
 function injectAnomaly(type) {
   const cfg = config(currentCode);
   if (!cfg) { toast('请先选择一个采集来源', true); return; }
-  const s = cfg.signals.find(s => s.code === currentPoint);
-  if (!s) { toast('请先选择一个测点', true); return; }
+  let s = cfg.signals.find(s => s.code === currentPoint);
+  if (!s && cfg.signals.length) {
+    s = cfg.signals[0];
+    currentPoint = s.code;
+  }
+  if (!s) { toast('当前采集器无有效测点', true); return; }
 
   switch (type) {
     case 'shock':
@@ -577,8 +618,7 @@ function injectAnomaly(type) {
   persist();
   renderSignal();
   invalidatePreview();
-  // 重新生成预览，立即展示注入异常后的波形
-  setTimeout(() => { if ($('previewBtn')) $('previewBtn').click(); }, 100);
+  setTimeout(() => { if ($('previewBtn')) $('previewBtn').click(); }, 80);
 }
 
 $('injectShock').onclick = () => injectAnomaly('shock');
@@ -650,7 +690,7 @@ $('applyPresetBtn').onclick = () => {
   }
   persist();
   renderProject();
-  setTimeout(() => { if ($('previewBtn')) $('previewBtn').click(); }, 150);
+  setTimeout(() => { if ($('previewBtn')) $('previewBtn').click(); }, 120);
 };
 
 /* 项目设置对话框 */
@@ -777,7 +817,7 @@ async function loadProductionBaseline() {
       if (currentCode && $('previewBtn') && !latestPacket) {
         $('previewBtn').click();
       }
-    }, 150);
+    }, 120);
   });
 }
 
@@ -828,8 +868,7 @@ $('collectorList').onclick = event => {
     invalidatePreview();
     renderList();
     renderEditor();
-    // 自动触发一次波形与报文预览
-    setTimeout(() => { if ($('previewBtn')) $('previewBtn').click(); }, 100);
+    setTimeout(() => { if ($('previewBtn')) $('previewBtn').click(); }, 80);
   }
 };
 
@@ -866,7 +905,6 @@ for (const key of ['samples', 'intervalUs', 'publishMs', 'count', 'jitter']) {
         $('samples').value = cfg.samples;
       }
     } else if (cfg.type === 'plc') {
-      // PLC 保持：(samples - 1) * intervalUs * (1 + jitter) < publishMs * 1000
       const spanUs = Math.ceil((cfg.samples - 1) * cfg.intervalUs * (1 + cfg.jitter));
       if (spanUs >= cfg.publishMs * 1000) {
         cfg.publishMs = Math.ceil((spanUs + 50000) / 1000);
@@ -886,7 +924,6 @@ $('pointsTable').onclick = e => {
   if (!row || e.target.matches('input,select')) return;
   currentPoint = row.dataset.point;
   renderPoints();
-  // 联动示波器展示所点选测点的波形
   if (latestPacket?.payload?.fields && latestPacket.payload.values) {
     const fIdx = latestPacket.payload.fields.indexOf(currentPoint);
     if (fIdx >= 0) {
@@ -942,7 +979,6 @@ $('previewBtn').onclick = () => action(async () => {
   $('packetPreview').textContent = packetSummary(latestPacket);
   $('topicPreview').textContent = latestPacket.topic;
   
-  // 优先展示当前选中的测点通道波形
   let channelIdx = 0;
   if (currentPoint && latestPacket.payload.fields) {
     const idx = latestPacket.payload.fields.indexOf(currentPoint);
@@ -963,7 +999,7 @@ const copyBtn = $('copyJsonBtn');
 if (copyBtn) {
   copyBtn.onclick = () => {
     const text = $('packetPreview').textContent;
-    if (!text || text.includes('选择采集器后点击')) {
+    if (!text || text.includes('选择采集来源并点击')) {
       toast('暂无已生成的报文内容', true);
       return;
     }
@@ -975,14 +1011,23 @@ if (copyBtn) {
   };
 }
 
-/* 核心启动逻辑：过滤掉无测点的采集器，确保 0 失败率 */
+/* 核心启动逻辑：自动连接 MQTT，过滤掉无测点的采集器，确保 0 失败率 */
 async function startCodes(codes, once) {
+  if (!runtime.connected) {
+    notice('正在自动连接 MQTT Broker (127.0.0.1:1883 mock/mock)...');
+    try {
+      await api('/brokers/connect', { ...project.broker, password: secret().brokerPassword });
+      await refreshStatus();
+    } catch (e) {
+      throw Error('MQTT 连接失败: ' + e.message + '，请确保 Broker 已启动并在设置中核对');
+    }
+  }
   const valid = codes.filter(code => {
     const ps = points(code);
     const enabledSignals = config(code)?.signals.filter(s => s.enabled) || [];
     return ps.length > 0 && enabledSignals.length > 0 && !running(code);
   });
-  if (!valid.length) throw Error('没有可启动的有效采集器（请确认采集器已配置并启用了测点）');
+  if (!valid.length) throw Error('没有可启动的有效采集器（所选采集器均已在推流或无启用测点）');
   await api('/simulations/start', { collectors: valid.map(code => buildRun(code, once ? 1 : undefined)) });
   await refreshStatus();
   toast(once ? '已点发单包数据' : '已成功启动 ' + valid.length + ' 台采集器持续推流！');
@@ -1003,7 +1048,7 @@ $('stopAll').onclick = () => action(async () => {
   toast('已全部停止推流');
 }, $('stopAll'));
 
-$('exportLogs').onclick = () => download('fieldlab-events.json', runtime.logs);
+if ($('exportLogs')) $('exportLogs').onclick = () => download('fieldlab-events.json', runtime.logs);
 $('exportBtn').onclick = () => download('fieldlab-projects.json', { version: 1, activeId: project.id, projects });
 $('importBtn').onclick = () => $('importFile').click();
 
@@ -1023,7 +1068,7 @@ if (!project.assets || !project.assets.collectors?.length) {
   renderProject();
   setTimeout(() => {
     if (currentCode && $('previewBtn') && !latestPacket) $('previewBtn').click();
-  }, 150);
+  }, 120);
   refreshStatus();
 }
 
