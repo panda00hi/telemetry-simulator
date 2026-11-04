@@ -33,9 +33,9 @@
       const el = $(key);
       if (el) {
         el.value = paths[key] || ({
-          'devicesPath': '/api/v1/devices',
-          'componentsPath': '/api/v1/components',
-          'featuresPath': '/api/v1/features'
+          'devicesPath': '/api/v1/devices/list',
+          'componentsPath': '/api/v1/components/list',
+          'featuresPath': '/api/v1/features/list'
         }[key]);
       }
     }
@@ -165,9 +165,9 @@
   $('loadCatalog').onclick = () => action(async () => {
     if (anyRunning()) throw Error('请先停止采集推流再刷新算法配置');
     const paths = {
-      devicesPath: '/api/v1/devices',
-      componentsPath: '/api/v1/components',
-      featuresPath: '/api/v1/features'
+      devicesPath: '/api/v1/devices/list',
+      componentsPath: '/api/v1/components/list',
+      featuresPath: '/api/v1/features/list'
     };
     $('catalogStatus').textContent = '正在读取主系统设备、部件、特征与关联测点…';
     try {

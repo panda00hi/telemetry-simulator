@@ -1,9 +1,9 @@
 /* FieldLab Studio — DevTools Achromatic Ledger Style
    Design principles from design-taste-frontend:
    1. Colour goes on data, not chrome (<3% coloured pixels).
-   2. KPIs are type, not tiles (no chunky icon-in-circle cards; compact counter strip).
+   2. KPIs are type, not tiles (compact counter strip).
    3. Surfaces are flat (hairline 1px borders, subtle tone steps, no heavy shadows).
-   4. No hero headers (restrained 46px topbar).
+   4. High-productivity top command bar with immediate access to push-stream actions.
    5. Charts carry minimal chrome (0.5px subtle grid, precision engineering blue waveform).
    6. Tabular numbers throughout for all industrial metrics.
    7. Errors inside block that failed, never full-screen banners.
@@ -46,9 +46,9 @@
   --neutral-bg: #f1f5f9;
   --neutral-ink: #475569;
 
-  --chart-wave: #0284c7;
+  --chart-wave: #1d5fbf;
   --chart-grid: #e2e8f0;
-  --chart-bg: #f8fafc;
+  --chart-bg: #ffffff;
 
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -78,7 +78,7 @@ body {
 }
 
 /* Tabular figures for numbers, counters, timestamps */
-.num, table, .stat-value, .fader-value, .counter-item strong, .tag-code, .kpi-val {
+.num, table, .stat-value, .fader-value, .counter-item strong, .tag-code, .kpi-val, .comm-status {
   font-variant-numeric: tabular-nums;
 }
 
@@ -167,6 +167,7 @@ button.text-btn {
   color: var(--accent);
   font-size: 11px;
   height: auto;
+  cursor: pointer;
 }
 button.text-btn:hover:not(:disabled) {
   text-decoration: underline;
@@ -192,9 +193,11 @@ textarea {
   resize: vertical;
 }
 
-/* 46px Top Shell */
+/* =========================================================================
+   Top Command Bar (52px High-Productivity Shell)
+   ========================================================================= */
 .topbar {
-  height: 46px;
+  height: 52px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -207,13 +210,18 @@ textarea {
   z-index: 100;
 }
 
+.topbar-brand-zone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
 .brand {
   display: flex;
   align-items: center;
   gap: 8px;
   text-decoration: none;
   color: var(--text);
-  flex-shrink: 0;
 }
 .brand-mark {
   width: 24px;
@@ -221,7 +229,7 @@ textarea {
   background: var(--primary);
   color: var(--primary-ink);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -234,18 +242,9 @@ textarea {
   gap: 6px;
   font-size: 13px;
 }
-.brand-title strong {
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-.brand-title .sep {
-  color: var(--faint);
-  font-weight: 300;
-}
-.brand-title span {
-  color: var(--muted);
-  font-size: 12px;
-}
+.brand-title strong { font-weight: 700; letter-spacing: 0.5px; }
+.brand-title .sep { color: var(--faint); font-weight: 300; }
+.brand-title span { color: var(--muted); font-size: 11px; }
 .version-pill {
   font-size: 10px;
   font-family: var(--font-mono);
@@ -256,31 +255,68 @@ textarea {
   border: 1px solid var(--border);
 }
 
-/* Status Capsules in Topbar */
-.status-capsules {
+/* Topbar Communication Zone */
+.topbar-comm-zone {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1;
+  max-width: 620px;
 }
-.status-capsule {
+.comm-card {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   background: var(--surface-raised);
   border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  padding: 2px 10px;
-  font-size: 11px;
-  color: var(--muted);
-  height: 26px;
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+  height: 36px;
+  flex: 1;
+  min-width: 170px;
 }
-.status-capsule strong {
-  color: var(--text);
+.comm-card.time-card {
+  flex: 0 0 160px;
+  min-width: 160px;
+}
+.comm-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.comm-label {
+  font-size: 9px;
   font-weight: 600;
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  line-height: 1;
 }
+.comm-status {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+.comm-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.compact-btn {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 11px;
+  border-radius: 3px;
+}
+
 .status-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--faint);
   display: inline-block;
@@ -293,26 +329,84 @@ textarea {
 .status-dot.error {
   background: var(--negative);
 }
+.status-dot.warning {
+  background: var(--warning);
+}
 
-/* Preset selector in Topbar */
-.top-actions {
+/* Topbar Control Zone (Run buttons right at the top) */
+.topbar-control-zone {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
 }
-.preset-container {
+.preset-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 .preset-select {
   height: 28px;
   font-size: 11px;
   padding: 0 6px;
+  max-width: 170px;
+}
+.control-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border);
 }
 
-/* Compact Telemetry Counter Strip (Replacing chunky KPI cards) */
+.main-run-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hero-run-btn {
+  height: 32px;
+  background: #0f172a;
+  border: 1px solid #0f172a;
+  color: #ffffff;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.hero-run-btn:hover:not(:disabled) {
+  background: #1e293b;
+  border-color: #1e293b;
+}
+.hero-run-btn .run-icon {
+  font-size: 10px;
+  color: #38bdf8;
+}
+.hero-stop-btn {
+  height: 32px;
+  background: var(--surface);
+  border: 1px solid #fecaca;
+  color: var(--negative);
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+}
+.hero-stop-btn:hover:not(:disabled) {
+  background: var(--negative-bg);
+}
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Compact Telemetry Counter Strip */
 .telemetry-counter-strip {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -381,7 +475,7 @@ textarea {
 /* Main Studio Layout */
 main {
   flex: 1;
-  padding: 12px 16px 56px 16px;
+  padding: 12px 16px 48px 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -496,7 +590,7 @@ main {
 .collector-scroll {
   flex: 1;
   overflow-y: auto;
-  max-height: calc(100vh - 280px);
+  max-height: calc(100vh - 290px);
   min-height: 480px;
 }
 
@@ -590,7 +684,7 @@ main {
   font-size: 11px;
 }
 
-.timing-hint-box {
+.timing-badge {
   background: var(--surface-raised);
   padding: 6px 10px;
   border-radius: var(--radius-sm);
@@ -599,9 +693,10 @@ main {
   border: 1px solid var(--border);
   font-family: var(--font-mono);
 }
+.timing-badge:empty { display: none; }
 
-/* Anomaly Injection Pills */
-.anomaly-strip {
+/* Quick Anomaly Pills */
+.quick-action-strip {
   background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -610,7 +705,7 @@ main {
   flex-direction: column;
   gap: 6px;
 }
-.anomaly-header {
+.quick-action-strip .action-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -618,7 +713,7 @@ main {
   font-weight: 600;
   color: var(--text);
 }
-.anomaly-pills {
+.quick-action-strip .action-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
@@ -690,7 +785,8 @@ tbody tr:hover {
   background: var(--surface-raised);
 }
 tbody tr.selected-point {
-  background: #f0fdf4;
+  background: #eff6ff;
+  border-left: 2px solid var(--accent);
 }
 tbody td {
   padding: 5px 8px;
@@ -705,8 +801,8 @@ tbody td small {
 
 /* Signal Tuning Drawer */
 .signal-well {
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
+  background: #f0f7ff;
+  border: 1px solid #bfdbfe;
   border-radius: var(--radius-sm);
   padding: 10px 12px;
 }
@@ -863,7 +959,7 @@ pre {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 42px;
+  height: 36px;
   background: var(--surface);
   border-top: 1px solid var(--border);
   display: flex;
@@ -900,22 +996,11 @@ dialog::backdrop {
   align-items: center;
   justify-content: space-between;
 }
-.dialog-head h2 {
-  font-size: 14px;
-  font-weight: 600;
-}
-.dialog-body {
-  padding: 16px;
-  max-height: 70vh;
-  overflow-y: auto;
-}
+.dialog-head h2 { font-size: 14px; font-weight: 600; }
+.dialog-body { padding: 16px; max-height: 70vh; overflow-y: auto; }
 .dialog-body h3 {
-  font-size: 12px;
-  font-weight: 600;
-  margin: 12px 0 6px 0;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  font-size: 12px; font-weight: 600; margin: 12px 0 6px 0; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.3px;
 }
 .dialog-foot {
   padding: 10px 16px;
@@ -926,10 +1011,10 @@ dialog::backdrop {
   align-items: center;
 }
 
-/* Toast Notifications: Sleek, non-intrusive bottom-right pill */
+/* Toast Notifications */
 .toast {
   position: fixed;
-  bottom: 50px;
+  bottom: 46px;
   right: 20px;
   background: #0f172a;
   color: #ffffff;
@@ -948,19 +1033,7 @@ dialog::backdrop {
   border: 1px solid #fee2e2;
 }
 
-/* Helper utilities */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  border: 0;
-}
-
-/* Local In-block Notice (Rule §11: inside the block that failed, never full-screen banner) */
+/* Local In-block Notice */
 .local-notice {
   background: var(--negative-bg);
   border: 1px solid #fecaca;
@@ -995,18 +1068,8 @@ dialog::backdrop {
   margin-bottom: 12px;
   letter-spacing: 0.5px;
 }
-.empty-workbench h3 {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 6px;
-}
-.empty-workbench p {
-  color: var(--muted);
-  font-size: 11px;
-  max-width: 360px;
-  line-height: 1.5;
-}
+.empty-workbench h3 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.empty-workbench p { color: var(--muted); font-size: 11px; max-width: 360px; line-height: 1.5; }
 
 /* Panel Footer & Editor Bottom */
 .panel-footer-note {
@@ -1025,39 +1088,7 @@ dialog::backdrop {
   align-items: center;
 }
 
-/* Timing hint badge */
-.timing-badge {
-  background: var(--surface-raised);
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  font-size: 11px;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  font-family: var(--font-mono);
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;
 }
-.timing-badge:empty { display: none; }
-
-/* Quick Anomaly Pills */
-.quick-action-strip {
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.quick-action-strip .action-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text);
-}
-.quick-action-strip .action-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-

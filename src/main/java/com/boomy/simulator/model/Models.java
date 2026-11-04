@@ -39,7 +39,7 @@ public final class Models {
                          @Min(0) @DecimalMax("0.9") double jitter,
                          @Min(0) long count,
                          @NotBlank @Size(max = 512) String topicTemplate,
-                         @NotEmpty @Size(max = 64) List<@Valid Signal> signals, @Valid Plan algorithm) {
+                         @NotEmpty @Size(max = 256) List<@Valid Signal> signals, @Valid Plan algorithm) {
         public RunReq(String code, String type, int samples, long intervalUs, long publishMs, double jitter,
                       long count, String topicTemplate, List<Signal> signals) {
             this(code, type, samples, intervalUs, publishMs, jitter, count, topicTemplate, signals, null);

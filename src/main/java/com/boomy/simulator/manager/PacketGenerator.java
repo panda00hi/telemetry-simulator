@@ -23,8 +23,8 @@ public class PacketGenerator {
                 || !Double.isFinite(r.jitter()) || r.jitter() < 0 || r.jitter() > 0.9) {
             throw new IllegalArgumentException("采样或上报参数超出范围");
         }
-        if (r.signals().isEmpty() || r.signals().size() > 64 || (long) r.samples() * r.signals().size() > 1000000) {
-            throw new IllegalArgumentException("每包支持 1～64 个测点，最多 1000000 个数值");
+        if (r.signals().isEmpty() || r.signals().size() > 256 || (long) r.samples() * r.signals().size() > 10000000) {
+            throw new IllegalArgumentException("每包支持 1～256 个测点，最多 10000000 个数值");
         }
         if (r.type().equals("daq") && r.samples() * r.intervalUs() != r.publishMs() * 1000) {
             throw new IllegalArgumentException("连续 DAQ 必须满足：点数 × 采样间隔 = 上报周期（统一微秒）");
