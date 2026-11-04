@@ -1,42 +1,43 @@
 /* FieldLab — Precision Telemetry Instrument & Algorithm Workbench
-   Theme: Obsidian & DevTools Dark-Slate Precision Interface
-   Tokens: Hairline borders, Monospace alignment, Phosphor & Cyan accents */
+   Theme: Achromatic Ledger (Modern Light Engineering Workstation)
+   Palette: Clean Cool Gray Paper Ground, Crisp White Panels, Hairline Borders, Engineering Blue Accent */
 
 :root {
-  --ground: #0a0d14;
-  --surface: #101622;
-  --surface-raised: #161f30;
-  --surface-subtle: #0d121c;
-  --border: #1e293b;
-  --border-subtle: #151d2c;
-  --border-focus: #38bdf8;
+  --ground: #f4f6f8;
+  --surface: #ffffff;
+  --surface-raised: #f8fafc;
+  --surface-subtle: #f1f5f9;
+  --border: #e2e8f0;
+  --border-subtle: #edf2f7;
+  --border-focus: #0284c7;
 
-  --text-main: #f1f5f9;
-  --text-muted: #94a3b8;
+  --text-main: #0f172a;
+  --text-muted: #475569;
   --text-faint: #64748b;
-  --text-disabled: #475569;
+  --text-disabled: #94a3b8;
 
-  --accent: #38bdf8;
-  --accent-glow: rgba(56, 189, 248, 0.15);
-  --accent-deep: #0284c7;
+  --accent: #0284c7;
+  --accent-glow: rgba(2, 132, 199, 0.12);
+  --accent-subtle: #f0f9ff;
+  --accent-deep: #0369a1;
 
-  --success: #10b981;
-  --success-glow: rgba(16, 185, 129, 0.15);
-  --success-subtle: #064e3b;
+  --success: #059669;
+  --success-glow: rgba(5, 150, 105, 0.12);
+  --success-subtle: #ecfdf5;
 
-  --warning: #f59e0b;
-  --warning-glow: rgba(245, 158, 11, 0.15);
-  --warning-subtle: #78350f;
+  --warning: #d97706;
+  --warning-glow: rgba(217, 119, 6, 0.12);
+  --warning-subtle: #fffbeb;
 
-  --danger: #ef4444;
-  --danger-glow: rgba(239, 68, 68, 0.15);
-  --danger-subtle: #7f1d1d;
+  --danger: #dc2626;
+  --danger-glow: rgba(220, 38, 38, 0.12);
+  --danger-subtle: #fef2f2;
 
-  --scope-bg: #050811;
-  --scope-grid: #0f1c30;
-  --scope-grid-sub: #0a1322;
-  --scope-trace: #38bdf8;
-  --scope-trace-glow: rgba(56, 189, 248, 0.4);
+  --scope-bg: #f8fafc;
+  --scope-grid: #e2e8f0;
+  --scope-grid-sub: #edf2f7;
+  --scope-trace: #0284c7;
+  --scope-trace-glow: rgba(2, 132, 199, 0.25);
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
@@ -100,14 +101,14 @@ html, body {
   justify-content: center;
   width: 26px;
   height: 26px;
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  color: #fff;
+  background: var(--accent);
+  color: #ffffff;
   font-family: var(--font-mono);
   font-weight: 800;
   font-size: 11px;
   letter-spacing: -0.5px;
   border-radius: 4px;
-  box-shadow: 0 0 10px rgba(2, 132, 199, 0.35);
+  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);
 }
 
 .brand-title {
@@ -121,11 +122,11 @@ html, body {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.5px;
-  color: #fff;
+  color: var(--text-main);
 }
 
 .brand-title .sep {
-  color: var(--text-faint);
+  color: var(--text-disabled);
   font-size: 11px;
 }
 
@@ -137,9 +138,9 @@ html, body {
 .version-pill {
   font-size: 9px;
   font-family: var(--font-mono);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
-  color: var(--accent);
+  color: var(--accent-deep);
   padding: 1px 5px;
   border-radius: 3px;
   white-space: nowrap;
@@ -149,7 +150,7 @@ html, body {
 .comm-station {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .station-pill {
@@ -157,17 +158,10 @@ html, body {
   align-items: center;
   gap: 7px;
   height: 28px;
-  background: var(--surface-subtle);
+  background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0 8px;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.station-val {
-  color: var(--text-main);
-  font-family: var(--font-mono);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -182,21 +176,21 @@ html, body {
 
 .status-dot.active, .status-dot.verified {
   background: var(--success);
-  box-shadow: 0 0 6px var(--success-glow);
+  box-shadow: 0 0 4px var(--success-glow);
 }
 
 .status-dot.warning, .status-dot.loading {
   background: var(--warning);
-  box-shadow: 0 0 6px var(--warning-glow);
+  box-shadow: 0 0 4px var(--warning-glow);
 }
 
 .status-dot.error, .status-dot.failed {
   background: var(--danger);
-  box-shadow: 0 0 6px var(--danger-glow);
+  box-shadow: 0 0 4px var(--danger-glow);
 }
 
 .station-label {
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-weight: 500;
 }
 
@@ -204,34 +198,38 @@ html, body {
   color: var(--text-main);
   font-family: var(--font-mono);
   font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .ghost-btn {
-  background: transparent;
+  background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text-muted);
-  height: 20px;
+  height: 22px;
   padding: 0 6px;
   font-size: 10px;
   border-radius: 3px;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
 .ghost-btn:hover {
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   color: var(--text-main);
-  border-color: var(--text-faint);
+  border-color: #cbd5e1;
 }
 
 .ghost-btn.danger {
   color: var(--danger);
-  border-color: var(--danger-subtle);
+  border-color: #fecaca;
+  background: #ffffff;
 }
 
 .ghost-btn.danger:hover {
   background: var(--danger-subtle);
-  color: #fff;
+  border-color: #f87171;
 }
 
 /* 右侧推流控制台 */
@@ -243,7 +241,7 @@ html, body {
 
 .preset-picker {
   height: 28px;
-  background: var(--surface-subtle);
+  background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text-main);
   font-size: 11px;
@@ -263,26 +261,26 @@ html, body {
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
-  border: 1px solid #38bdf8;
+  background: var(--accent);
+  border: 1px solid var(--accent-deep);
   color: #ffffff;
   font-weight: 600;
   font-size: 11px;
   border-radius: 4px;
   cursor: pointer;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.2);
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
 .btn-hero-run:hover:not(:disabled) {
-  background: linear-gradient(180deg, #0369a1 0%, #075985 100%);
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+  background: var(--accent-deep);
 }
 
 .btn-hero-run:disabled {
-  background: #1e293b;
-  border-color: #334155;
-  color: #64748b;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #94a3b8;
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -293,24 +291,26 @@ html, body {
   align-items: center;
   gap: 6px;
   padding: 0 10px;
-  background: transparent;
-  border: 1px solid var(--danger-subtle);
+  background: #ffffff;
+  border: 1px solid #fecaca;
   color: var(--danger);
   font-size: 11px;
   font-weight: 500;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
 .btn-hero-stop:hover:not(:disabled) {
   background: var(--danger-subtle);
-  color: #ffffff;
+  border-color: #f87171;
 }
 
 .btn-hero-stop:disabled {
-  border-color: #1e293b;
-  color: #475569;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #cbd5e1;
   cursor: not-allowed;
 }
 
@@ -319,7 +319,7 @@ html, body {
    ========================================================================== */
 .sub-strip {
   height: 34px;
-  background: var(--surface-subtle);
+  background: var(--surface-raised);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -339,25 +339,27 @@ html, body {
   height: 26px;
   padding: 0 10px;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 3px;
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
 .nav-tab-btn:hover {
   color: var(--text-main);
-  background: var(--surface-raised);
+  background: #ffffff;
 }
 
 .nav-tab-btn.active {
-  color: var(--accent);
-  background: var(--surface-raised);
+  color: var(--accent-deep);
+  background: #ffffff;
+  border-color: var(--border);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .telemetry-counter-bar {
@@ -401,6 +403,7 @@ main {
   flex-direction: column;
   overflow: hidden;
   position: relative;
+  background: var(--ground);
 }
 
 .workspace-grid {
@@ -428,7 +431,7 @@ main {
 
 .panel-header {
   height: 36px;
-  background: var(--surface-subtle);
+  background: var(--surface-raised);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -451,7 +454,7 @@ main {
 .count-chip {
   font-size: 10px;
   font-family: var(--font-mono);
-  background: var(--surface-raised);
+  background: #ffffff;
   border: 1px solid var(--border);
   color: var(--text-main);
   padding: 0 4px;
@@ -488,7 +491,7 @@ main {
 .search-input-wrap input {
   width: 100%;
   height: 26px;
-  background: var(--surface-subtle);
+  background: var(--surface-raised);
   border: 1px solid var(--border);
   color: var(--text-main);
   font-size: 11px;
@@ -498,6 +501,7 @@ main {
 }
 
 .search-input-wrap input:focus {
+  background: #ffffff;
   border-color: var(--accent);
 }
 
@@ -505,7 +509,7 @@ main {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 2px;
-  background: var(--surface-subtle);
+  background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 2px;
@@ -524,9 +528,10 @@ main {
 }
 
 .filter-segments button.active {
-  background: var(--surface-raised);
-  color: var(--accent);
+  background: #ffffff;
+  color: var(--accent-deep);
   font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .collector-cards-list {
@@ -536,6 +541,7 @@ main {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  background: var(--ground);
 }
 
 .bus-card {
@@ -543,7 +549,7 @@ main {
   align-items: center;
   gap: 8px;
   padding: 7px 9px;
-  background: var(--surface-subtle);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 4px;
   cursor: pointer;
@@ -552,14 +558,15 @@ main {
 }
 
 .bus-card:hover {
-  background: var(--surface-raised);
-  border-color: #334155;
+  border-color: #cbd5e1;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 .bus-card.active-editor {
-  background: var(--surface-raised);
+  background: var(--accent-subtle);
   border-color: var(--accent);
-  box-shadow: inset 2px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .bus-card input[type="checkbox"] {
@@ -604,15 +611,15 @@ main {
 }
 
 .badge-tag.daq {
-  background: rgba(56, 189, 248, 0.12);
-  color: var(--accent);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: #e0f2fe;
+  color: var(--accent-deep);
+  border: 1px solid #bae6fd;
 }
 
 .badge-tag.plc {
-  background: rgba(16, 185, 129, 0.12);
-  color: var(--success);
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
 }
 
 .badge-running {
@@ -651,7 +658,7 @@ main {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 8px;
-  background: var(--surface-subtle);
+  background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 10px;
@@ -665,13 +672,13 @@ main {
 
 .field-block label {
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
 .field-block input, .field-block select {
   height: 26px;
-  background: var(--surface);
+  background: #ffffff;
   border: 1px solid var(--border);
   color: var(--text-main);
   font-family: var(--font-mono);
@@ -683,10 +690,11 @@ main {
 
 .field-block input:focus, .field-block select:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
 }
 
 .timing-verification-bar {
-  background: var(--surface-subtle);
+  background: #ffffff;
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
   padding: 6px 10px;
@@ -697,6 +705,7 @@ main {
   display: flex;
   align-items: center;
   gap: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 .timing-verification-bar.warning {
@@ -710,7 +719,7 @@ main {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  background: var(--surface-subtle);
+  background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 8px 10px;
@@ -726,7 +735,7 @@ main {
 .pill-anomaly {
   height: 24px;
   padding: 0 8px;
-  background: var(--surface);
+  background: #ffffff;
   border: 1px solid var(--border);
   color: var(--text-muted);
   font-size: 10px;
@@ -738,30 +747,31 @@ main {
 
 .pill-anomaly:hover {
   border-color: var(--accent);
-  color: var(--text-main);
-  background: var(--surface-raised);
+  color: var(--accent-deep);
+  background: var(--accent-subtle);
 }
 
 .pill-anomaly.shock {
-  color: #f87171;
-  border-color: rgba(239, 68, 68, 0.3);
+  color: #dc2626;
+  border-color: #fecaca;
+  background: #ffffff;
 }
 
 .pill-anomaly.shock:hover {
-  background: rgba(239, 68, 68, 0.15);
+  background: #fee2e2;
   border-color: #ef4444;
 }
 
 .pill-anomaly.restore {
-  color: var(--accent);
-  border-color: rgba(56, 189, 248, 0.3);
+  color: var(--accent-deep);
+  border-color: #bae6fd;
 }
 
 /* 测点通道矩阵表 (Channel Table) */
 .table-container {
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--surface-subtle);
+  background: #ffffff;
   overflow: hidden;
 }
 
@@ -795,13 +805,13 @@ main {
 }
 
 .channel-table tr.active-channel td {
-  background: rgba(56, 189, 248, 0.08);
+  background: var(--accent-subtle);
 }
 
 .channel-code {
   font-family: var(--font-mono);
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 
 .channel-name {
@@ -820,16 +830,17 @@ main {
   gap: 10px;
   height: 100%;
   overflow-y: auto;
+  background: var(--ground);
 }
 
 /* 虚拟示波器视口 (DSO Bezel) */
 .dso-bezel {
   background: var(--scope-bg);
-  border: 1px solid #1e293b;
+  border: 1px solid var(--border);
   border-radius: 4px;
   position: relative;
   overflow: hidden;
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   height: 200px;
   flex-shrink: 0;
 }
@@ -854,13 +865,11 @@ main {
 }
 
 .dso-hud-left {
-  color: var(--accent);
-  text-shadow: 0 0 6px rgba(56, 189, 248, 0.6);
+  color: var(--accent-deep);
 }
 
 .dso-hud-right {
-  color: #34d399;
-  text-shadow: 0 0 6px rgba(52, 211, 153, 0.6);
+  color: var(--success);
 }
 
 .dso-hud-bottom {
@@ -884,13 +893,13 @@ main {
 }
 
 .topic-badge-box {
-  background: var(--surface-subtle);
+  background: var(--surface);
   border: 1px solid var(--border);
   padding: 6px 8px;
   border-radius: 4px;
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--accent);
+  color: var(--accent-deep);
   word-break: break-all;
   display: flex;
   align-items: center;
@@ -903,7 +912,7 @@ main {
   flex-direction: column;
   flex: 1;
   min-height: 240px;
-  background: var(--surface-subtle);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 4px;
   overflow: hidden;
@@ -930,8 +939,8 @@ main {
   font-family: var(--font-mono);
   font-size: 10px;
   line-height: 1.5;
-  color: #cbd5e1;
-  background: #080c14;
+  color: var(--text-main);
+  background: #ffffff;
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -948,7 +957,7 @@ main {
   justify-content: space-between;
   padding: 0 12px;
   font-size: 10px;
-  color: var(--text-faint);
+  color: var(--text-muted);
   user-select: none;
   z-index: 100;
 }
@@ -974,12 +983,12 @@ main {
   position: fixed;
   bottom: 34px;
   right: 14px;
-  background: var(--surface-raised);
+  background: #ffffff;
   border: 1px solid var(--border);
   color: var(--text-main);
   padding: 8px 12px;
   border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   font-size: 11px;
   z-index: 999;
   display: flex;
@@ -995,25 +1004,25 @@ main {
 
 dialog {
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: #ffffff;
   color: var(--text-main);
   border-radius: 6px;
   padding: 16px;
   max-width: 500px;
   width: 90%;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
   margin: auto;
 }
 
 dialog::backdrop {
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(15, 23, 42, 0.4);
 }
 
 .dialog-title {
   font-size: 13px;
   font-weight: 700;
   margin-bottom: 12px;
-  color: #fff;
+  color: var(--text-main);
   display: flex;
   align-items: center;
   justify-content: space-between;

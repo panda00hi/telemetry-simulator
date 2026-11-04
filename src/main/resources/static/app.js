@@ -503,25 +503,25 @@ async function refreshStatus() {
   }
 }
 
-/* 高精度数字示波器绘图 (深黑底 #050811 + 精密刻度网格 + 发光青蓝波形 #38bdf8) */
+/* 高精度数字示波器绘图 (精密仪器白底 #f8fafc + 细分刻度网格 + 高对比工程蓝波形 #0284c7) */
 function drawWave(values, pointCode) {
   const canvas = $('waveform');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
 
-  // 示波器深暗底色
-  ctx.fillStyle = '#050811';
+  // 示波器精密冷白底色
+  ctx.fillStyle = '#f8fafc';
   ctx.fillRect(0, 0, w, h);
 
   // 精密网格线 (每 30px 一格)
-  ctx.strokeStyle = '#0f1c30';
+  ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 0.8;
   for (let x = 0; x <= w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
   for (let y = 0; y <= h; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
-  // 中心十字刻度准星 (带点状刻度)
-  ctx.strokeStyle = '#1e293b';
+  // 中心十字刻度准星 (带微细虚线)
+  ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 1;
   ctx.setLineDash([2, 4]);
   ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
@@ -529,7 +529,7 @@ function drawWave(values, pointCode) {
   ctx.setLineDash([]);
 
   if (!values.length) {
-    ctx.fillStyle = '#475569';
+    ctx.fillStyle = '#94a3b8';
     ctx.font = '11px ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.fillText('STANDBY · 等待生成或点选测点接收波形', w / 2, h / 2 + 4);
@@ -545,11 +545,11 @@ function drawWave(values, pointCode) {
   const vpp = max - min;
   const rms = Math.sqrt(view.reduce((acc, v) => acc + v * v, 0) / view.length);
 
-  // 荧光青蓝描边与辉光
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 5;
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 1.6;
+  // 高精度工程蓝描边与微环境光
+  ctx.shadowColor = 'rgba(2, 132, 199, 0.25)';
+  ctx.shadowBlur = 3;
+  ctx.strokeStyle = '#0284c7';
+  ctx.lineWidth = 1.75;
   ctx.beginPath();
   view.forEach((v, i) => {
     const x = 8 + i / (Math.max(view.length - 1, 1)) * (w - 16);

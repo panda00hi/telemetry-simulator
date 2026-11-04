@@ -442,24 +442,24 @@
     const c = $(id);
     if (!c) return;
     const ctx = c.getContext('2d'), w = c.width, h = c.height;
-    ctx.fillStyle = '#050811';
+    ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#0f1c30';
+    ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 0.8;
     for (let x = 0; x <= w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
     for (let y = 0; y <= h; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
     if (!values.length) {
-      ctx.fillStyle = '#475569';
+      ctx.fillStyle = '#94a3b8';
       ctx.font = '11px ui-monospace, monospace';
       ctx.fillText('STANDBY · 等待主系统 SSE 事件推送…', 15, h / 2 + 4);
       return;
     }
     let min = Math.min(...values), max = Math.max(...values);
     if (max === min) { min -= 1; max += 1; }
-    ctx.shadowColor = '#38bdf8';
-    ctx.shadowBlur = 4;
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1.5;
+    ctx.shadowColor = 'rgba(2, 132, 199, 0.25)';
+    ctx.shadowBlur = 3;
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 1.75;
     ctx.beginPath();
     values.forEach((v, i) => {
       const x = 10 + i / Math.max(values.length - 1, 1) * (w - 20);
@@ -468,7 +468,7 @@
     });
     ctx.stroke();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#475569';
     ctx.font = '10px ui-monospace, monospace';
     ctx.fillText('MAX: ' + max.toPrecision(5), 10, 14);
     ctx.fillText('MIN: ' + min.toPrecision(5), 10, h - 5);
