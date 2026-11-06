@@ -75,6 +75,26 @@ for (const p of projects) {
   if (p.configs && p.configs['PLC_FLOOR_03']) {
     delete p.configs['PLC_FLOOR_03'];
   }
+
+  // 自动对齐最新工业数采规范：
+  // 1. 板卡 10kHz (10000点 / 1000ms / intervalUs 100)
+  // 2. 板卡 200kHz (200000点 / 1000ms / intervalUs 5)
+  // 3. PLC 楼层 (单点即采即传, 1点 / 50ms / intervalUs 50000)
+  if (p.configs) {
+    for (const [code, cfg] of Object.entries(p.configs)) {
+      if (cfg.type === 'daq') {
+        const is200K = code.includes('200K');
+        cfg.publishMs = 1000;
+        cfg.samples = is200K ? 200000 : 10000;
+        cfg.intervalUs = is200K ? 5 : 100;
+      } else if (cfg.type === 'plc') {
+        cfg.publishMs = 50;
+        cfg.samples = 1;
+        cfg.intervalUs = 50000;
+        cfg.jitter = 0;
+      }
+    }
+  }
 }
 
 let project = projects.find(p => p.id === activeId) || projects[0];
@@ -260,12 +280,13 @@ function config(code) {
   if (!c) return null;
   const ps = points(code);
   if (!project.configs[code]) {
+    const is200K = c.code.includes('200K');
     project.configs[code] = {
       type: c.type,
       senderCode: c.code,
-      samples: c.type === 'daq' ? (c.code.includes('200K') ? 20000 : 1000) : 16,
-      intervalUs: c.type === 'daq' ? (c.code.includes('200K') ? 5 : 100) : 50000,
-      publishMs: c.type === 'daq' ? 100 : 1000,
+      samples: c.type === 'daq' ? (is200K ? 200000 : 10000) : 1,
+      intervalUs: c.type === 'daq' ? (is200K ? 5 : 100) : 50000,
+      publishMs: c.type === 'daq' ? 1000 : 50,
       jitter: 0,
       count: 0,
       signals: ps.map((p, i) => defaultSignal(p, c.type, i))
@@ -317,7 +338,7 @@ function renderList() {
     const disabled = c.type === 'unsupported' || n === 0;
     const isCur = c.code === currentCode;
     const isChecked = project.selected.includes(c.code);
-    return `<div class="bus-card ${isCur ? 'active-editor' : ''}" data-code="${escapeHtml(c.code)}" tabindex="0" role="button">
+    return `<div class="bus-card ${isCur ? 'active-editor' : ''} ${isRun ? 'is-running' : ''}" data-code="${escapeHtml(c.code)}" tabindex="0" role="button">
       <input type="checkbox" data-check="${escapeHtml(c.code)}" ${isChecked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
       <div class="bus-card-info">
         <span class="bus-card-name">${escapeHtml(c.name || c.code)}</span>
@@ -326,7 +347,7 @@ function renderList() {
           <div style="display:flex; align-items:center; gap:4px;">
             <span class="badge-tag ${escapeHtml(c.type)}">${escapeHtml(c.type.toUpperCase())}</span>
             <span>${n > 0 ? n + ' 点' : '<em style="color:var(--text-disabled);">0点</em>'}</span>
-            ${isRun ? '<span class="badge-running">● 推流</span>' : ''}
+            <span data-run-status="${escapeHtml(c.code)}">${isRun ? '<span class="badge-running">● 推流</span>' : ''}</span>
           </div>
         </div>
       </div>
@@ -355,6 +376,7 @@ function renderEditor() {
   $('editorBody').hidden = !c;
   $('emptyEditor').style.display = c ? 'none' : 'flex';
   $('editorBody').style.display = c ? 'flex' : 'none';
+  $('editorBody').style.flexDirection = 'column';
   $('singleControls').hidden = !c;
   $('editorType').hidden = !c;
   $('editorTitle').textContent = c?.name || c?.code || '请在左侧选择采集来源';
@@ -374,6 +396,7 @@ function renderEditor() {
   updateChannelStressHint();
   lockEditor();
   window.lab?.updateFooter();
+  window.lab?.syncRuntimeLoop?.();
 }
 
 function updateChannelStressHint() {
@@ -395,7 +418,21 @@ function updateChannelStressHint() {
   const estRateBps = estPacketBytes * (1000 / publishMs);
   const estMbps = (estRateBps * 8) / 1000000;
 
-  el.innerHTML = `<span>📊 <strong>单路负荷估算</strong>: ${samples.toLocaleString()} 点 × ${activeSignals} 通道 = <strong>${totalSamples.toLocaleString()} 采样/包</strong> (单包约 <strong>${bytes(estPacketBytes)}</strong>) · 周期 ${publishMs}ms 持续推流预计产生 <strong>${bytes(estRateBps)}/s (${estMbps.toFixed(1)} Mbps)</strong> 吞吐压力</span>`;
+  el.innerHTML = `
+    <div class="pod-inner">
+      <div class="pod-label">
+        <svg class="icon sm" style="color:var(--accent);"><use href="#icon-gauge"></use></svg>
+        <span>单路网络载荷预估</span>
+      </div>
+      <div class="pod-val mono">
+        <strong>${bytes(estPacketBytes)}</strong> / 包
+        <span class="pod-sub mono">(${totalSamples.toLocaleString()} 点采样 · ${activeSignals} 通道)</span>
+      </div>
+      <div class="pod-desc mono">
+        周期 ${publishMs}ms 持续推流产生约 <strong>${bytes(estRateBps)}/s</strong> (${estMbps.toFixed(1)} Mbps)
+      </div>
+    </div>
+  `;
 }
 
 function timingHint() {
@@ -407,14 +444,41 @@ function timingHint() {
     const spanUs = cfg.samples * cfg.intervalUs;
     const pubUs = cfg.publishMs * 1000;
     const match = spanUs === pubUs;
-    el.className = 'timing-verification-bar' + (match ? '' : ' warning');
-    el.innerHTML = match
-      ? `<span>✓ 连续 DAQ 满足：${cfg.samples} 点 × ${cfg.intervalUs} μs = ${pubUs.toLocaleString()} μs (${cfg.publishMs} ms) · tsMode=-1</span>`
-      : `<span>⚠ 周期不匹配：${cfg.samples} 点 × ${cfg.intervalUs} μs = ${spanUs.toLocaleString()} μs ≠ ${pubUs.toLocaleString()} μs (上报周期)</span>`;
+    el.className = 'pod-col timing-col' + (match ? ' verified' : ' warning');
+    el.innerHTML = `
+      <div class="pod-inner">
+        <div class="pod-label">
+          <svg class="icon sm" style="color:${match ? 'var(--success)' : 'var(--warning)'};"><use href="#icon-clock"></use></svg>
+          <span>板卡微秒连续性契约</span>
+          <span class="pod-pill ${match ? 'verified' : 'warning'}">${match ? '1s 连续无缺口' : '周期失配'}</span>
+        </div>
+        <div class="pod-val mono">
+          ${cfg.samples.toLocaleString()} 点 × ${cfg.intervalUs} μs = <strong>${pubUs.toLocaleString()} μs</strong>
+          <span class="pod-sub mono">(${cfg.publishMs} ms / 1秒上报)</span>
+        </div>
+        <div class="pod-desc mono">
+          ${match ? '连续等间隔采样 · tsMode=-1 (1秒上报一次)' : `⚠ 采样跨度 ${spanUs.toLocaleString()} μs ≠ 上报周期 ${pubUs.toLocaleString()} μs`}
+        </div>
+      </div>
+    `;
   } else {
-    const spanUs = Math.ceil((cfg.samples - 1) * cfg.intervalUs * (1 + (cfg.jitter || 0)));
-    el.className = 'timing-verification-bar';
-    el.innerHTML = `<span>PLC 离散上报：单包 ${cfg.samples} 点，跨度 ${spanUs.toLocaleString()} μs < ${cfg.publishMs} ms，显式 timestamps 数组</span>`;
+    el.className = 'pod-col timing-col verified';
+    el.innerHTML = `
+      <div class="pod-inner">
+        <div class="pod-label">
+          <svg class="icon sm" style="color:var(--accent);"><use href="#icon-clock"></use></svg>
+          <span>PLC 单点即采即传契约</span>
+          <span class="pod-pill verified">50ms 即采即传</span>
+        </div>
+        <div class="pod-val mono">
+          单点 <strong>${cfg.samples}</strong> 点采样 · 周期 <strong>${cfg.publishMs} ms</strong>
+          <span class="pod-sub mono">(20 Hz 上报)</span>
+        </div>
+        <div class="pod-desc mono">
+          单点即采即传 · 显式微秒 timestamps 数组
+        </div>
+      </div>
+    `;
   }
 }
 
@@ -459,6 +523,7 @@ function renderPoints() {
   updateChannelStressHint();
   lockEditor();
   window.lab?.updateFooter();
+  window.lab?.syncRuntimeLoop?.();
 }
 
 function renderSignal() {
@@ -474,6 +539,7 @@ function renderSignal() {
   `).join('');
   lockEditor();
   window.lab?.updateFooter();
+  window.lab?.syncRuntimeLoop?.();
 }
 
 function lockEditor() {
@@ -528,7 +594,7 @@ function buildRun(code, countOverride) {
     count: countOverride ?? cfg.count,
     topicTemplate: project.topicTemplate,
     signals: activeSignals,
-    algorithm: window.lab?.linkedPlan(c.code) || null
+    algorithm: (typeof window.lab?.linkedPlan === 'function' ? window.lab.linkedPlan(c.code) : null)
   };
 }
 
@@ -670,9 +736,52 @@ function updateRuntime() {
   $('connectBroker').disabled = busy || active;
   $('disconnectBroker').hidden = !runtime.connected && !runningCount;
 
-  $('startCount').textContent = validSelected.length;
-  $('startSelected').disabled = busy || !validSelected.some(c => !running(c));
-  $('stopAll').disabled = !active;
+  // 实时更新常驻警告横幅 (解决刷新后误以为停止导致磁盘占满的致命问题)
+  const alertBanner = $('runningAlertBanner');
+  const alertText = $('runningAlertText');
+  const isAlgoLoop = runtime.algoLoop && runtime.algoLoop.running;
+  if (alertBanner && alertText) {
+    if (runningCount > 0 || isAlgoLoop) {
+      alertBanner.hidden = false;
+      let text = '';
+      if (runningCount > 0 && isAlgoLoop) {
+        text = `当前有 ${runningCount} 路采集器高速推流 + 全量算法持续自动推流中（瞬时速率 ${bytes(liveRateBps)}/s，累计已发送 ${bytes(totalBytes)}，Broker 已投递 ${totalPublished} 包）`;
+      } else if (runningCount > 0) {
+        text = `当前有 ${runningCount} 路采集器正在高速推流（瞬时速率 ${bytes(liveRateBps)}/s，累计已发送 ${bytes(totalBytes)}，Broker 已投递 ${totalPublished} 包）`;
+      } else {
+        text = `当前全厂算法正在后台持续自动推流中（推流周期 ${runtime.algoLoop.intervalMs} ms，已推送 ${runtime.algoLoop.packetsSent} 工业报文）`;
+      }
+      alertText.textContent = text;
+    } else {
+      alertBanner.hidden = true;
+    }
+  }
+
+  // 动态更新左栏所有采集器卡片的推流指示与高亮
+  document.querySelectorAll('.bus-card[data-code]').forEach(card => {
+    const code = card.dataset.code;
+    const isRun = running(code);
+    card.classList.toggle('is-running', isRun);
+    const badgeEl = card.querySelector('[data-run-status]');
+    if (badgeEl) {
+      badgeEl.innerHTML = isRun ? '<span class="badge-running">● 推流中</span>' : '';
+    }
+  });
+
+  // 顶部大操作按钮状态演变
+  if (runningCount > 0) {
+    $('startSelected').innerHTML = `<span>● 推流中 (<strong id="startCount">${runningCount}</strong>路活跃)</span>`;
+    $('startSelected').style.background = '#15803d';
+    $('startSelected').disabled = busy || !validSelected.some(c => !running(c));
+    $('stopAll').disabled = false;
+    $('stopAll').innerHTML = `<span>⏹ 全部停止 (${runningCount}路)</span>`;
+  } else {
+    $('startSelected').innerHTML = `<span>▶ 启动推流 (<strong id="startCount">${validSelected.length}</strong>)</span>`;
+    $('startSelected').style.background = '';
+    $('startSelected').disabled = busy || !validSelected.some(c => !running(c));
+    $('stopAll').disabled = !active;
+    $('stopAll').innerHTML = `<span>⏹ 全部停止</span>`;
+  }
 
   $('footerStatus').textContent = runningCount ? `${runningCount} 路采集器高速推流中 (${bytes(liveRateBps)}/s)` : runtime.connected ? 'MQTT Broker 已就绪 (mock/mock)' : '等待连接 MQTT Broker';
 
@@ -717,6 +826,7 @@ function updateRuntime() {
 
   lockEditor();
   window.lab?.updateFooter();
+  window.lab?.syncRuntimeLoop?.();
 }
 
 async function refreshStatus() {
@@ -733,25 +843,33 @@ async function refreshStatus() {
   }
 }
 
-/* 高精度数字示波器绘图 (精密仪器白底 #f8fafc + 细分刻度网格 + 高对比工程蓝波形 #0284c7) */
+/* 高精度数字示波器绘图 (暗色/亮色自适应底色 + 细分刻度网格 + 柔光工程波形) */
 function drawWave(values, pointCode) {
   const canvas = $('waveform');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
 
-  // 示波器精密冷白底色
-  ctx.fillStyle = '#f8fafc';
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  const bg = isDark ? '#070b12' : '#f8fafc';
+  const grid = isDark ? '#162234' : '#e2e8f0';
+  const cross = isDark ? '#24354f' : '#cbd5e1';
+  const trace = isDark ? '#38bdf8' : '#0284c7';
+  const glow = isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(2, 132, 199, 0.25)';
+  const textMuted = isDark ? '#64748b' : '#94a3b8';
+
+  // 示波器精密底色
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
   // 精密网格线 (每 30px 一格)
-  ctx.strokeStyle = '#e2e8f0';
+  ctx.strokeStyle = grid;
   ctx.lineWidth = 0.8;
   for (let x = 0; x <= w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
   for (let y = 0; y <= h; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
   // 中心十字刻度准星 (带微细虚线)
-  ctx.strokeStyle = '#cbd5e1';
+  ctx.strokeStyle = cross;
   ctx.lineWidth = 1;
   ctx.setLineDash([2, 4]);
   ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
@@ -759,7 +877,7 @@ function drawWave(values, pointCode) {
   ctx.setLineDash([]);
 
   if (!values.length) {
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = textMuted;
     ctx.font = '11px ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.fillText('STANDBY · 等待生成或点选测点接收波形', w / 2, h / 2 + 4);
@@ -775,10 +893,10 @@ function drawWave(values, pointCode) {
   const vpp = max - min;
   const rms = Math.sqrt(view.reduce((acc, v) => acc + v * v, 0) / view.length);
 
-  // 高精度工程蓝描边与微环境光
-  ctx.shadowColor = 'rgba(2, 132, 199, 0.25)';
-  ctx.shadowBlur = 3;
-  ctx.strokeStyle = '#0284c7';
+  // 高精度工程描边与微环境光
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = isDark ? 6 : 3;
+  ctx.strokeStyle = trace;
   ctx.lineWidth = 1.75;
   ctx.beginPath();
   view.forEach((v, i) => {
@@ -1289,13 +1407,46 @@ $('stopOne').onclick = () => action(async () => {
 
 $('stopAll').onclick = () => action(async () => {
   await api('/simulations/stop', { codes: [] });
+  try { await api('/algorithms/loop/stop'); } catch (ignored) {}
   await refreshStatus();
   toast('已全部停止推流');
 }, $('stopAll'));
 
+const bannerStopBtn = $('bannerStopAllBtn');
+if (bannerStopBtn) bannerStopBtn.onclick = () => $('stopAll').click();
+
 if ($('exportLogs')) $('exportLogs').onclick = () => download('fieldlab-events.json', runtime.logs);
 $('exportBtn').onclick = () => download('fieldlab-projects.json', { version: 1, activeId: project.id, projects });
 $('importBtn').onclick = () => $('importFile').click();
+
+// 主题初始化与切换
+const savedTheme = localStorage.getItem('fieldlab.theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
+
+if ($('themeToggleBtn')) {
+  $('themeToggleBtn').onclick = () => {
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('fieldlab.theme', next);
+    toast(next === 'dark' ? '已切换至工业暗色工作舱' : '已切换至明亮工程白底');
+    if (latestPacket) drawWave(latestPacket.payload.values[0] || [], latestPacket.payload.fields[0]);
+    else drawWave([]);
+  };
+}
+
+// 底部监控抽屉折叠/展开
+if ($('toggleDockBtn')) {
+  $('toggleDockBtn').onclick = () => {
+    const dock = $('telemetryDock');
+    if (dock) {
+      dock.classList.toggle('collapsed');
+      const isCollapsed = dock.classList.contains('collapsed');
+      const icon = $('toggleDockBtn').querySelector('use');
+      if (icon) icon.setAttribute('href', isCollapsed ? '#icon-chevron-down' : '#icon-x');
+    }
+  };
+}
 
 // 实时微秒时钟指示器 (μs)
 setInterval(() => {
@@ -1306,15 +1457,18 @@ setInterval(() => {
   }
 }, 200);
 
-// 初始化：如果尚无资产，则自动静默载入基线
-if (!project.assets || !project.assets.collectors?.length) {
-  loadProductionBaseline();
-} else {
-  renderProject();
-  setTimeout(() => {
-    if (currentCode && $('previewBtn') && !latestPacket) $('previewBtn').click();
-  }, 120);
-  refreshStatus();
-}
+// 初始化：优先即时同步后台推流状态，保证刷新页面时状态绝不丢失
+(async () => {
+  await refreshStatus();
+  if (!project.assets || !project.assets.collectors?.length) {
+    await loadProductionBaseline();
+  } else {
+    renderProject();
+    setTimeout(() => {
+      if (currentCode && $('previewBtn') && !latestPacket) $('previewBtn').click();
+    }, 120);
+  }
+  await refreshStatus();
+})();
 
-setInterval(refreshStatus, 2000);
+setInterval(refreshStatus, 1500);

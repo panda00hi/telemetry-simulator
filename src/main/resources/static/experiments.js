@@ -1,43 +1,23 @@
 'use strict';
 (() => {
-  let catalog = null, batches = [], currentProfile = '', rules = {}, sseController = null, sseEnabled = false, sseVersion = 0, lastFrame = null, lastRaw = null;
-  let frameCounts = { RAW_DATA: 0, ALGO_FEATURE: 0, STATUS_DASHBOARD: 0 }, correlations = new Map(), events = [], featureValues = new Map(), featureTrends = new Map();
+  let catalog = null, currentProfile = '', sseController = null, sseEnabled = false, sseVersion = 0, lastRaw = null;
+  let frameCounts = { RAW_DATA: 0, ALGO_FEATURE: 0, STATUS_DASHBOARD: 0, FEATURE_VALUE: 0, PERFORMANCE_VALUE: 0, POINT_VALUE: 0 };
+  let featureTrends = new Map();
   let currentView = 'collectorPage';
-  const health = ['正常健康', '关注待观察', '预警 Warning', '紧急报警 Alarm'];
-  const group = () => catalog?.groups.find(g => g.key === $('algorithmGroup').value);
-  const platform = () => ({ ...project.platform, bearerToken: secret().bearerToken });
+  let matrixFilter = 'all'; // 'all', 'mechanical', 'process'
+  let currentScenario = 'normal';
 
+  const healthNames = ['0 · 正常', '1 · 关注', '2 · 预警', '3 · 报警'];
+  const platform = () => ({ ...project.platform, bearerToken: secret().bearerToken });
   function profileKey() { return project.id + '|' + platformSignature(); }
 
   function syncProject() {
     if (currentProfile !== profileKey()) {
-      disconnectSse(); catalog = null; rules = structuredClone(project.algorithmSimulation?.rules || {}); $('linkedAlgorithm').checked = false; currentProfile = profileKey();
-      const saved = project.algorithmSimulation || {};
-      for (const [id, key] of [['producerCode', 'producerCode'], ['algorithmDelay', 'delayMs'], ['algorithmHealth', 'healthState'], ['algorithmFault', 'faultAlarmFlag']]) {
-        if (saved[key] !== undefined) $(id).value = saved[key];
-      }
-      $('emitFeature').checked = saved.sendFeature !== false; $('emitDiag').checked = saved.sendDiag !== false;
-      $('algorithmGroup').innerHTML = '<option value="">正在就绪算法配置…</option>'; $('algorithmRules').innerHTML = '';
-      
-      // 同步健康胶囊高亮
-      const curHealth = saved.healthState !== undefined ? saved.healthState : 0;
-      document.querySelectorAll('.health-pill').forEach(p => {
-        p.classList.toggle('active', p.dataset.health === String(curHealth));
-      });
-
+      disconnectSse();
+      catalog = null;
+      currentProfile = profileKey();
       clearReception();
       loadAlgorithmBaseline();
-    }
-    const paths = project.algorithmPaths || {};
-    for (const key of ['devicesPath', 'componentsPath', 'featuresPath']) {
-      const el = $(key);
-      if (el) {
-        el.value = paths[key] || ({
-          'devicesPath': '/api/v1/devices/list',
-          'componentsPath': '/api/v1/components/list',
-          'featuresPath': '/api/v1/features/list'
-        }[key]);
-      }
     }
     renderTargets();
   }
@@ -57,32 +37,16 @@
     currentView = view;
     for (const id of ['collectorPage', 'algorithmPage', 'verificationPage']) $(id).hidden = id !== view;
     document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-    if (view === 'algorithmPage') refreshBatches();
+    if (view === 'algorithmPage') {
+      if (!catalog) loadAlgorithmBaseline();
+      else renderMatrix();
+    }
     updateRuntime();
   }
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => switchView(b.dataset.view));
   $('sseClient').value = 'fieldlab-' + crypto.randomUUID().slice(0, 8);
 
-  // 健康胶囊交互
-  document.querySelectorAll('.health-pill').forEach(pill => {
-    pill.onclick = () => {
-      document.querySelectorAll('.health-pill').forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      $('algorithmHealth').value = pill.dataset.health;
-      saveAlgorithmSettings();
-      toast(`已设置健康状态: ${health[pill.dataset.health]}`);
-    };
-  });
-
-  // 评分推杆交互
-  $('jxScoreRange').oninput = e => {
-    $('jxScoreVal').textContent = Number(e.target.value).toFixed(1);
-  };
-  $('gyScoreRange').oninput = e => {
-    $('gyScoreVal').textContent = Number(e.target.value).toFixed(1);
-  };
-
-  /* 载入 43 组生产级算法基准 (37 机械 + 6 工艺) */
+  /* 载入生产级 85 组算法字典基准 (39 机械 + 46 工艺，共 764 特征) */
   async function loadAlgorithmBaseline() {
     try {
       const res = await fetch('/baseline_algorithms.json');
@@ -90,35 +54,10 @@
       const data = await res.json();
 
       const devicesMap = new Map();
-      const featureNames = [
-        '时域均值 (Mean)', '标准差 (Std)', '均方根有效值 (RMS)', '峰峰值 (Peak-Peak)',
-        '峭度指标 (Kurtosis)', '偏度指标 (Skewness)', '波形指标 (Shape)', '脉冲指标 (Impulse)',
-        '裕度指标 (Margin)', '峰值指标 (Crest)', '主频幅值 (Peak Mag)', '频域总能量 (Energy)',
-        '1X 基频振幅', '2X 倍频振幅', '3X 倍频振幅', '谐波总失真 (THD)',
-        '重心频率 (Centroid)', '均方频率 (RMSF)', '频率方差 (VarF)', '低频能量占比',
-        '中频能量占比', '高频能量占比', '包络峰值 (Env Peak)', '边带能量比 (SER)', '机械综合劣化指数'
-      ];
-
-      const groups = data.groups.map((g, gIdx) => {
+      const groups = data.groups.map(g => {
         if (!devicesMap.has(g.deviceCode)) {
           devicesMap.set(g.deviceCode, { id: g.deviceCode, code: g.deviceCode, name: g.deviceName });
         }
-        const features = [];
-        const featureLen = g.length || (g.type === 'mechanical' ? 25 : 1);
-
-        for (let s = 1; s <= featureLen; s++) {
-          const featName = g.type === 'process' ? '转速偏差率 (Speed Deviation)' : (featureNames[s - 1] || `特征维数 ${s}`);
-          const featCode = g.type === 'process' ? 'SPEED_DEV' : `FEAT_VEC_${String(s).padStart(2, '0')}`;
-          features.push({
-            id: `F_${gIdx}_${s}`,
-            code: featCode,
-            name: featName,
-            seq: s,
-            unit: g.type === 'process' ? '%' : '—',
-            points: []
-          });
-        }
-
         return {
           key: g.key,
           deviceCode: g.deviceCode,
@@ -126,187 +65,311 @@
           componentCode: g.componentCode,
           componentName: g.componentName,
           algorithmCode: g.algorithmCode,
-          features
+          sourceType: g.sourceType || (g.type === 'process' ? 'plc' : 'daq'),
+          type: g.type,
+          features: g.features || []
         };
       });
 
       catalog = {
-        id: 'baseline-algorithms-v1',
+        id: 'baseline-algorithms-v2',
         baseUrl: project.platform.baseUrl,
         devices: Array.from(devicesMap.values()),
         groups,
         loadedAt: Date.now()
       };
 
-      $('algorithmGroup').innerHTML = catalog.groups.map(g =>
-        `<option value="${escapeHtml(g.key)}">${escapeHtml(g.deviceName)} / ${escapeHtml(g.componentName || '设备级')} / ${escapeHtml(g.algorithmCode)} · ${g.features.length} 维特征</option>`
-      ).join('');
-
-      $('catalogStatus').textContent = `成功载入算法基线：${catalog.devices.length} 系统设备、${catalog.groups.length} 个部件算法组 (37 机械 + 6 工艺)。随时可与 18880 同步。`;
-      if (catalog.groups.some(g => g.key === project.algorithmSimulation?.groupKey)) {
-        $('algorithmGroup').value = project.algorithmSimulation.groupKey;
-      }
-      renderRules();
-      renderTargets();
-      renderBatches();
+      initAlgorithmView();
     } catch (e) {
       console.warn('基线算法字典载入跳过:', e);
     }
   }
 
-  const loadAlgoBaselineBtn = $('loadAlgoBaselineBtn');
-  if (loadAlgoBaselineBtn) {
-    loadAlgoBaselineBtn.onclick = () => {
-      loadAlgorithmBaseline();
-      toast('已重载 43 组算法基准字典');
-    };
-  }
+  function initAlgorithmView() {
+    if (!catalog) return;
+    $('algoActiveBadge').textContent = `${catalog.groups.length} 组算法字典已就绪 (${catalog.devices.length}大系统)`;
 
-  $('loadCatalog').onclick = () => action(async () => {
-    if (anyRunning()) throw Error('请先停止采集推流再刷新算法配置');
-    const paths = {
-      devicesPath: '/api/v1/devices/list',
-      componentsPath: '/api/v1/components/list',
-      featuresPath: '/api/v1/features/list'
-    };
-    $('catalogStatus').textContent = '正在读取主系统设备、部件、特征与关联测点…';
-    try {
-      catalog = await api('/algorithms/load', { platform: platform(), ...paths });
-    } catch (e) {
-      $('catalogStatus').textContent = '主系统字典读取失败: ' + e.message + ' (当前保留基线字典)';
-      throw e;
+    // 填充按设备推送下拉选框
+    const devFilter = $('algoDeviceFilter');
+    if (devFilter) {
+      devFilter.innerHTML = [
+        '<option value="all">全厂所有系统设备 (' + catalog.devices.length + '大系统)</option>',
+        ...catalog.devices.map(d => `<option value="${escapeHtml(d.code)}">${escapeHtml(d.name || d.code)} (${escapeHtml(d.code)})</option>`)
+      ].join('');
     }
-    project.algorithmPaths = paths;
-    persist();
-    rules = structuredClone(project.algorithmSimulation?.rules || {});
-    $('algorithmGroup').innerHTML = catalog.groups.map(g => `<option value="${escapeHtml(g.key)}">${escapeHtml(g.deviceName)} / ${escapeHtml(g.componentName || '设备级')} / ${escapeHtml(g.algorithmCode)} · ${g.features.length} 个特征</option>`).join('');
-    $('catalogStatus').textContent = `成功读取 ${catalog.devices.length} 台设备、${catalog.groups.length} 个算法组、${catalog.groups.reduce((n, g) => n + g.features.length, 0)} 个算法特征。`;
-    if (catalog.groups.some(g => g.key === project.algorithmSimulation?.groupKey)) $('algorithmGroup').value = project.algorithmSimulation.groupKey;
-    renderRules();
+
     renderTargets();
-    renderBatches();
-    toast('算法字典已成功同步！');
-  }, $('loadCatalog'));
-
-  function renderRules() {
-    const g = group();
-    $('algorithmRules').innerHTML = '';
-    if (!g) { $('algorithmSource').textContent = '当前未选择算法特征组。'; return; }
-    const sources = new Map();
-    g.features.forEach(f => f.points.forEach(p => sources.set(p.id, p)));
-    $('algorithmSource').textContent = `平台物理绑定：${[...sources.values()].map(p => p.collectorCode + ' / ' + p.code).join('、') || '按算法基线标准向量生成'}`;
-    $('algorithmRules').innerHTML = g.features.map(f => {
-      const r = rules[f.id] || (rules[f.id] = { featureId: f.id, method: 'manual', pointId: f.points[0]?.id || '', value: 0 });
-      return `<tr>
-        <td class="mono" style="color:var(--muted); font-size:10px;">${f.seq}</td>
-        <td><strong>${escapeHtml(f.name || f.code)}</strong><small>${escapeHtml(f.code)} · ${escapeHtml(f.unit || '—')}</small></td>
-        <td>
-          <select data-feature-method="${escapeHtml(f.id)}" style="font-size:11px; padding:2px 4px; height:24px;">
-            <option value="manual" ${r.method === 'manual' ? 'selected' : ''}>手动设定模拟值</option>
-            <option value="rms" ${r.method === 'rms' ? 'selected' : ''}>来源波形有效值 (RMS)</option>
-            <option value="peak" ${r.method === 'peak' ? 'selected' : ''}>来源绝对峰值 (Peak)</option>
-          </select>
-        </td>
-        <td>
-          <select data-feature-point="${escapeHtml(f.id)}" style="font-size:11px; padding:2px 4px; height:24px;" ${r.method === 'manual' ? 'disabled' : ''}>
-            ${f.points.length ? f.points.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === r.pointId ? 'selected' : ''}>${escapeHtml(p.name || p.code)}</option>`).join('') : '<option value="">未绑定物理测点</option>'}
-          </select>
-        </td>
-        <td>
-          <input type="number" step="any" data-feature-value="${escapeHtml(f.id)}" value="${r.value}" style="font-size:11px; width:90px; height:24px;" ${r.method === 'manual' ? '' : 'disabled'}>
-        </td>
-      </tr>`;
-    }).join('');
+    renderMatrix();
   }
 
-  function saveAlgorithmSettings() {
-    project.algorithmSimulation = {
-      groupKey: $('algorithmGroup').value,
-      producerCode: $('producerCode').value.trim(),
-      delayMs: Number($('algorithmDelay').value),
-      healthState: Number($('algorithmHealth').value),
-      faultAlarmFlag: Number($('algorithmFault').value),
-      sendFeature: $('emitFeature').checked,
-      sendDiag: $('emitDiag').checked,
-      rules
-    };
-    persist();
-  }
-
-  $('algorithmGroup').onchange = () => { $('linkedAlgorithm').checked = false; renderRules(); renderBatches(); saveAlgorithmSettings(); };
-  for (const id of ['producerCode', 'algorithmDelay', 'algorithmHealth', 'algorithmFault', 'emitFeature', 'emitDiag']) $(id).onchange = saveAlgorithmSettings;
-
-  $('algorithmRules').onchange = e => {
-    const d = e.target.dataset;
-    if (d.featureMethod) { rules[d.featureMethod].method = e.target.value; renderRules(); }
-    if (d.featurePoint) rules[d.featurePoint].pointId = e.target.value;
-    if (d.featureValue) rules[d.featureValue].value = Number(e.target.value);
-    saveAlgorithmSettings();
+  $('loadAlgoBaselineBtn').onclick = () => {
+    loadAlgorithmBaseline();
+    toast('已重新载入全厂 85 组算法基准字典');
   };
 
-  function plan() {
-    const g = group();
-    if (!g || !catalog) throw Error('请先选择算法组');
-    const result = {
+  $('loadCatalog').onclick = () => action(async () => {
+    notice('正在从主系统 18880 同步最新算法配置字典…');
+    try {
+      catalog = await api('/algorithms/load', {
+        platform: platform(),
+        devicesPath: '/api/v1/devices/list',
+        componentsPath: '/api/v1/components/list',
+        featuresPath: '/api/v1/features/list'
+      });
+      initAlgorithmView();
+      notice('');
+      toast(`🎉 成功同步主系统 ${catalog.devices.length} 系统、${catalog.groups.length} 组算法配置！`);
+    } catch (e) {
+      notice('');
+      toast('主系统字典同步失败: ' + e.message + '，继续保留基准字典', true);
+    }
+  }, $('loadCatalog'));
+
+  /* 渲染 85 组算法矩阵全景表 */
+  function renderMatrix() {
+    const tbody = $('algoMatrixTbody');
+    if (!tbody || !catalog) return;
+
+    const query = ($('algoSearch')?.value || '').trim().toLowerCase();
+    const jxScore = Number($('jxScoreRange').value);
+    const gyScore = Number($('gyScoreRange').value);
+    const globalHealth = Number($('algorithmHealth').value);
+
+    let list = catalog.groups;
+
+    if (matrixFilter === 'mechanical') {
+      list = list.filter(g => g.sourceType !== 'plc' && !g.algorithmCode.includes('PROCESS'));
+    } else if (matrixFilter === 'process') {
+      list = list.filter(g => g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS'));
+    }
+
+    if (query) {
+      list = list.filter(g =>
+        g.deviceCode.toLowerCase().includes(query) ||
+        (g.deviceName && g.deviceName.toLowerCase().includes(query)) ||
+        (g.componentCode && g.componentCode.toLowerCase().includes(query)) ||
+        (g.componentName && g.componentName.toLowerCase().includes(query)) ||
+        g.algorithmCode.toLowerCase().includes(query)
+      );
+    }
+
+    $('algoListCount').textContent = list.length;
+
+    tbody.innerHTML = list.length ? list.map((g, idx) => {
+      const isPlc = g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS');
+      let score = isPlc ? gyScore : jxScore;
+      let health = isPlc ? null : globalHealth;
+
+      // 工况异常高亮
+      let anomalyNote = '';
+      if (currentScenario === 'bearing_warn' && (g.deviceCode.includes('KILN') || g.key.includes('WHEEL') || g.key.includes('DRIVE'))) {
+        score = 42.0; health = 2; anomalyNote = '<span style="color:var(--warning); font-size:9px;">[轴承预警]</span>';
+      } else if (currentScenario === 'preheater_plug' && (g.deviceCode.includes('PREHEATER') || g.key.includes('CALCINER') || g.key.includes('C1'))) {
+        score = 52.0; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[结皮异常]</span>';
+      } else if (currentScenario === 'cooler_alarm' && g.deviceCode.includes('COOLER')) {
+        score = 28.0; health = 3; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[液压报警]</span>';
+      }
+
+      return `<tr>
+        <td class="mono" style="color:var(--text-faint); font-size:10px;">${idx + 1}</td>
+        <td><strong>${escapeHtml(g.deviceName || g.deviceCode)}</strong><br><small class="mono" style="color:var(--text-muted);">${escapeHtml(g.deviceCode)}</small></td>
+        <td><strong>${escapeHtml(g.componentName || '设备级')}</strong> ${anomalyNote}<br><small class="mono" style="color:var(--text-muted);">${escapeHtml(g.componentCode || '—')}</small></td>
+        <td><span class="badge-tag ${isPlc ? 'plc' : 'daq'}">${isPlc ? '工艺 GY' : '机械 JX'}</span></td>
+        <td class="mono" style="font-size:10px; color:var(--text-muted);">${escapeHtml(g.algorithmCode)}</td>
+        <td class="mono" style="font-size:11px;">${g.features.length} 维</td>
+        <td class="mono" style="font-weight:700; color:${isPlc ? 'var(--success)' : 'var(--accent)'}; font-size:12px;">${score.toFixed(1)}</td>
+        <td>${isPlc
+          ? '<span style="color:var(--text-muted); font-size:10px;">工艺效能</span>'
+          : `<span class="badge ${health === 0 ? 'success' : health === 1 ? 'warning' : 'error'}">${healthNames[health] || health}</span>`
+        }</td>
+        <td style="text-align:right;">
+          <button class="ghost-btn" style="height:22px; font-size:10px; padding:0 6px;" data-push-single="${escapeHtml(g.key)}">单组推送</button>
+        </td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">未搜索到匹配算法部件</td></tr>';
+
+    // 绑定单组推送事件
+    tbody.querySelectorAll('[data-push-single]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        pushAlgorithms({ mode: 'single', groupKey: btn.dataset.pushSingle });
+      };
+    });
+  }
+
+  // 搜索框联动
+  $('algoSearch').oninput = renderMatrix;
+
+  // 过滤分类切换
+  document.querySelectorAll('[data-algo-filter]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-algo-filter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      matrixFilter = btn.dataset.algoFilter;
+      renderMatrix();
+    };
+  });
+
+  // 场景预设切换
+  document.querySelectorAll('.pill-scenario').forEach(pill => {
+    pill.onclick = () => {
+      document.querySelectorAll('.pill-scenario').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      currentScenario = pill.dataset.scenario;
+
+      if (currentScenario === 'normal') {
+        $('jxScoreRange').value = 94.5; $('jxScoreVal').textContent = '94.5 分';
+        $('gyScoreRange').value = 91.0; $('gyScoreVal').textContent = '91.0 分';
+        setHealthState(0);
+        toast('已应用: 全厂平稳健康基线');
+      } else if (currentScenario === 'bearing_warn') {
+        $('jxScoreRange').value = 42.0; $('jxScoreVal').textContent = '42.0 分';
+        setHealthState(2);
+        toast('已注入: 回转窑托轮轴承异常预警工况');
+      } else if (currentScenario === 'preheater_plug') {
+        $('gyScoreRange').value = 52.0; $('gyScoreVal').textContent = '52.0 分';
+        setHealthState(0);
+        toast('已注入: 预热器 C1 旋风筒结皮异常工况');
+      } else if (currentScenario === 'cooler_alarm') {
+        $('jxScoreRange').value = 28.0; $('jxScoreVal').textContent = '28.0 分';
+        setHealthState(3);
+        toast('已注入: 篦冷机传动液压紧急过载报警工况');
+      }
+      renderMatrix();
+    };
+  });
+
+  function setHealthState(h) {
+    $('algorithmHealth').value = h;
+    $('algorithmFault').value = h >= 2 ? 1 : 0;
+    document.querySelectorAll('.health-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.health === String(h));
+    });
+  }
+
+  // 健康度胶囊点击
+  document.querySelectorAll('.health-pill').forEach(pill => {
+    pill.onclick = () => {
+      setHealthState(Number(pill.dataset.health));
+      renderMatrix();
+      toast(`已设置机械算法全局健康度: ${healthNames[pill.dataset.health]}`);
+    };
+  });
+
+  // 评分推杆微调
+  $('jxScoreRange').oninput = e => {
+    $('jxScoreVal').textContent = Number(e.target.value).toFixed(1) + ' 分';
+    renderMatrix();
+  };
+  $('gyScoreRange').oninput = e => {
+    $('gyScoreVal').textContent = Number(e.target.value).toFixed(1) + ' 分';
+    renderMatrix();
+  };
+
+  function buildPushRequest(mode = 'all', extra = {}) {
+    if (!catalog) throw Error('请先载入算法配置基线');
+    return {
       catalogId: catalog.id,
-      groupKey: g.key,
-      producerCode: $('producerCode').value.trim(),
-      delayMs: Number($('algorithmDelay').value),
-      sendFeature: $('emitFeature').checked,
-      sendDiag: $('emitDiag').checked,
+      producerCode: $('algoProducer').value.trim() || 'ALG_SIM_01',
+      mode,
+      deviceCode: extra.deviceCode || null,
+      groupKey: extra.groupKey || null,
       healthState: Number($('algorithmHealth').value),
       faultAlarmFlag: Number($('algorithmFault').value),
-      rules: g.features.map(f => ({ ...rules[f.id] }))
+      jxScore: Number($('jxScoreRange').value),
+      gyScore: Number($('gyScoreRange').value),
+      scenario: currentScenario,
+      addNoise: $('algoAddNoise').checked,
+      ts: Date.now() * 1000
     };
-    if (!result.sendFeature && !result.sendDiag) throw Error('请至少勾选“发送特征”或“发送诊断”');
-    return result;
   }
 
-  function linkedPlan(code) {
-    if (!$('linkedAlgorithm').checked) return null;
-    const g = group();
-    if (!g) throw Error('算法联动配置已过期');
-    const sources = new Set(g.features.flatMap(f => f.points.map(p => p.collectorCode)));
-    if (sources.size > 1) throw Error('联动要求该算法组绑定的测点属于同一台采集器');
-    return (!sources.size || sources.has(code)) ? plan() : null;
-  }
-
-  async function refreshBatches() {
+  /* 核心推送方法 */
+  async function pushAlgorithms(params) {
     try {
-      batches = await api('/simulations/batches');
-      renderBatches();
+      const req = buildPushRequest(params.mode, params);
+      const receipt = await api('/algorithms/push-all', req);
+      $('algorithmPacket').textContent = JSON.stringify(receipt.packets.map(p => ({
+        topic: p.topic,
+        payload: p.payload
+      })), null, 2);
+
+      const meta = `已向 Broker 确认推送 ${receipt.totalGroups} 组部件算法 (机械 ${receipt.mechanicalGroups} + 工艺 ${receipt.processGroups}) · ${new Date().toLocaleTimeString()}`;
+      $('algoReceiptMeta').textContent = meta;
+      toast(`⚡ 成功向平台发布 ${receipt.totalGroups} 组算法结果！`);
     } catch (e) {
-      // 容错处理
+      toast(e.message, true);
     }
   }
 
-  function renderBatches() {
-    const old = $('sourceBatch').value;
-    const required = group()?.features.flatMap(f => f.points) || [];
-    const compatible = batches.filter(b => !required.length || required.every(p => p.collectorCode === b.collectorCode && b.fields.includes(p.code)));
-    $('sourceBatch').innerHTML = compatible.map(b => `<option value="${b.id}">${escapeHtml(b.collectorCode)} · ts=${b.ts} · ${b.samples}点 · ${escapeHtml(b.state)}</option>`).join('') || '<option value="">尚无已确认的原始包 (先在采集页发送一包)</option>';
-    if (compatible.some(b => b.id === old)) $('sourceBatch').value = old;
+  $('pushAllBtn').onclick = () => pushAlgorithms({ mode: 'all' });
+  $('pushJxBtn').onclick = () => pushAlgorithms({ mode: 'jx' });
+  $('pushGyBtn').onclick = () => pushAlgorithms({ mode: 'gy' });
+  $('pushDeviceBtn').onclick = () => {
+    const dev = $('algoDeviceFilter').value;
+    pushAlgorithms(dev === 'all' ? { mode: 'all' } : { mode: 'device', deviceCode: dev });
+  };
+
+  $('previewAllBtn').onclick = () => action(async () => {
+    const req = buildPushRequest('all');
+    const packets = await api('/algorithms/preview-all', req);
+    $('algorithmPacket').textContent = JSON.stringify(packets, null, 2);
+    $('algoReceiptMeta').textContent = `全量预览生成成功 (${packets.length} 工业报文)`;
+    toast('全量算法报文预览生成成功');
+  }, $('previewAllBtn'));
+
+  $('copyAlgoJsonBtn').onclick = () => {
+    navigator.clipboard.writeText($('algorithmPacket').textContent);
+    toast('已复制算法报文 JSON 至剪贴板');
+  };
+
+  /* 全量算法持续自动推流调度 */
+  $('startAlgoLoopBtn').onclick = () => action(async () => {
+    const interval = Math.max(200, Number($('algoLoopInterval').value) || 2000);
+    const req = {
+      catalogId: catalog?.id || 'baseline-algorithms-v2',
+      producerCode: $('algoProducer').value.trim() || 'ALG_SIM_01',
+      intervalMs: interval,
+      healthState: Number($('algorithmHealth').value),
+      faultAlarmFlag: Number($('algorithmFault').value),
+      jxScore: Number($('jxScoreRange').value),
+      gyScore: Number($('gyScoreRange').value),
+      scenario: currentScenario,
+      addNoise: $('algoAddNoise').checked
+    };
+    const status = await api('/algorithms/loop/start', req);
+    syncLoopUI(status);
+    toast(`▶ 全量算法持续自动推流已启动 (每 ${(interval / 1000).toFixed(1)}s 发布全厂 85 组算法)`);
+    await refreshStatus();
+  }, $('startAlgoLoopBtn'));
+
+  $('stopAlgoLoopBtn').onclick = () => action(async () => {
+    const status = await api('/algorithms/loop/stop');
+    syncLoopUI(status);
+    toast('⏹ 全量算法持续推流已停止');
+    await refreshStatus();
+  }, $('stopAlgoLoopBtn'));
+
+  function syncLoopUI(loopStatus) {
+    const running = loopStatus && loopStatus.running;
+    $('startAlgoLoopBtn').hidden = running;
+    $('stopAlgoLoopBtn').hidden = !running;
+    $('algoLoopBadge').hidden = !running;
+    if (running) {
+      $('algoReceiptMeta').textContent = `算法持续推流中 (已发 ${loopStatus.packetsSent} 报文 / 周期 ${loopStatus.intervalMs}ms)`;
+    }
   }
 
-  $('refreshBatches').onclick = refreshBatches;
-  $('sourceBatch').onchange = renderBatches;
-
-  function sendRequest() {
-    const batchId = $('sourceBatch').value;
-    if (!batchId) throw Error('请选择实际发布的来源原始包');
-    return { batchId, plan: plan() };
+  // 供外部 runtime 轮询调用
+  function syncRuntimeLoop() {
+    if (runtime && runtime.algoLoop) {
+      syncLoopUI(runtime.algoLoop);
+    }
   }
 
-  $('previewAlgorithm').onclick = () => action(async () => {
-    $('algorithmPacket').textContent = JSON.stringify(await api('/algorithms/preview', sendRequest()), null, 2);
-  }, $('previewAlgorithm'));
-
-  $('sendAlgorithm').onclick = () => action(async () => {
-    await api('/algorithms/send', sendRequest());
-    toast('🚀 算法与诊断报文已发送！来源时间轴保持绝对严格对齐');
-    await refreshBatches();
-  }, $('sendAlgorithm'));
-
+  // ==========================================
+  // TAB 3: SSE 实时核验
+  // ==========================================
   function sseStatus(text, style) {
     $('sseState').textContent = text;
     $('sseState').className = 'badge ' + style;
@@ -324,12 +387,14 @@
 
   function clearReception() {
     frameCounts = { RAW_DATA: 0, ALGO_FEATURE: 0, STATUS_DASHBOARD: 0 };
-    correlations = new Map(); events = []; featureValues = new Map(); featureTrends = new Map();
-    lastFrame = null; lastRaw = null;
+    featureTrends = new Map();
+    lastRaw = null;
     for (const id of ['rawFrames', 'featureFrames', 'statusFrames']) $(id).textContent = '0';
     $('lastEventTime').textContent = '—';
-    $('receivedPoint').innerHTML = ''; $('receivedFeature').innerHTML = '';
-    plot('receivedWave', []); plot('featureWave', []);
+    $('receivedPoint').innerHTML = '';
+    $('receivedFeature').innerHTML = '';
+    plot('receivedWave', []);
+    plot('featureWave', []);
   }
 
   $('clearSse').onclick = clearReception;
@@ -339,9 +404,21 @@
     try {
       const target = $('sseTarget').value;
       if (!target) throw Error('请先选择订阅目标');
-      const events = [...($('watchRaw').checked ? ['RAW_DATA'] : []), ...($('watchFeature').checked ? ['ALGO_FEATURE'] : []), ...($('watchStatus').checked ? ['STATUS_DASHBOARD'] : [])];
+      const events = [
+        ...($('watchRaw').checked ? ['RAW_DATA', 'POINT_VALUE'] : []),
+        ...($('watchFeature').checked ? ['FEATURE_VALUE'] : []),
+        ...($('watchStatus').checked ? ['PERFORMANCE_VALUE'] : [])
+      ];
       if (!events.length) throw Error('请至少选择一个订阅事件');
-      const req = { platform: platform(), target, clientId: $('sseClient').value.trim(), events };
+      const isCollector = target.startsWith('CAB') || target.startsWith('PLC');
+      const req = {
+        platform: platform(),
+        target,
+        clientId: $('sseClient').value.trim() || 'sim-' + crypto.randomUUID().slice(0, 8),
+        subscriptionId: 'sim-sub-' + target.toLowerCase(),
+        channelType: isCollector ? 'collector' : 'device',
+        events
+      };
       disconnectSse();
       sseEnabled = true;
       const version = ++sseVersion;
@@ -388,7 +465,11 @@
       sseStatus('3s后重试', 'warning');
       await new Promise(r => setTimeout(r, 3000));
     }
-    if (version === sseVersion) { sseEnabled = false; $('startSse').disabled = false; $('stopSse').disabled = true; }
+    if (version === sseVersion) {
+      sseEnabled = false;
+      $('startSse').disabled = false;
+      $('stopSse').disabled = true;
+    }
   }
 
   function parseFrame(frame) {
@@ -403,22 +484,25 @@
     const event = value.event || name, payload = value.data;
     if (frameCounts[event] !== undefined) {
       frameCounts[event]++;
-      $('rawFrames').textContent = frameCounts.RAW_DATA;
-      $('featureFrames').textContent = frameCounts.ALGO_FEATURE;
-      $('statusFrames').textContent = frameCounts.STATUS_DASHBOARD;
+      $('rawFrames').textContent = (frameCounts.RAW_DATA || 0) + (frameCounts.POINT_VALUE || 0);
+      $('featureFrames').textContent = (frameCounts.FEATURE_VALUE || 0) + (frameCounts.ALGO_FEATURE || 0);
+      $('statusFrames').textContent = (frameCounts.PERFORMANCE_VALUE || 0) + (frameCounts.STATUS_DASHBOARD || 0);
       $('lastEventTime').textContent = new Date().toLocaleTimeString();
     }
-    if (event === 'RAW_DATA') {
+    if (event === 'RAW_DATA' || event === 'POINT_VALUE') {
       lastRaw = payload;
-      $('receivedPoint').innerHTML = payload.points.map(p => `<option value="${p.pointId}">${escapeHtml(p.pointName || p.pointCode)}</option>`).join('');
-      renderRaw();
-    } else if (event === 'ALGO_FEATURE') {
-      for (const f of payload.features) {
+      if (payload.points) {
+        $('receivedPoint').innerHTML = payload.points.map(p => `<option value="${p.pointId}">${escapeHtml(p.pointName || p.pointCode)}</option>`).join('');
+        renderRaw();
+      }
+    } else if (event === 'FEATURE_VALUE' || event === 'ALGO_FEATURE') {
+      const features = payload.features || [];
+      for (const f of features) {
         const trend = featureTrends.get(String(f.id)) || [];
         trend.push({ ts: payload.ts, value: f.value });
         featureTrends.set(String(f.id), trend.slice(-60));
       }
-      $('receivedFeature').innerHTML = payload.features.map(f => `<option value="${f.id}">${escapeHtml(f.name || f.code)}</option>`).join('');
+      $('receivedFeature').innerHTML = features.map(f => `<option value="${f.id}">${escapeHtml(f.name || f.code)}</option>`).join('');
       renderFeature();
     }
   }
@@ -442,23 +526,30 @@
     const c = $(id);
     if (!c) return;
     const ctx = c.getContext('2d'), w = c.width, h = c.height;
-    ctx.fillStyle = '#f8fafc';
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    const bg = isDark ? '#070b12' : '#f8fafc';
+    const grid = isDark ? '#162234' : '#e2e8f0';
+    const textMuted = isDark ? '#64748b' : '#94a3b8';
+    const trace = isDark ? '#38bdf8' : '#0284c7';
+    const glow = isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(2, 132, 199, 0.25)';
+
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#e2e8f0';
+    ctx.strokeStyle = grid;
     ctx.lineWidth = 0.8;
     for (let x = 0; x <= w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
     for (let y = 0; y <= h; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
     if (!values.length) {
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = textMuted;
       ctx.font = '11px ui-monospace, monospace';
       ctx.fillText('STANDBY · 等待主系统 SSE 事件推送…', 15, h / 2 + 4);
       return;
     }
     let min = Math.min(...values), max = Math.max(...values);
     if (max === min) { min -= 1; max += 1; }
-    ctx.shadowColor = 'rgba(2, 132, 199, 0.25)';
-    ctx.shadowBlur = 3;
-    ctx.strokeStyle = '#0284c7';
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = isDark ? 6 : 3;
+    ctx.strokeStyle = trace;
     ctx.lineWidth = 1.75;
     ctx.beginPath();
     values.forEach((v, i) => {
@@ -468,7 +559,7 @@
     });
     ctx.stroke();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#475569';
+    ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
     ctx.font = '10px ui-monospace, monospace';
     ctx.fillText('MAX: ' + max.toPrecision(5), 10, 14);
     ctx.fillText('MIN: ' + min.toPrecision(5), 10, h - 5);
@@ -480,8 +571,10 @@
     }
   }
 
-  window.lab = { syncProject, linkedPlan, updateFooter };
+  window.lab = { syncProject, updateFooter, syncRuntimeLoop, linkedPlan: () => null };
   syncProject();
   clearReception();
-  setInterval(() => { if (currentView === 'algorithmPage') refreshBatches(); }, 2000);
+  setInterval(() => {
+    if (currentView === 'algorithmPage') syncRuntimeLoop();
+  }, 1500);
 })();

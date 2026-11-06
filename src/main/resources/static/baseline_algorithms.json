@@ -1,483 +1,7308 @@
 {
+  "version": "2.0.0",
+  "updatedAt": "2026-11-05T09:13:10.883Z",
   "groups": [
     {
-      "key": "FEED|H202|PROCESS_HOPPER_JX_V1",
+      "key": "FEED|H202|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H202",
       "componentName": "202H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 25,
-      "scoreMetric": "FEED_H202_MECHANICAL"
+      "scoreMetric": "FEED_H202_MECHANICAL",
+      "features": [
+        {
+          "id": "101",
+          "code": "FEED_H202_CURRENT_RMS_U",
+          "name": "U相电流有效值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "102",
+          "code": "FEED_H202_CURRENT_RMS_V",
+          "name": "V相电流有效值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "103",
+          "code": "FEED_H202_CURRENT_RMS_W",
+          "name": "W相电流有效值",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "104",
+          "code": "FEED_H202_CURRENT_POSITIVE",
+          "name": "正序电流",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "105",
+          "code": "FEED_H202_CURRENT_NEGATIVE",
+          "name": "负序电流",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "106",
+          "code": "FEED_H202_CURRENT_UNBALANCE",
+          "name": "电流三相不平衡度",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "107",
+          "code": "FEED_H202_VOLTAGE_RMS_U",
+          "name": "U相电压有效值",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "108",
+          "code": "FEED_H202_VOLTAGE_RMS_V",
+          "name": "V相电压有效值",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "109",
+          "code": "FEED_H202_VOLTAGE_RMS_W",
+          "name": "W相电压有效值",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "110",
+          "code": "FEED_H202_VOLTAGE_POSITIVE",
+          "name": "正序电压",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "111",
+          "code": "FEED_H202_VOLTAGE_NEGATIVE",
+          "name": "负序电压",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "112",
+          "code": "FEED_H202_VOLTAGE_UNBALANCE",
+          "name": "电压三相不平衡度",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "113",
+          "code": "FEED_H202_VIBRATION_SEVERITY",
+          "name": "振动烈度",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "114",
+          "code": "FEED_H202_VIBRATION_PEAK_FACTOR",
+          "name": "峰值因子",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "115",
+          "code": "FEED_H202_VIBRATION_IMPULSE_FACTOR",
+          "name": "脉冲因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "116",
+          "code": "FEED_H202_VIBRATION_SHAPE_FACTOR",
+          "name": "波形因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "117",
+          "code": "FEED_H202_VIBRATION_KURTOSIS_FACTOR",
+          "name": "峭度因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "118",
+          "code": "FEED_H202_WAVELET_ENERGY_1",
+          "name": "小波分解能量1",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "119",
+          "code": "FEED_H202_WAVELET_ENERGY_2",
+          "name": "小波分解能量2",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "120",
+          "code": "FEED_H202_WAVELET_ENERGY_3",
+          "name": "小波分解能量3",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "121",
+          "code": "FEED_H202_WAVELET_ENERGY_4",
+          "name": "小波分解能量4",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "122",
+          "code": "FEED_H202_WAVELET_ENERGY_5",
+          "name": "小波分解能量5",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "123",
+          "code": "FEED_H202_WAVELET_ENERGY_6",
+          "name": "小波分解能量6",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "124",
+          "code": "FEED_H202_WAVELET_ENERGY_7",
+          "name": "小波分解能量7",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "125",
+          "code": "FEED_H202_WAVELET_ENERGY_8",
+          "name": "小波分解能量8",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 25
     },
     {
-      "key": "FEED|H204|PROCESS_HOPPER_JX_V1",
+      "key": "FEED|H204|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H204",
       "componentName": "204H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 25,
-      "scoreMetric": "FEED_H204_MECHANICAL"
+      "scoreMetric": "FEED_H204_MECHANICAL",
+      "features": [
+        {
+          "id": "201",
+          "code": "FEED_H204_CURRENT_RMS_U",
+          "name": "U相电流有效值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "202",
+          "code": "FEED_H204_CURRENT_RMS_V",
+          "name": "V相电流有效值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "203",
+          "code": "FEED_H204_CURRENT_RMS_W",
+          "name": "W相电流有效值",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "204",
+          "code": "FEED_H204_CURRENT_POSITIVE",
+          "name": "正序电流",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "205",
+          "code": "FEED_H204_CURRENT_NEGATIVE",
+          "name": "负序电流",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "206",
+          "code": "FEED_H204_CURRENT_UNBALANCE",
+          "name": "电流三相不平衡度",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "207",
+          "code": "FEED_H204_VOLTAGE_RMS_U",
+          "name": "U相电压有效值",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "208",
+          "code": "FEED_H204_VOLTAGE_RMS_V",
+          "name": "V相电压有效值",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "209",
+          "code": "FEED_H204_VOLTAGE_RMS_W",
+          "name": "W相电压有效值",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "210",
+          "code": "FEED_H204_VOLTAGE_POSITIVE",
+          "name": "正序电压",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "211",
+          "code": "FEED_H204_VOLTAGE_NEGATIVE",
+          "name": "负序电压",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "212",
+          "code": "FEED_H204_VOLTAGE_UNBALANCE",
+          "name": "电压三相不平衡度",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "213",
+          "code": "FEED_H204_VIBRATION_SEVERITY",
+          "name": "振动烈度",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "214",
+          "code": "FEED_H204_VIBRATION_PEAK_FACTOR",
+          "name": "峰值因子",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "215",
+          "code": "FEED_H204_VIBRATION_IMPULSE_FACTOR",
+          "name": "脉冲因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "216",
+          "code": "FEED_H204_VIBRATION_SHAPE_FACTOR",
+          "name": "波形因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "217",
+          "code": "FEED_H204_VIBRATION_KURTOSIS_FACTOR",
+          "name": "峭度因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "218",
+          "code": "FEED_H204_WAVELET_ENERGY_1",
+          "name": "小波分解能量1",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "219",
+          "code": "FEED_H204_WAVELET_ENERGY_2",
+          "name": "小波分解能量2",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "220",
+          "code": "FEED_H204_WAVELET_ENERGY_3",
+          "name": "小波分解能量3",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "221",
+          "code": "FEED_H204_WAVELET_ENERGY_4",
+          "name": "小波分解能量4",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "222",
+          "code": "FEED_H204_WAVELET_ENERGY_5",
+          "name": "小波分解能量5",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "223",
+          "code": "FEED_H204_WAVELET_ENERGY_6",
+          "name": "小波分解能量6",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "224",
+          "code": "FEED_H204_WAVELET_ENERGY_7",
+          "name": "小波分解能量7",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "225",
+          "code": "FEED_H204_WAVELET_ENERGY_8",
+          "name": "小波分解能量8",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 25
     },
     {
-      "key": "FEED|H206|PROCESS_HOPPER_JX_V1",
+      "key": "FEED|H206|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H206",
       "componentName": "206H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 25,
-      "scoreMetric": "FEED_H206_MECHANICAL"
+      "scoreMetric": "FEED_H206_MECHANICAL",
+      "features": [
+        {
+          "id": "301",
+          "code": "FEED_H206_CURRENT_RMS_U",
+          "name": "U相电流有效值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "302",
+          "code": "FEED_H206_CURRENT_RMS_V",
+          "name": "V相电流有效值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "303",
+          "code": "FEED_H206_CURRENT_RMS_W",
+          "name": "W相电流有效值",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "304",
+          "code": "FEED_H206_CURRENT_POSITIVE",
+          "name": "正序电流",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "305",
+          "code": "FEED_H206_CURRENT_NEGATIVE",
+          "name": "负序电流",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "306",
+          "code": "FEED_H206_CURRENT_UNBALANCE",
+          "name": "电流三相不平衡度",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "307",
+          "code": "FEED_H206_VOLTAGE_RMS_U",
+          "name": "U相电压有效值",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "308",
+          "code": "FEED_H206_VOLTAGE_RMS_V",
+          "name": "V相电压有效值",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "309",
+          "code": "FEED_H206_VOLTAGE_RMS_W",
+          "name": "W相电压有效值",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "310",
+          "code": "FEED_H206_VOLTAGE_POSITIVE",
+          "name": "正序电压",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "311",
+          "code": "FEED_H206_VOLTAGE_NEGATIVE",
+          "name": "负序电压",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "312",
+          "code": "FEED_H206_VOLTAGE_UNBALANCE",
+          "name": "电压三相不平衡度",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "313",
+          "code": "FEED_H206_VIBRATION_SEVERITY",
+          "name": "振动烈度",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "314",
+          "code": "FEED_H206_VIBRATION_PEAK_FACTOR",
+          "name": "峰值因子",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "315",
+          "code": "FEED_H206_VIBRATION_IMPULSE_FACTOR",
+          "name": "脉冲因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "316",
+          "code": "FEED_H206_VIBRATION_SHAPE_FACTOR",
+          "name": "波形因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "317",
+          "code": "FEED_H206_VIBRATION_KURTOSIS_FACTOR",
+          "name": "峭度因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "318",
+          "code": "FEED_H206_WAVELET_ENERGY_1",
+          "name": "小波分解能量1",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "319",
+          "code": "FEED_H206_WAVELET_ENERGY_2",
+          "name": "小波分解能量2",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "320",
+          "code": "FEED_H206_WAVELET_ENERGY_3",
+          "name": "小波分解能量3",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "321",
+          "code": "FEED_H206_WAVELET_ENERGY_4",
+          "name": "小波分解能量4",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "322",
+          "code": "FEED_H206_WAVELET_ENERGY_5",
+          "name": "小波分解能量5",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "323",
+          "code": "FEED_H206_WAVELET_ENERGY_6",
+          "name": "小波分解能量6",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "324",
+          "code": "FEED_H206_WAVELET_ENERGY_7",
+          "name": "小波分解能量7",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "325",
+          "code": "FEED_H206_WAVELET_ENERGY_8",
+          "name": "小波分解能量8",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 25
     },
     {
-      "key": "FEED|H208|PROCESS_HOPPER_JX_V1",
+      "key": "FEED|H208|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H208",
       "componentName": "208H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 25,
-      "scoreMetric": "FEED_H208_MECHANICAL"
+      "scoreMetric": "FEED_H208_MECHANICAL",
+      "features": [
+        {
+          "id": "401",
+          "code": "FEED_H208_CURRENT_RMS_U",
+          "name": "U相电流有效值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "402",
+          "code": "FEED_H208_CURRENT_RMS_V",
+          "name": "V相电流有效值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "403",
+          "code": "FEED_H208_CURRENT_RMS_W",
+          "name": "W相电流有效值",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "404",
+          "code": "FEED_H208_CURRENT_POSITIVE",
+          "name": "正序电流",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "405",
+          "code": "FEED_H208_CURRENT_NEGATIVE",
+          "name": "负序电流",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "406",
+          "code": "FEED_H208_CURRENT_UNBALANCE",
+          "name": "电流三相不平衡度",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "407",
+          "code": "FEED_H208_VOLTAGE_RMS_U",
+          "name": "U相电压有效值",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "408",
+          "code": "FEED_H208_VOLTAGE_RMS_V",
+          "name": "V相电压有效值",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "409",
+          "code": "FEED_H208_VOLTAGE_RMS_W",
+          "name": "W相电压有效值",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "410",
+          "code": "FEED_H208_VOLTAGE_POSITIVE",
+          "name": "正序电压",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "411",
+          "code": "FEED_H208_VOLTAGE_NEGATIVE",
+          "name": "负序电压",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "412",
+          "code": "FEED_H208_VOLTAGE_UNBALANCE",
+          "name": "电压三相不平衡度",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "413",
+          "code": "FEED_H208_VIBRATION_SEVERITY",
+          "name": "振动烈度",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "414",
+          "code": "FEED_H208_VIBRATION_PEAK_FACTOR",
+          "name": "峰值因子",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "415",
+          "code": "FEED_H208_VIBRATION_IMPULSE_FACTOR",
+          "name": "脉冲因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "416",
+          "code": "FEED_H208_VIBRATION_SHAPE_FACTOR",
+          "name": "波形因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "417",
+          "code": "FEED_H208_VIBRATION_KURTOSIS_FACTOR",
+          "name": "峭度因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "418",
+          "code": "FEED_H208_WAVELET_ENERGY_1",
+          "name": "小波分解能量1",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "419",
+          "code": "FEED_H208_WAVELET_ENERGY_2",
+          "name": "小波分解能量2",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "420",
+          "code": "FEED_H208_WAVELET_ENERGY_3",
+          "name": "小波分解能量3",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "421",
+          "code": "FEED_H208_WAVELET_ENERGY_4",
+          "name": "小波分解能量4",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "422",
+          "code": "FEED_H208_WAVELET_ENERGY_5",
+          "name": "小波分解能量5",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "423",
+          "code": "FEED_H208_WAVELET_ENERGY_6",
+          "name": "小波分解能量6",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "424",
+          "code": "FEED_H208_WAVELET_ENERGY_7",
+          "name": "小波分解能量7",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "425",
+          "code": "FEED_H208_WAVELET_ENERGY_8",
+          "name": "小波分解能量8",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 25
     },
     {
-      "key": "FEED|H210|PROCESS_HOPPER_JX_V1",
+      "key": "FEED|H210|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H210",
       "componentName": "210H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 25,
-      "scoreMetric": "FEED_H210_MECHANICAL"
+      "scoreMetric": "FEED_H210_MECHANICAL",
+      "features": [
+        {
+          "id": "501",
+          "code": "FEED_H210_CURRENT_RMS_U",
+          "name": "U相电流有效值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "502",
+          "code": "FEED_H210_CURRENT_RMS_V",
+          "name": "V相电流有效值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "503",
+          "code": "FEED_H210_CURRENT_RMS_W",
+          "name": "W相电流有效值",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "504",
+          "code": "FEED_H210_CURRENT_POSITIVE",
+          "name": "正序电流",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "505",
+          "code": "FEED_H210_CURRENT_NEGATIVE",
+          "name": "负序电流",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "506",
+          "code": "FEED_H210_CURRENT_UNBALANCE",
+          "name": "电流三相不平衡度",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "507",
+          "code": "FEED_H210_VOLTAGE_RMS_U",
+          "name": "U相电压有效值",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "508",
+          "code": "FEED_H210_VOLTAGE_RMS_V",
+          "name": "V相电压有效值",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "509",
+          "code": "FEED_H210_VOLTAGE_RMS_W",
+          "name": "W相电压有效值",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "510",
+          "code": "FEED_H210_VOLTAGE_POSITIVE",
+          "name": "正序电压",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "511",
+          "code": "FEED_H210_VOLTAGE_NEGATIVE",
+          "name": "负序电压",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "512",
+          "code": "FEED_H210_VOLTAGE_UNBALANCE",
+          "name": "电压三相不平衡度",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "513",
+          "code": "FEED_H210_VIBRATION_SEVERITY",
+          "name": "振动烈度",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "514",
+          "code": "FEED_H210_VIBRATION_PEAK_FACTOR",
+          "name": "峰值因子",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "515",
+          "code": "FEED_H210_VIBRATION_IMPULSE_FACTOR",
+          "name": "脉冲因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "516",
+          "code": "FEED_H210_VIBRATION_SHAPE_FACTOR",
+          "name": "波形因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "517",
+          "code": "FEED_H210_VIBRATION_KURTOSIS_FACTOR",
+          "name": "峭度因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "518",
+          "code": "FEED_H210_WAVELET_ENERGY_1",
+          "name": "小波分解能量1",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "519",
+          "code": "FEED_H210_WAVELET_ENERGY_2",
+          "name": "小波分解能量2",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "520",
+          "code": "FEED_H210_WAVELET_ENERGY_3",
+          "name": "小波分解能量3",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "521",
+          "code": "FEED_H210_WAVELET_ENERGY_4",
+          "name": "小波分解能量4",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "522",
+          "code": "FEED_H210_WAVELET_ENERGY_5",
+          "name": "小波分解能量5",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "523",
+          "code": "FEED_H210_WAVELET_ENERGY_6",
+          "name": "小波分解能量6",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "524",
+          "code": "FEED_H210_WAVELET_ENERGY_7",
+          "name": "小波分解能量7",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "525",
+          "code": "FEED_H210_WAVELET_ENERGY_8",
+          "name": "小波分解能量8",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 25
     },
     {
-      "key": "FEED|H212|PROCESS_HOPPER_JX_V1",
+      "key": "FEED|H212|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H212",
       "componentName": "212H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 25,
-      "scoreMetric": "FEED_H212_MECHANICAL"
+      "scoreMetric": "FEED_H212_MECHANICAL",
+      "features": [
+        {
+          "id": "601",
+          "code": "FEED_H212_CURRENT_RMS_U",
+          "name": "U相电流有效值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "602",
+          "code": "FEED_H212_CURRENT_RMS_V",
+          "name": "V相电流有效值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "603",
+          "code": "FEED_H212_CURRENT_RMS_W",
+          "name": "W相电流有效值",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "604",
+          "code": "FEED_H212_CURRENT_POSITIVE",
+          "name": "正序电流",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "605",
+          "code": "FEED_H212_CURRENT_NEGATIVE",
+          "name": "负序电流",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "606",
+          "code": "FEED_H212_CURRENT_UNBALANCE",
+          "name": "电流三相不平衡度",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "607",
+          "code": "FEED_H212_VOLTAGE_RMS_U",
+          "name": "U相电压有效值",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "608",
+          "code": "FEED_H212_VOLTAGE_RMS_V",
+          "name": "V相电压有效值",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "609",
+          "code": "FEED_H212_VOLTAGE_RMS_W",
+          "name": "W相电压有效值",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "610",
+          "code": "FEED_H212_VOLTAGE_POSITIVE",
+          "name": "正序电压",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "611",
+          "code": "FEED_H212_VOLTAGE_NEGATIVE",
+          "name": "负序电压",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "612",
+          "code": "FEED_H212_VOLTAGE_UNBALANCE",
+          "name": "电压三相不平衡度",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "613",
+          "code": "FEED_H212_VIBRATION_SEVERITY",
+          "name": "振动烈度",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "614",
+          "code": "FEED_H212_VIBRATION_PEAK_FACTOR",
+          "name": "峰值因子",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "615",
+          "code": "FEED_H212_VIBRATION_IMPULSE_FACTOR",
+          "name": "脉冲因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "616",
+          "code": "FEED_H212_VIBRATION_SHAPE_FACTOR",
+          "name": "波形因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "617",
+          "code": "FEED_H212_VIBRATION_KURTOSIS_FACTOR",
+          "name": "峭度因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "618",
+          "code": "FEED_H212_WAVELET_ENERGY_1",
+          "name": "小波分解能量1",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "619",
+          "code": "FEED_H212_WAVELET_ENERGY_2",
+          "name": "小波分解能量2",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "620",
+          "code": "FEED_H212_WAVELET_ENERGY_3",
+          "name": "小波分解能量3",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "621",
+          "code": "FEED_H212_WAVELET_ENERGY_4",
+          "name": "小波分解能量4",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "622",
+          "code": "FEED_H212_WAVELET_ENERGY_5",
+          "name": "小波分解能量5",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "623",
+          "code": "FEED_H212_WAVELET_ENERGY_6",
+          "name": "小波分解能量6",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "624",
+          "code": "FEED_H212_WAVELET_ENERGY_7",
+          "name": "小波分解能量7",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "625",
+          "code": "FEED_H212_WAVELET_ENERGY_8",
+          "name": "小波分解能量8",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 25
     },
     {
-      "key": "FEED|P221|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P221|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P221",
       "componentName": "草酸计量泵221P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P221_MECHANICAL"
+      "scoreMetric": "FEED_P221_MECHANICAL",
+      "features": [
+        {
+          "id": "701",
+          "code": "FEED_P221_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "702",
+          "code": "FEED_P221_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "703",
+          "code": "FEED_P221_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "704",
+          "code": "FEED_P221_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "705",
+          "code": "FEED_P221_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "706",
+          "code": "FEED_P221_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "707",
+          "code": "FEED_P221_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "708",
+          "code": "FEED_P221_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "709",
+          "code": "FEED_P221_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "710",
+          "code": "FEED_P221_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "711",
+          "code": "FEED_P221_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "712",
+          "code": "FEED_P221_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "713",
+          "code": "FEED_P221_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "714",
+          "code": "FEED_P221_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "715",
+          "code": "FEED_P221_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "716",
+          "code": "FEED_P221_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "717",
+          "code": "FEED_P221_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "718",
+          "code": "FEED_P221_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "719",
+          "code": "FEED_P221_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "720",
+          "code": "FEED_P221_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "721",
+          "code": "FEED_P221_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "722",
+          "code": "FEED_P221_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "723",
+          "code": "FEED_P221_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "724",
+          "code": "FEED_P221_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "725",
+          "code": "FEED_P221_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "726",
+          "code": "FEED_P221_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FEED|P223|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P223|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P223",
       "componentName": "草酸计量泵223P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P223_MECHANICAL"
+      "scoreMetric": "FEED_P223_MECHANICAL",
+      "features": [
+        {
+          "id": "801",
+          "code": "FEED_P223_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "802",
+          "code": "FEED_P223_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "803",
+          "code": "FEED_P223_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "804",
+          "code": "FEED_P223_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "805",
+          "code": "FEED_P223_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "806",
+          "code": "FEED_P223_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "807",
+          "code": "FEED_P223_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "808",
+          "code": "FEED_P223_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "809",
+          "code": "FEED_P223_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "810",
+          "code": "FEED_P223_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "811",
+          "code": "FEED_P223_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "812",
+          "code": "FEED_P223_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "813",
+          "code": "FEED_P223_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "814",
+          "code": "FEED_P223_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "815",
+          "code": "FEED_P223_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "816",
+          "code": "FEED_P223_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "817",
+          "code": "FEED_P223_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "818",
+          "code": "FEED_P223_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "819",
+          "code": "FEED_P223_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "820",
+          "code": "FEED_P223_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "821",
+          "code": "FEED_P223_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "822",
+          "code": "FEED_P223_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "823",
+          "code": "FEED_P223_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "824",
+          "code": "FEED_P223_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "825",
+          "code": "FEED_P223_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "826",
+          "code": "FEED_P223_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FEED|P225|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P225|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P225",
       "componentName": "草酸计量泵225P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P225_MECHANICAL"
+      "scoreMetric": "FEED_P225_MECHANICAL",
+      "features": [
+        {
+          "id": "901",
+          "code": "FEED_P225_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "902",
+          "code": "FEED_P225_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "903",
+          "code": "FEED_P225_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "904",
+          "code": "FEED_P225_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "905",
+          "code": "FEED_P225_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "906",
+          "code": "FEED_P225_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "907",
+          "code": "FEED_P225_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "908",
+          "code": "FEED_P225_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "909",
+          "code": "FEED_P225_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "910",
+          "code": "FEED_P225_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "911",
+          "code": "FEED_P225_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "912",
+          "code": "FEED_P225_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "913",
+          "code": "FEED_P225_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "914",
+          "code": "FEED_P225_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "915",
+          "code": "FEED_P225_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "916",
+          "code": "FEED_P225_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "917",
+          "code": "FEED_P225_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "918",
+          "code": "FEED_P225_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "919",
+          "code": "FEED_P225_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "920",
+          "code": "FEED_P225_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "921",
+          "code": "FEED_P225_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "922",
+          "code": "FEED_P225_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "923",
+          "code": "FEED_P225_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "924",
+          "code": "FEED_P225_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "925",
+          "code": "FEED_P225_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "926",
+          "code": "FEED_P225_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FEED|P227|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P227|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P227",
       "componentName": "草酸计量泵227P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P227_MECHANICAL"
+      "scoreMetric": "FEED_P227_MECHANICAL",
+      "features": [
+        {
+          "id": "1001",
+          "code": "FEED_P227_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1002",
+          "code": "FEED_P227_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1003",
+          "code": "FEED_P227_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1004",
+          "code": "FEED_P227_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1005",
+          "code": "FEED_P227_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1006",
+          "code": "FEED_P227_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1007",
+          "code": "FEED_P227_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1008",
+          "code": "FEED_P227_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1009",
+          "code": "FEED_P227_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1010",
+          "code": "FEED_P227_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1011",
+          "code": "FEED_P227_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1012",
+          "code": "FEED_P227_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1013",
+          "code": "FEED_P227_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1014",
+          "code": "FEED_P227_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1015",
+          "code": "FEED_P227_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1016",
+          "code": "FEED_P227_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1017",
+          "code": "FEED_P227_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1018",
+          "code": "FEED_P227_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1019",
+          "code": "FEED_P227_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1020",
+          "code": "FEED_P227_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1021",
+          "code": "FEED_P227_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1022",
+          "code": "FEED_P227_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1023",
+          "code": "FEED_P227_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1024",
+          "code": "FEED_P227_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1025",
+          "code": "FEED_P227_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1026",
+          "code": "FEED_P227_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FEED|P229|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P229|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P229",
       "componentName": "草酸计量泵229P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P229_MECHANICAL"
+      "scoreMetric": "FEED_P229_MECHANICAL",
+      "features": [
+        {
+          "id": "1101",
+          "code": "FEED_P229_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1102",
+          "code": "FEED_P229_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1103",
+          "code": "FEED_P229_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1104",
+          "code": "FEED_P229_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1105",
+          "code": "FEED_P229_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1106",
+          "code": "FEED_P229_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1107",
+          "code": "FEED_P229_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1108",
+          "code": "FEED_P229_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1109",
+          "code": "FEED_P229_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1110",
+          "code": "FEED_P229_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1111",
+          "code": "FEED_P229_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1112",
+          "code": "FEED_P229_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1113",
+          "code": "FEED_P229_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1114",
+          "code": "FEED_P229_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1115",
+          "code": "FEED_P229_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1116",
+          "code": "FEED_P229_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1117",
+          "code": "FEED_P229_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1118",
+          "code": "FEED_P229_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1119",
+          "code": "FEED_P229_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1120",
+          "code": "FEED_P229_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1121",
+          "code": "FEED_P229_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1122",
+          "code": "FEED_P229_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1123",
+          "code": "FEED_P229_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1124",
+          "code": "FEED_P229_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1125",
+          "code": "FEED_P229_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1126",
+          "code": "FEED_P229_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FEED|P231|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P231|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P231",
       "componentName": "草酸计量泵231P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P231_MECHANICAL"
+      "scoreMetric": "FEED_P231_MECHANICAL",
+      "features": [
+        {
+          "id": "1201",
+          "code": "FEED_P231_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1202",
+          "code": "FEED_P231_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1203",
+          "code": "FEED_P231_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1204",
+          "code": "FEED_P231_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1205",
+          "code": "FEED_P231_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1206",
+          "code": "FEED_P231_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1207",
+          "code": "FEED_P231_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1208",
+          "code": "FEED_P231_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1209",
+          "code": "FEED_P231_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1210",
+          "code": "FEED_P231_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1211",
+          "code": "FEED_P231_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1212",
+          "code": "FEED_P231_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1213",
+          "code": "FEED_P231_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1214",
+          "code": "FEED_P231_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1215",
+          "code": "FEED_P231_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1216",
+          "code": "FEED_P231_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1217",
+          "code": "FEED_P231_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1218",
+          "code": "FEED_P231_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1219",
+          "code": "FEED_P231_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1220",
+          "code": "FEED_P231_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1221",
+          "code": "FEED_P231_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1222",
+          "code": "FEED_P231_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1223",
+          "code": "FEED_P231_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1224",
+          "code": "FEED_P231_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1225",
+          "code": "FEED_P231_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1226",
+          "code": "FEED_P231_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FEED|P233|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P233|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P233",
       "componentName": "碳酸铵计量泵233P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P233_MECHANICAL"
+      "scoreMetric": "FEED_P233_MECHANICAL",
+      "features": [
+        {
+          "id": "1301",
+          "code": "FEED_P233_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1302",
+          "code": "FEED_P233_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1303",
+          "code": "FEED_P233_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1304",
+          "code": "FEED_P233_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1305",
+          "code": "FEED_P233_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1306",
+          "code": "FEED_P233_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1307",
+          "code": "FEED_P233_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1308",
+          "code": "FEED_P233_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1309",
+          "code": "FEED_P233_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1310",
+          "code": "FEED_P233_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1311",
+          "code": "FEED_P233_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1312",
+          "code": "FEED_P233_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1313",
+          "code": "FEED_P233_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1314",
+          "code": "FEED_P233_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1315",
+          "code": "FEED_P233_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1316",
+          "code": "FEED_P233_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1317",
+          "code": "FEED_P233_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1318",
+          "code": "FEED_P233_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1319",
+          "code": "FEED_P233_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1320",
+          "code": "FEED_P233_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1321",
+          "code": "FEED_P233_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1322",
+          "code": "FEED_P233_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1323",
+          "code": "FEED_P233_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1324",
+          "code": "FEED_P233_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1325",
+          "code": "FEED_P233_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1326",
+          "code": "FEED_P233_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FEED|P235|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P235|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P235",
       "componentName": "洗涤液计量泵235P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P235_MECHANICAL"
+      "scoreMetric": "FEED_P235_MECHANICAL",
+      "features": [
+        {
+          "id": "1401",
+          "code": "FEED_P235_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1402",
+          "code": "FEED_P235_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1403",
+          "code": "FEED_P235_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1404",
+          "code": "FEED_P235_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1405",
+          "code": "FEED_P235_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1406",
+          "code": "FEED_P235_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1407",
+          "code": "FEED_P235_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1408",
+          "code": "FEED_P235_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1409",
+          "code": "FEED_P235_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1410",
+          "code": "FEED_P235_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1411",
+          "code": "FEED_P235_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1412",
+          "code": "FEED_P235_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1413",
+          "code": "FEED_P235_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1414",
+          "code": "FEED_P235_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1415",
+          "code": "FEED_P235_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1416",
+          "code": "FEED_P235_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1417",
+          "code": "FEED_P235_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1418",
+          "code": "FEED_P235_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1419",
+          "code": "FEED_P235_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1420",
+          "code": "FEED_P235_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1421",
+          "code": "FEED_P235_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1422",
+          "code": "FEED_P235_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1423",
+          "code": "FEED_P235_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1424",
+          "code": "FEED_P235_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1425",
+          "code": "FEED_P235_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1426",
+          "code": "FEED_P235_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FEED|P237|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P237|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P237",
       "componentName": "再生液计量泵237P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P237_MECHANICAL"
+      "scoreMetric": "FEED_P237_MECHANICAL",
+      "features": [
+        {
+          "id": "1501",
+          "code": "FEED_P237_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1502",
+          "code": "FEED_P237_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1503",
+          "code": "FEED_P237_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1504",
+          "code": "FEED_P237_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1505",
+          "code": "FEED_P237_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1506",
+          "code": "FEED_P237_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1507",
+          "code": "FEED_P237_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1508",
+          "code": "FEED_P237_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1509",
+          "code": "FEED_P237_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1510",
+          "code": "FEED_P237_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1511",
+          "code": "FEED_P237_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1512",
+          "code": "FEED_P237_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1513",
+          "code": "FEED_P237_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1514",
+          "code": "FEED_P237_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1515",
+          "code": "FEED_P237_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1516",
+          "code": "FEED_P237_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1517",
+          "code": "FEED_P237_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1518",
+          "code": "FEED_P237_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1519",
+          "code": "FEED_P237_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1520",
+          "code": "FEED_P237_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1521",
+          "code": "FEED_P237_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1522",
+          "code": "FEED_P237_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1523",
+          "code": "FEED_P237_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1524",
+          "code": "FEED_P237_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1525",
+          "code": "FEED_P237_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1526",
+          "code": "FEED_P237_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FEED|P239|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P239|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P239",
       "componentName": "碳酸计量泵239P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P239_MECHANICAL"
+      "scoreMetric": "FEED_P239_MECHANICAL",
+      "features": [
+        {
+          "id": "1601",
+          "code": "FEED_P239_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1602",
+          "code": "FEED_P239_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1603",
+          "code": "FEED_P239_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1604",
+          "code": "FEED_P239_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1605",
+          "code": "FEED_P239_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1606",
+          "code": "FEED_P239_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1607",
+          "code": "FEED_P239_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1608",
+          "code": "FEED_P239_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1609",
+          "code": "FEED_P239_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1610",
+          "code": "FEED_P239_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1611",
+          "code": "FEED_P239_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1612",
+          "code": "FEED_P239_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1613",
+          "code": "FEED_P239_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1614",
+          "code": "FEED_P239_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1615",
+          "code": "FEED_P239_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1616",
+          "code": "FEED_P239_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1617",
+          "code": "FEED_P239_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1618",
+          "code": "FEED_P239_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1619",
+          "code": "FEED_P239_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1620",
+          "code": "FEED_P239_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1621",
+          "code": "FEED_P239_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1622",
+          "code": "FEED_P239_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1623",
+          "code": "FEED_P239_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1624",
+          "code": "FEED_P239_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1625",
+          "code": "FEED_P239_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1626",
+          "code": "FEED_P239_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FEED|P241|PROCESS_METERING_PUMP_JX_V1",
+      "key": "FEED|P241|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "P241",
       "componentName": "再生液计量泵241P",
-      "algorithmCode": "PROCESS_METERING_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FEED_P241_MECHANICAL"
+      "scoreMetric": "FEED_P241_MECHANICAL",
+      "features": [
+        {
+          "id": "1701",
+          "code": "FEED_P241_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1702",
+          "code": "FEED_P241_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1703",
+          "code": "FEED_P241_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1704",
+          "code": "FEED_P241_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1705",
+          "code": "FEED_P241_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1706",
+          "code": "FEED_P241_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1707",
+          "code": "FEED_P241_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1708",
+          "code": "FEED_P241_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1709",
+          "code": "FEED_P241_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1710",
+          "code": "FEED_P241_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1711",
+          "code": "FEED_P241_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1712",
+          "code": "FEED_P241_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1713",
+          "code": "FEED_P241_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1714",
+          "code": "FEED_P241_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1715",
+          "code": "FEED_P241_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1716",
+          "code": "FEED_P241_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1717",
+          "code": "FEED_P241_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1718",
+          "code": "FEED_P241_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1719",
+          "code": "FEED_P241_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1720",
+          "code": "FEED_P241_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1721",
+          "code": "FEED_P241_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1722",
+          "code": "FEED_P241_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1723",
+          "code": "FEED_P241_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1724",
+          "code": "FEED_P241_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1725",
+          "code": "FEED_P241_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "1726",
+          "code": "FEED_P241_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "FILT|P251|PROCESS_VACUUM_PUMP_JX_V1",
+      "key": "FILT|P251|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FILT",
       "deviceName": "过滤系统",
       "componentCode": "P251",
       "componentName": "真空泵251P",
-      "algorithmCode": "PROCESS_VACUUM_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 28,
-      "scoreMetric": "FILT_P251_MECHANICAL"
+      "scoreMetric": "FILT_P251_MECHANICAL",
+      "features": [
+        {
+          "id": "2701",
+          "code": "FILT_P251_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2702",
+          "code": "FILT_P251_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2703",
+          "code": "FILT_P251_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2704",
+          "code": "FILT_P251_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2705",
+          "code": "FILT_P251_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2706",
+          "code": "FILT_P251_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2707",
+          "code": "FILT_P251_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2708",
+          "code": "FILT_P251_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2709",
+          "code": "FILT_P251_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2710",
+          "code": "FILT_P251_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2711",
+          "code": "FILT_P251_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2712",
+          "code": "FILT_P251_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2713",
+          "code": "FILT_P251_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2714",
+          "code": "FILT_P251_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2715",
+          "code": "FILT_P251_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2716",
+          "code": "FILT_P251_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2717",
+          "code": "FILT_P251_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2718",
+          "code": "FILT_P251_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2719",
+          "code": "FILT_P251_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2720",
+          "code": "FILT_P251_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2721",
+          "code": "FILT_P251_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2722",
+          "code": "FILT_P251_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2723",
+          "code": "FILT_P251_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2724",
+          "code": "FILT_P251_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2725",
+          "code": "FILT_P251_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2726",
+          "code": "FILT_P251_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2727",
+          "code": "FILT_P251_MOTOR_TEMPERATURE_MEAN",
+          "name": "电机温度均值",
+          "seq": 26,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2728",
+          "code": "FILT_P251_PUMP_TEMPERATURE_MEAN",
+          "name": "泵温度均值",
+          "seq": 27,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 28
     },
     {
-      "key": "FILT|P252|PROCESS_VACUUM_PUMP_JX_V1",
+      "key": "FILT|P252|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FILT",
       "deviceName": "过滤系统",
       "componentCode": "P252",
       "componentName": "真空泵252P",
-      "algorithmCode": "PROCESS_VACUUM_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 28,
-      "scoreMetric": "FILT_P252_MECHANICAL"
+      "scoreMetric": "FILT_P252_MECHANICAL",
+      "features": [
+        {
+          "id": "2801",
+          "code": "FILT_P252_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2802",
+          "code": "FILT_P252_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2803",
+          "code": "FILT_P252_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2804",
+          "code": "FILT_P252_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2805",
+          "code": "FILT_P252_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2806",
+          "code": "FILT_P252_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2807",
+          "code": "FILT_P252_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2808",
+          "code": "FILT_P252_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2809",
+          "code": "FILT_P252_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2810",
+          "code": "FILT_P252_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2811",
+          "code": "FILT_P252_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2812",
+          "code": "FILT_P252_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2813",
+          "code": "FILT_P252_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2814",
+          "code": "FILT_P252_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2815",
+          "code": "FILT_P252_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2816",
+          "code": "FILT_P252_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2817",
+          "code": "FILT_P252_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2818",
+          "code": "FILT_P252_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2819",
+          "code": "FILT_P252_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2820",
+          "code": "FILT_P252_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2821",
+          "code": "FILT_P252_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2822",
+          "code": "FILT_P252_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2823",
+          "code": "FILT_P252_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2824",
+          "code": "FILT_P252_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2825",
+          "code": "FILT_P252_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2826",
+          "code": "FILT_P252_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2827",
+          "code": "FILT_P252_MOTOR_TEMPERATURE_MEAN",
+          "name": "电机温度均值",
+          "seq": 26,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2828",
+          "code": "FILT_P252_PUMP_TEMPERATURE_MEAN",
+          "name": "泵温度均值",
+          "seq": 27,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 28
     },
     {
-      "key": "FILT|P253|PROCESS_VACUUM_PUMP_JX_V1",
+      "key": "FILT|P253|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FILT",
       "deviceName": "过滤系统",
       "componentCode": "P253",
       "componentName": "真空泵253P",
-      "algorithmCode": "PROCESS_VACUUM_PUMP_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 28,
-      "scoreMetric": "FILT_P253_MECHANICAL"
+      "scoreMetric": "FILT_P253_MECHANICAL",
+      "features": [
+        {
+          "id": "2901",
+          "code": "FILT_P253_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2902",
+          "code": "FILT_P253_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2903",
+          "code": "FILT_P253_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2904",
+          "code": "FILT_P253_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2905",
+          "code": "FILT_P253_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2906",
+          "code": "FILT_P253_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2907",
+          "code": "FILT_P253_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2908",
+          "code": "FILT_P253_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2909",
+          "code": "FILT_P253_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2910",
+          "code": "FILT_P253_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2911",
+          "code": "FILT_P253_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2912",
+          "code": "FILT_P253_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2913",
+          "code": "FILT_P253_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2914",
+          "code": "FILT_P253_PUMP_VIBRATION_SEVERITY",
+          "name": "泵振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2915",
+          "code": "FILT_P253_PUMP_VIBRATION_PEAK_FACTOR",
+          "name": "泵振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2916",
+          "code": "FILT_P253_PUMP_VIBRATION_IMPULSE_FACTOR",
+          "name": "泵振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2917",
+          "code": "FILT_P253_PUMP_VIBRATION_SHAPE_FACTOR",
+          "name": "泵振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2918",
+          "code": "FILT_P253_PUMP_VIBRATION_KURTOSIS_FACTOR",
+          "name": "泵振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2919",
+          "code": "FILT_P253_PUMP_WAVELET_ENERGY_1",
+          "name": "泵振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2920",
+          "code": "FILT_P253_PUMP_WAVELET_ENERGY_2",
+          "name": "泵振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2921",
+          "code": "FILT_P253_PUMP_WAVELET_ENERGY_3",
+          "name": "泵振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2922",
+          "code": "FILT_P253_PUMP_WAVELET_ENERGY_4",
+          "name": "泵振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2923",
+          "code": "FILT_P253_PUMP_WAVELET_ENERGY_5",
+          "name": "泵振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2924",
+          "code": "FILT_P253_PUMP_WAVELET_ENERGY_6",
+          "name": "泵振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2925",
+          "code": "FILT_P253_PUMP_WAVELET_ENERGY_7",
+          "name": "泵振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2926",
+          "code": "FILT_P253_PUMP_WAVELET_ENERGY_8",
+          "name": "泵振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2927",
+          "code": "FILT_P253_MOTOR_TEMPERATURE_MEAN",
+          "name": "电机温度均值",
+          "seq": 26,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "2928",
+          "code": "FILT_P253_PUMP_TEMPERATURE_MEAN",
+          "name": "泵温度均值",
+          "seq": 27,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 28
     },
     {
-      "key": "FILT|V116|PROCESS_VACUUM_BUFFER_TANK_JX_V1",
+      "key": "FILT|V116|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FILT",
       "deviceName": "过滤系统",
       "componentCode": "V116",
       "componentName": "真空缓冲罐116V",
-      "algorithmCode": "PROCESS_VACUUM_BUFFER_TANK_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 7,
-      "scoreMetric": "FILT_V116_MECHANICAL"
+      "scoreMetric": "FILT_V116_MECHANICAL",
+      "features": [
+        {
+          "id": "3301",
+          "code": "FILT_V116_AE_AMPLITUDE",
+          "name": "振幅",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3302",
+          "code": "FILT_V116_AE_RING_COUNT",
+          "name": "振铃次数",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3303",
+          "code": "FILT_V116_AE_DURATION",
+          "name": "脉冲持续时间",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3304",
+          "code": "FILT_V116_AE_RISE_TIME",
+          "name": "上升时间",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3305",
+          "code": "FILT_V116_AE_RMS",
+          "name": "有效值",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3306",
+          "code": "FILT_V116_AE_ENERGY",
+          "name": "声发射能量",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3307",
+          "code": "FILT_V116_AE_ASL",
+          "name": "ASL",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 7
     },
     {
-      "key": "FILT|V118|PROCESS_VACUUM_BUFFER_TANK_JX_V1",
+      "key": "FILT|V118|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FILT",
       "deviceName": "过滤系统",
       "componentCode": "V118",
       "componentName": "真空缓冲罐118V",
-      "algorithmCode": "PROCESS_VACUUM_BUFFER_TANK_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 7,
-      "scoreMetric": "FILT_V118_MECHANICAL"
+      "scoreMetric": "FILT_V118_MECHANICAL",
+      "features": [
+        {
+          "id": "3401",
+          "code": "FILT_V118_AE_AMPLITUDE",
+          "name": "振幅",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3402",
+          "code": "FILT_V118_AE_RING_COUNT",
+          "name": "振铃次数",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3403",
+          "code": "FILT_V118_AE_DURATION",
+          "name": "脉冲持续时间",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3404",
+          "code": "FILT_V118_AE_RISE_TIME",
+          "name": "上升时间",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3405",
+          "code": "FILT_V118_AE_RMS",
+          "name": "有效值",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3406",
+          "code": "FILT_V118_AE_ENERGY",
+          "name": "声发射能量",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3407",
+          "code": "FILT_V118_AE_ASL",
+          "name": "ASL",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 7
     },
     {
-      "key": "FILT|V120|PROCESS_VACUUM_BUFFER_TANK_JX_V1",
+      "key": "FILT|V120|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FILT",
       "deviceName": "过滤系统",
       "componentCode": "V120",
       "componentName": "真空缓冲罐120V",
-      "algorithmCode": "PROCESS_VACUUM_BUFFER_TANK_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 7,
-      "scoreMetric": "FILT_V120_MECHANICAL"
+      "scoreMetric": "FILT_V120_MECHANICAL",
+      "features": [
+        {
+          "id": "3501",
+          "code": "FILT_V120_AE_AMPLITUDE",
+          "name": "振幅",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3502",
+          "code": "FILT_V120_AE_RING_COUNT",
+          "name": "振铃次数",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3503",
+          "code": "FILT_V120_AE_DURATION",
+          "name": "脉冲持续时间",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3504",
+          "code": "FILT_V120_AE_RISE_TIME",
+          "name": "上升时间",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3505",
+          "code": "FILT_V120_AE_RMS",
+          "name": "有效值",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3506",
+          "code": "FILT_V120_AE_ENERGY",
+          "name": "声发射能量",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "3507",
+          "code": "FILT_V120_AE_ASL",
+          "name": "ASL",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 7
     },
     {
-      "key": "FTGT|E321|PROCESS_CONDENSER_COOLER_JX_V1",
+      "key": "FTGT|E321|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FTGT",
       "deviceName": "炉尾气处理系统",
       "componentCode": "E321",
       "componentName": "冷凝冷却器321E",
-      "algorithmCode": "PROCESS_CONDENSER_COOLER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 13,
-      "scoreMetric": "FTGT_E321_MECHANICAL"
+      "scoreMetric": "FTGT_E321_MECHANICAL",
+      "features": [
+        {
+          "id": "4201",
+          "code": "FTGT_E321_VIBRATION_SEVERITY",
+          "name": "振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4202",
+          "code": "FTGT_E321_VIBRATION_PEAK_FACTOR",
+          "name": "振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4203",
+          "code": "FTGT_E321_VIBRATION_IMPULSE_FACTOR",
+          "name": "振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4204",
+          "code": "FTGT_E321_VIBRATION_SHAPE_FACTOR",
+          "name": "振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4205",
+          "code": "FTGT_E321_VIBRATION_KURTOSIS_FACTOR",
+          "name": "振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4206",
+          "code": "FTGT_E321_WAVELET_ENERGY_1",
+          "name": "振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4207",
+          "code": "FTGT_E321_WAVELET_ENERGY_2",
+          "name": "振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4208",
+          "code": "FTGT_E321_WAVELET_ENERGY_3",
+          "name": "振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4209",
+          "code": "FTGT_E321_WAVELET_ENERGY_4",
+          "name": "振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4210",
+          "code": "FTGT_E321_WAVELET_ENERGY_5",
+          "name": "振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4211",
+          "code": "FTGT_E321_WAVELET_ENERGY_6",
+          "name": "振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4212",
+          "code": "FTGT_E321_WAVELET_ENERGY_7",
+          "name": "振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4213",
+          "code": "FTGT_E321_WAVELET_ENERGY_8",
+          "name": "振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 13
     },
     {
-      "key": "FTGT|F322|PROCESS_DEMISTER_JX_V1",
+      "key": "FTGT|F322|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FTGT",
       "deviceName": "炉尾气处理系统",
       "componentCode": "F322",
       "componentName": "除雾器322F",
-      "algorithmCode": "PROCESS_DEMISTER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 13,
-      "scoreMetric": "FTGT_F322_MECHANICAL"
+      "scoreMetric": "FTGT_F322_MECHANICAL",
+      "features": [
+        {
+          "id": "4301",
+          "code": "FTGT_F322_VIBRATION_SEVERITY",
+          "name": "振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4302",
+          "code": "FTGT_F322_VIBRATION_PEAK_FACTOR",
+          "name": "振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4303",
+          "code": "FTGT_F322_VIBRATION_IMPULSE_FACTOR",
+          "name": "振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4304",
+          "code": "FTGT_F322_VIBRATION_SHAPE_FACTOR",
+          "name": "振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4305",
+          "code": "FTGT_F322_VIBRATION_KURTOSIS_FACTOR",
+          "name": "振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4306",
+          "code": "FTGT_F322_WAVELET_ENERGY_1",
+          "name": "振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4307",
+          "code": "FTGT_F322_WAVELET_ENERGY_2",
+          "name": "振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4308",
+          "code": "FTGT_F322_WAVELET_ENERGY_3",
+          "name": "振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4309",
+          "code": "FTGT_F322_WAVELET_ENERGY_4",
+          "name": "振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4310",
+          "code": "FTGT_F322_WAVELET_ENERGY_5",
+          "name": "振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4311",
+          "code": "FTGT_F322_WAVELET_ENERGY_6",
+          "name": "振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4312",
+          "code": "FTGT_F322_WAVELET_ENERGY_7",
+          "name": "振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4313",
+          "code": "FTGT_F322_WAVELET_ENERGY_8",
+          "name": "振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 13
     },
     {
-      "key": "FTGT|F323|PROCESS_MEDIUM_EFFICIENCY_FILTER_JX_V1",
+      "key": "FTGT|F323|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FTGT",
       "deviceName": "炉尾气处理系统",
       "componentCode": "F323",
       "componentName": "中效过滤器323F",
-      "algorithmCode": "PROCESS_MEDIUM_EFFICIENCY_FILTER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 13,
-      "scoreMetric": "FTGT_F323_MECHANICAL"
+      "scoreMetric": "FTGT_F323_MECHANICAL",
+      "features": [
+        {
+          "id": "4501",
+          "code": "FTGT_F323_VIBRATION_SEVERITY",
+          "name": "振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4502",
+          "code": "FTGT_F323_VIBRATION_PEAK_FACTOR",
+          "name": "振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4503",
+          "code": "FTGT_F323_VIBRATION_IMPULSE_FACTOR",
+          "name": "振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4504",
+          "code": "FTGT_F323_VIBRATION_SHAPE_FACTOR",
+          "name": "振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4505",
+          "code": "FTGT_F323_VIBRATION_KURTOSIS_FACTOR",
+          "name": "振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4506",
+          "code": "FTGT_F323_WAVELET_ENERGY_1",
+          "name": "振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4507",
+          "code": "FTGT_F323_WAVELET_ENERGY_2",
+          "name": "振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4508",
+          "code": "FTGT_F323_WAVELET_ENERGY_3",
+          "name": "振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4509",
+          "code": "FTGT_F323_WAVELET_ENERGY_4",
+          "name": "振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4510",
+          "code": "FTGT_F323_WAVELET_ENERGY_5",
+          "name": "振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4511",
+          "code": "FTGT_F323_WAVELET_ENERGY_6",
+          "name": "振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4512",
+          "code": "FTGT_F323_WAVELET_ENERGY_7",
+          "name": "振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4513",
+          "code": "FTGT_F323_WAVELET_ENERGY_8",
+          "name": "振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 13
     },
     {
-      "key": "FTGT|W406|PROCESS_FAN_JX_V1",
+      "key": "FTGT|W406|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "FTGT",
       "deviceName": "炉尾气处理系统",
       "componentCode": "W406",
       "componentName": "风机406W",
-      "algorithmCode": "PROCESS_FAN_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 26,
-      "scoreMetric": "FTGT_W406_MECHANICAL"
+      "scoreMetric": "FTGT_W406_MECHANICAL",
+      "features": [
+        {
+          "id": "4901",
+          "code": "FTGT_W406_MOTOR_VIBRATION_SEVERITY",
+          "name": "电机振动烈度",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4902",
+          "code": "FTGT_W406_MOTOR_VIBRATION_PEAK_FACTOR",
+          "name": "电机振动峰值因子",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4903",
+          "code": "FTGT_W406_MOTOR_VIBRATION_IMPULSE_FACTOR",
+          "name": "电机振动脉冲因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4904",
+          "code": "FTGT_W406_MOTOR_VIBRATION_SHAPE_FACTOR",
+          "name": "电机振动波形因子",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4905",
+          "code": "FTGT_W406_MOTOR_VIBRATION_KURTOSIS_FACTOR",
+          "name": "电机振动峭度因子",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4906",
+          "code": "FTGT_W406_MOTOR_WAVELET_ENERGY_1",
+          "name": "电机振动小波分解能量1",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4907",
+          "code": "FTGT_W406_MOTOR_WAVELET_ENERGY_2",
+          "name": "电机振动小波分解能量2",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4908",
+          "code": "FTGT_W406_MOTOR_WAVELET_ENERGY_3",
+          "name": "电机振动小波分解能量3",
+          "seq": 7,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4909",
+          "code": "FTGT_W406_MOTOR_WAVELET_ENERGY_4",
+          "name": "电机振动小波分解能量4",
+          "seq": 8,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4910",
+          "code": "FTGT_W406_MOTOR_WAVELET_ENERGY_5",
+          "name": "电机振动小波分解能量5",
+          "seq": 9,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4911",
+          "code": "FTGT_W406_MOTOR_WAVELET_ENERGY_6",
+          "name": "电机振动小波分解能量6",
+          "seq": 10,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4912",
+          "code": "FTGT_W406_MOTOR_WAVELET_ENERGY_7",
+          "name": "电机振动小波分解能量7",
+          "seq": 11,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4913",
+          "code": "FTGT_W406_MOTOR_WAVELET_ENERGY_8",
+          "name": "电机振动小波分解能量8",
+          "seq": 12,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4914",
+          "code": "FTGT_W406_FAN_VIBRATION_SEVERITY",
+          "name": "风机振动烈度",
+          "seq": 13,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4915",
+          "code": "FTGT_W406_FAN_VIBRATION_PEAK_FACTOR",
+          "name": "风机振动峰值因子",
+          "seq": 14,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4916",
+          "code": "FTGT_W406_FAN_VIBRATION_IMPULSE_FACTOR",
+          "name": "风机振动脉冲因子",
+          "seq": 15,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4917",
+          "code": "FTGT_W406_FAN_VIBRATION_SHAPE_FACTOR",
+          "name": "风机振动波形因子",
+          "seq": 16,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4918",
+          "code": "FTGT_W406_FAN_VIBRATION_KURTOSIS_FACTOR",
+          "name": "风机振动峭度因子",
+          "seq": 17,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4919",
+          "code": "FTGT_W406_FAN_WAVELET_ENERGY_1",
+          "name": "风机振动小波分解能量1",
+          "seq": 18,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4920",
+          "code": "FTGT_W406_FAN_WAVELET_ENERGY_2",
+          "name": "风机振动小波分解能量2",
+          "seq": 19,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4921",
+          "code": "FTGT_W406_FAN_WAVELET_ENERGY_3",
+          "name": "风机振动小波分解能量3",
+          "seq": 20,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4922",
+          "code": "FTGT_W406_FAN_WAVELET_ENERGY_4",
+          "name": "风机振动小波分解能量4",
+          "seq": 21,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4923",
+          "code": "FTGT_W406_FAN_WAVELET_ENERGY_5",
+          "name": "风机振动小波分解能量5",
+          "seq": 22,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4924",
+          "code": "FTGT_W406_FAN_WAVELET_ENERGY_6",
+          "name": "风机振动小波分解能量6",
+          "seq": 23,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4925",
+          "code": "FTGT_W406_FAN_WAVELET_ENERGY_7",
+          "name": "风机振动小波分解能量7",
+          "seq": 24,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4926",
+          "code": "FTGT_W406_FAN_WAVELET_ENERGY_8",
+          "name": "风机振动小波分解能量8",
+          "seq": 25,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 26
     },
     {
-      "key": "CAS|V126|PROCESS_COMPRESSED_AIR_BUFFER_TANK_JX_V1",
+      "key": "CAS|V126|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "CAS",
       "deviceName": "压空系统",
       "componentCode": "V126",
       "componentName": "压空缓冲罐126V",
-      "algorithmCode": "PROCESS_COMPRESSED_AIR_BUFFER_TANK_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 7,
-      "scoreMetric": "CAS_V126_MECHANICAL"
+      "scoreMetric": "CAS_V126_MECHANICAL",
+      "features": [
+        {
+          "id": "5001",
+          "code": "CAS_V126_AE_AMPLITUDE",
+          "name": "振幅",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5002",
+          "code": "CAS_V126_AE_RING_COUNT",
+          "name": "振铃次数",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5003",
+          "code": "CAS_V126_AE_DURATION",
+          "name": "脉冲持续时间",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5004",
+          "code": "CAS_V126_AE_RISE_TIME",
+          "name": "上升时间",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5005",
+          "code": "CAS_V126_AE_RMS",
+          "name": "有效值",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5006",
+          "code": "CAS_V126_AE_ENERGY",
+          "name": "声发射能量",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5007",
+          "code": "CAS_V126_AE_ASL",
+          "name": "ASL",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 7
     },
     {
-      "key": "CAS|V127|PROCESS_COMPRESSED_AIR_BUFFER_TANK_JX_V1",
+      "key": "CAS|V127|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "CAS",
       "deviceName": "压空系统",
       "componentCode": "V127",
       "componentName": "压空缓冲罐127V",
-      "algorithmCode": "PROCESS_COMPRESSED_AIR_BUFFER_TANK_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 7,
-      "scoreMetric": "CAS_V127_MECHANICAL"
+      "scoreMetric": "CAS_V127_MECHANICAL",
+      "features": [
+        {
+          "id": "5101",
+          "code": "CAS_V127_AE_AMPLITUDE",
+          "name": "振幅",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5102",
+          "code": "CAS_V127_AE_RING_COUNT",
+          "name": "振铃次数",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5103",
+          "code": "CAS_V127_AE_DURATION",
+          "name": "脉冲持续时间",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5104",
+          "code": "CAS_V127_AE_RISE_TIME",
+          "name": "上升时间",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5105",
+          "code": "CAS_V127_AE_RMS",
+          "name": "有效值",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5106",
+          "code": "CAS_V127_AE_ENERGY",
+          "name": "声发射能量",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5107",
+          "code": "CAS_V127_AE_ASL",
+          "name": "ASL",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 7
     },
     {
-      "key": "CAS|V128|PROCESS_COMPRESSED_AIR_BUFFER_TANK_JX_V1",
+      "key": "CAS|V128|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "CAS",
       "deviceName": "压空系统",
       "componentCode": "V128",
       "componentName": "压空缓冲罐128V",
-      "algorithmCode": "PROCESS_COMPRESSED_AIR_BUFFER_TANK_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 7,
-      "scoreMetric": "CAS_V128_MECHANICAL"
+      "scoreMetric": "CAS_V128_MECHANICAL",
+      "features": [
+        {
+          "id": "5201",
+          "code": "CAS_V128_AE_AMPLITUDE",
+          "name": "振幅",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5202",
+          "code": "CAS_V128_AE_RING_COUNT",
+          "name": "振铃次数",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5203",
+          "code": "CAS_V128_AE_DURATION",
+          "name": "脉冲持续时间",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5204",
+          "code": "CAS_V128_AE_RISE_TIME",
+          "name": "上升时间",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5205",
+          "code": "CAS_V128_AE_RMS",
+          "name": "有效值",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5206",
+          "code": "CAS_V128_AE_ENERGY",
+          "name": "声发射能量",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5207",
+          "code": "CAS_V128_AE_ASL",
+          "name": "ASL",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 7
     },
     {
-      "key": "NPCS|LXCD|PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "key": "NPCS|LXCD|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "NPCS",
       "deviceName": "负压控制系统",
       "componentCode": "LXCD",
       "componentName": "连续沉淀箱室",
-      "algorithmCode": "PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 2,
-      "scoreMetric": "NPCS_LXCD_MECHANICAL"
+      "scoreMetric": "NPCS_LXCD_MECHANICAL",
+      "features": [
+        {
+          "id": "5301",
+          "code": "NPCS_LXCD_DP_MEAN",
+          "name": "压差值均值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5302",
+          "code": "NPCS_LXCD_DP_PEAK_TO_PEAK",
+          "name": "峰峰值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
     },
     {
-      "key": "NPCS|F307|PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "key": "NPCS|F307|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "NPCS",
       "deviceName": "负压控制系统",
       "componentCode": "F307",
       "componentName": "连续过滤箱室",
-      "algorithmCode": "PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 2,
-      "scoreMetric": "NPCS_F307_MECHANICAL"
+      "scoreMetric": "NPCS_F307_MECHANICAL",
+      "features": [
+        {
+          "id": "5401",
+          "code": "NPCS_F307_DP_MEAN",
+          "name": "压差值均值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5402",
+          "code": "NPCS_F307_DP_PEAK_TO_PEAK",
+          "name": "峰峰值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
     },
     {
-      "key": "NPCS|B308|PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "key": "NPCS|B308|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "NPCS",
       "deviceName": "负压控制系统",
       "componentCode": "B308",
       "componentName": "连续焙烧箱室",
-      "algorithmCode": "PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 2,
-      "scoreMetric": "NPCS_B308_MECHANICAL"
+      "scoreMetric": "NPCS_B308_MECHANICAL",
+      "features": [
+        {
+          "id": "5501",
+          "code": "NPCS_B308_DP_MEAN",
+          "name": "压差值均值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5502",
+          "code": "NPCS_B308_DP_PEAK_TO_PEAK",
+          "name": "峰峰值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
     },
     {
-      "key": "NPCS|QY|PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "key": "NPCS|QY|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "NPCS",
       "deviceName": "负压控制系统",
       "componentCode": "QY",
       "componentName": "取样箱室",
-      "algorithmCode": "PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 2,
-      "scoreMetric": "NPCS_QY_MECHANICAL"
+      "scoreMetric": "NPCS_QY_MECHANICAL",
+      "features": [
+        {
+          "id": "5601",
+          "code": "NPCS_QY_DP_MEAN",
+          "name": "压差值均值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5602",
+          "code": "NPCS_QY_DP_PEAK_TO_PEAK",
+          "name": "峰峰值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
     },
     {
-      "key": "NPCS|FP|PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "key": "NPCS|FP|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "NPCS",
       "deviceName": "负压控制系统",
       "componentCode": "FP",
       "componentName": "分配室",
-      "algorithmCode": "PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 2,
-      "scoreMetric": "NPCS_FP_MECHANICAL"
+      "scoreMetric": "NPCS_FP_MECHANICAL",
+      "features": [
+        {
+          "id": "5701",
+          "code": "NPCS_FP_DP_MEAN",
+          "name": "压差值均值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5702",
+          "code": "NPCS_FP_DP_PEAK_TO_PEAK",
+          "name": "峰峰值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
     },
     {
-      "key": "NPCS|YHA|PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "key": "NPCS|YHA|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "NPCS",
       "deviceName": "负压控制系统",
       "componentCode": "YHA",
       "componentName": "匀化箱室A",
-      "algorithmCode": "PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 2,
-      "scoreMetric": "NPCS_YHA_MECHANICAL"
+      "scoreMetric": "NPCS_YHA_MECHANICAL",
+      "features": [
+        {
+          "id": "5801",
+          "code": "NPCS_YHA_DP_MEAN",
+          "name": "压差值均值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5802",
+          "code": "NPCS_YHA_DP_PEAK_TO_PEAK",
+          "name": "峰峰值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
     },
     {
-      "key": "NPCS|YHB|PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "key": "NPCS|YHB|MECHANICAL_ANALYSIS_V1",
       "deviceCode": "NPCS",
       "deviceName": "负压控制系统",
       "componentCode": "YHB",
       "componentName": "匀化箱室B",
-      "algorithmCode": "PROCESS_NEGATIVE_PRESSURE_CHAMBER_JX_V1",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
       "type": "mechanical",
-      "length": 2,
-      "scoreMetric": "NPCS_YHB_MECHANICAL"
+      "scoreMetric": "NPCS_YHB_MECHANICAL",
+      "features": [
+        {
+          "id": "5901",
+          "code": "NPCS_YHB_DP_MEAN",
+          "name": "压差值均值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "5902",
+          "code": "NPCS_YHB_DP_PEAK_TO_PEAK",
+          "name": "峰峰值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
     },
     {
-      "key": "FEED|H202|PROCESS_HOPPER_GY_V1",
+      "key": "FTGT|P261|MECHANICAL_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "P261",
+      "componentName": "压空喷射器261P",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
+      "type": "mechanical",
+      "scoreMetric": "FTGT_P261_MECHANICAL",
+      "features": [
+        {
+          "id": "4601",
+          "code": "FTGT_P261_NOISE_MEAN",
+          "name": "均值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4602",
+          "code": "FTGT_P261_NOISE_RMS",
+          "name": "有效值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4603",
+          "code": "FTGT_P261_NOISE_PEAK_FACTOR",
+          "name": "峰值因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4604",
+          "code": "FTGT_P261_NOISE_PEAK",
+          "name": "峰值",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4605",
+          "code": "FTGT_P261_NOISE_PEAK_TO_PEAK",
+          "name": "峰峰值",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4606",
+          "code": "FTGT_P261_NOISE_STD",
+          "name": "标准差",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4607",
+          "code": "FTGT_P261_NOISE_KURTOSIS",
+          "name": "峭度",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 7
+    },
+    {
+      "key": "FTGT|P262|MECHANICAL_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "P262",
+      "componentName": "压空喷射器262P",
+      "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+      "sourceType": "daq",
+      "type": "mechanical",
+      "scoreMetric": "FTGT_P262_MECHANICAL",
+      "features": [
+        {
+          "id": "4701",
+          "code": "FTGT_P262_NOISE_MEAN",
+          "name": "均值",
+          "seq": 0,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4702",
+          "code": "FTGT_P262_NOISE_RMS",
+          "name": "有效值",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4703",
+          "code": "FTGT_P262_NOISE_PEAK_FACTOR",
+          "name": "峰值因子",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4704",
+          "code": "FTGT_P262_NOISE_PEAK",
+          "name": "峰值",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4705",
+          "code": "FTGT_P262_NOISE_PEAK_TO_PEAK",
+          "name": "峰峰值",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4706",
+          "code": "FTGT_P262_NOISE_STD",
+          "name": "标准差",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "4707",
+          "code": "FTGT_P262_NOISE_KURTOSIS",
+          "name": "峭度",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 7
+    },
+    {
+      "key": "FEED|H202|PROCESS_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H202",
       "componentName": "202H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_GY_V1",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
       "type": "process",
-      "length": 1,
-      "dictionaryVersion": "PLC_FEATURES_20261102_V1",
-      "scoreMetric": "FEED_H202_PROCESS"
+      "scoreMetric": "FEED_H202_PROCESS",
+      "features": [
+        {
+          "id": "20001",
+          "code": "FEED_H202_KEY_CURRENT",
+          "name": "电流",
+          "seq": 0,
+          "unit": "A",
+          "points": []
+        },
+        {
+          "id": "20019",
+          "code": "FEED_H202_KEY_FLOW_DEVIATION",
+          "name": "勺轮流量偏差",
+          "seq": 1,
+          "unit": "%",
+          "points": []
+        },
+        {
+          "id": "20020",
+          "code": "FEED_H202_KEY_SPEED",
+          "name": "驱动转速",
+          "seq": 2,
+          "unit": "r/min",
+          "points": []
+        },
+        {
+          "id": "10001",
+          "code": "FEED_H202_SPEED_DEVIATION_RATE",
+          "name": "转速偏差率",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 4
     },
     {
-      "key": "FEED|H204|PROCESS_HOPPER_GY_V1",
+      "key": "FEED|H204|PROCESS_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H204",
       "componentName": "204H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_GY_V1",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
       "type": "process",
-      "length": 1,
-      "dictionaryVersion": "PLC_FEATURES_20261102_V1",
-      "scoreMetric": "FEED_H204_PROCESS"
+      "scoreMetric": "FEED_H204_PROCESS",
+      "features": [
+        {
+          "id": "20004",
+          "code": "FEED_H204_KEY_CURRENT",
+          "name": "电流",
+          "seq": 0,
+          "unit": "A",
+          "points": []
+        },
+        {
+          "id": "20024",
+          "code": "FEED_H204_KEY_FLOW_DEVIATION",
+          "name": "勺轮流量偏差",
+          "seq": 1,
+          "unit": "%",
+          "points": []
+        },
+        {
+          "id": "20025",
+          "code": "FEED_H204_KEY_SPEED",
+          "name": "驱动转速",
+          "seq": 2,
+          "unit": "r/min",
+          "points": []
+        },
+        {
+          "id": "10002",
+          "code": "FEED_H204_SPEED_DEVIATION_RATE",
+          "name": "转速偏差率",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 4
     },
     {
-      "key": "FEED|H206|PROCESS_HOPPER_GY_V1",
+      "key": "FEED|H206|PROCESS_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H206",
       "componentName": "206H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_GY_V1",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
       "type": "process",
-      "length": 1,
-      "dictionaryVersion": "PLC_FEATURES_20261102_V1",
-      "scoreMetric": "FEED_H206_PROCESS"
+      "scoreMetric": "FEED_H206_PROCESS",
+      "features": [
+        {
+          "id": "20007",
+          "code": "FEED_H206_KEY_CURRENT",
+          "name": "电流",
+          "seq": 0,
+          "unit": "A",
+          "points": []
+        },
+        {
+          "id": "20029",
+          "code": "FEED_H206_KEY_FLOW_DEVIATION",
+          "name": "勺轮流量偏差",
+          "seq": 1,
+          "unit": "%",
+          "points": []
+        },
+        {
+          "id": "20030",
+          "code": "FEED_H206_KEY_SPEED",
+          "name": "驱动转速",
+          "seq": 2,
+          "unit": "r/min",
+          "points": []
+        },
+        {
+          "id": "10003",
+          "code": "FEED_H206_SPEED_DEVIATION_RATE",
+          "name": "转速偏差率",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 4
     },
     {
-      "key": "FEED|H208|PROCESS_HOPPER_GY_V1",
+      "key": "FEED|H208|PROCESS_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H208",
       "componentName": "208H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_GY_V1",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
       "type": "process",
-      "length": 1,
-      "dictionaryVersion": "PLC_FEATURES_20261102_V1",
-      "scoreMetric": "FEED_H208_PROCESS"
+      "scoreMetric": "FEED_H208_PROCESS",
+      "features": [
+        {
+          "id": "20010",
+          "code": "FEED_H208_KEY_CURRENT",
+          "name": "电流",
+          "seq": 0,
+          "unit": "A",
+          "points": []
+        },
+        {
+          "id": "20034",
+          "code": "FEED_H208_KEY_FLOW_DEVIATION",
+          "name": "勺轮流量偏差",
+          "seq": 1,
+          "unit": "%",
+          "points": []
+        },
+        {
+          "id": "20035",
+          "code": "FEED_H208_KEY_SPEED",
+          "name": "驱动转速",
+          "seq": 2,
+          "unit": "r/min",
+          "points": []
+        },
+        {
+          "id": "10004",
+          "code": "FEED_H208_SPEED_DEVIATION_RATE",
+          "name": "转速偏差率",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 4
     },
     {
-      "key": "FEED|H210|PROCESS_HOPPER_GY_V1",
+      "key": "FEED|H210|PROCESS_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H210",
       "componentName": "210H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_GY_V1",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
       "type": "process",
-      "length": 1,
-      "dictionaryVersion": "PLC_FEATURES_20261102_V1",
-      "scoreMetric": "FEED_H210_PROCESS"
+      "scoreMetric": "FEED_H210_PROCESS",
+      "features": [
+        {
+          "id": "20013",
+          "code": "FEED_H210_KEY_CURRENT",
+          "name": "电流",
+          "seq": 0,
+          "unit": "A",
+          "points": []
+        },
+        {
+          "id": "20039",
+          "code": "FEED_H210_KEY_FLOW_DEVIATION",
+          "name": "勺轮流量偏差",
+          "seq": 1,
+          "unit": "%",
+          "points": []
+        },
+        {
+          "id": "20040",
+          "code": "FEED_H210_KEY_SPEED",
+          "name": "驱动转速",
+          "seq": 2,
+          "unit": "r/min",
+          "points": []
+        },
+        {
+          "id": "10005",
+          "code": "FEED_H210_SPEED_DEVIATION_RATE",
+          "name": "转速偏差率",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 4
     },
     {
-      "key": "FEED|H212|PROCESS_HOPPER_GY_V1",
+      "key": "FEED|H212|PROCESS_ANALYSIS_V1",
       "deviceCode": "FEED",
       "deviceName": "供料系统",
       "componentCode": "H212",
       "componentName": "212H空提-戽斗",
-      "algorithmCode": "PROCESS_HOPPER_GY_V1",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
       "type": "process",
-      "length": 1,
-      "dictionaryVersion": "PLC_FEATURES_20261102_V1",
-      "scoreMetric": "FEED_H212_PROCESS"
+      "scoreMetric": "FEED_H212_PROCESS",
+      "features": [
+        {
+          "id": "20016",
+          "code": "FEED_H212_KEY_CURRENT",
+          "name": "电流",
+          "seq": 0,
+          "unit": "A",
+          "points": []
+        },
+        {
+          "id": "20044",
+          "code": "FEED_H212_KEY_FLOW_DEVIATION",
+          "name": "勺轮流量偏差",
+          "seq": 1,
+          "unit": "%",
+          "points": []
+        },
+        {
+          "id": "20045",
+          "code": "FEED_H212_KEY_SPEED",
+          "name": "驱动转速",
+          "seq": 2,
+          "unit": "r/min",
+          "points": []
+        },
+        {
+          "id": "10006",
+          "code": "FEED_H212_SPEED_DEVIATION_RATE",
+          "name": "转速偏差率",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 4
+    },
+    {
+      "key": "FEED|P227|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "P227",
+      "componentName": "草酸计量泵227P",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_P227_PROCESS",
+      "features": [
+        {
+          "id": "20074",
+          "code": "FEED_P227_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "m³/h",
+          "points": []
+        },
+        {
+          "id": "20212",
+          "code": "FEED_P227_KEY_SPEED",
+          "name": "转速",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FEED|P229|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "P229",
+      "componentName": "草酸计量泵229P",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_P229_PROCESS",
+      "features": [
+        {
+          "id": "20075",
+          "code": "FEED_P229_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "m³/h",
+          "points": []
+        },
+        {
+          "id": "20213",
+          "code": "FEED_P229_KEY_SPEED",
+          "name": "转速",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FEED|P231|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "P231",
+      "componentName": "草酸计量泵231P",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_P231_PROCESS",
+      "features": [
+        {
+          "id": "20076",
+          "code": "FEED_P231_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "L/h",
+          "points": []
+        },
+        {
+          "id": "20214",
+          "code": "FEED_P231_KEY_SPEED",
+          "name": "转速",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FEED|P233|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "P233",
+      "componentName": "碳酸铵计量泵233P",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_P233_PROCESS",
+      "features": [
+        {
+          "id": "20077",
+          "code": "FEED_P233_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "m³/h",
+          "points": []
+        }
+      ],
+      "length": 1
+    },
+    {
+      "key": "FEED|P235|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "P235",
+      "componentName": "洗涤液计量泵235P",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_P235_PROCESS",
+      "features": [
+        {
+          "id": "20078",
+          "code": "FEED_P235_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "m³/h",
+          "points": []
+        }
+      ],
+      "length": 1
+    },
+    {
+      "key": "FEED|P237|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "P237",
+      "componentName": "再生液计量泵237P",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_P237_PROCESS",
+      "features": [
+        {
+          "id": "20079",
+          "code": "FEED_P237_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "m³/h",
+          "points": []
+        }
+      ],
+      "length": 1
+    },
+    {
+      "key": "FEED|P239|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "P239",
+      "componentName": "碳酸计量泵239P",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_P239_PROCESS",
+      "features": [
+        {
+          "id": "20080",
+          "code": "FEED_P239_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "m³/h",
+          "points": []
+        }
+      ],
+      "length": 1
+    },
+    {
+      "key": "FEED|P241|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "P241",
+      "componentName": "再生液计量泵241P",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_P241_PROCESS",
+      "features": [
+        {
+          "id": "20081",
+          "code": "FEED_P241_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "L/h",
+          "points": []
+        }
+      ],
+      "length": 1
+    },
+    {
+      "key": "FEED|V103|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "V103",
+      "componentName": "0.6M草酸配置槽103V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_V103_PROCESS",
+      "features": [
+        {
+          "id": "20087",
+          "code": "FEED_V103_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        },
+        {
+          "id": "20088",
+          "code": "FEED_V103_KEY_TEMPERATURE",
+          "name": "温度",
+          "seq": 1,
+          "unit": "℃",
+          "points": []
+        },
+        {
+          "id": "20089",
+          "code": "FEED_V103_KEY_WEIGHT",
+          "name": "槽重量",
+          "seq": 2,
+          "unit": "kg",
+          "points": []
+        },
+        {
+          "id": "20211",
+          "code": "FEED_V103_KEY_MIXER_SPEED",
+          "name": "搅拌转速",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 4
+    },
+    {
+      "key": "FEED|V101|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "V101",
+      "componentName": "硝酸铈配制槽101V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_V101_PROCESS",
+      "features": [
+        {
+          "id": "20090",
+          "code": "FEED_V101_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        },
+        {
+          "id": "20092",
+          "code": "FEED_V101_KEY_WEIGHT",
+          "name": "槽重量",
+          "seq": 1,
+          "unit": "kg",
+          "points": []
+        },
+        {
+          "id": "20207",
+          "code": "FEED_V101_KEY_MIXER_SPEED",
+          "name": "搅拌转速",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 3
+    },
+    {
+      "key": "FEED|V106|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "V106",
+      "componentName": "洗涤液配制槽106V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_V106_PROCESS",
+      "features": [
+        {
+          "id": "20093",
+          "code": "FEED_V106_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        },
+        {
+          "id": "20095",
+          "code": "FEED_V106_KEY_WEIGHT",
+          "name": "槽重量",
+          "seq": 1,
+          "unit": "kg",
+          "points": []
+        },
+        {
+          "id": "20210",
+          "code": "FEED_V106_KEY_MIXER_SPEED",
+          "name": "搅拌转速",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 3
+    },
+    {
+      "key": "FEED|V108|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "V108",
+      "componentName": "再生液配制槽108V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_V108_PROCESS",
+      "features": [
+        {
+          "id": "20098",
+          "code": "FEED_V108_KEY_WEIGHT",
+          "name": "槽重量",
+          "seq": 0,
+          "unit": "kg",
+          "points": []
+        },
+        {
+          "id": "20208",
+          "code": "FEED_V108_KEY_MIXER_SPEED",
+          "name": "搅拌转速",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FEED|V105|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "V105",
+      "componentName": "碳酸铵配制槽105V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_V105_PROCESS",
+      "features": [
+        {
+          "id": "20099",
+          "code": "FEED_V105_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        },
+        {
+          "id": "20101",
+          "code": "FEED_V105_KEY_WEIGHT",
+          "name": "槽重量",
+          "seq": 1,
+          "unit": "kg",
+          "points": []
+        },
+        {
+          "id": "20215",
+          "code": "FEED_V105_KEY_MIXER_SPEED",
+          "name": "搅拌转速",
+          "seq": 2,
+          "unit": "r/min",
+          "points": []
+        }
+      ],
+      "length": 3
+    },
+    {
+      "key": "FEED|V104|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "V104",
+      "componentName": "0.6M草酸供料槽104V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_V104_PROCESS",
+      "features": [
+        {
+          "id": "20106",
+          "code": "FEED_V104_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        },
+        {
+          "id": "20206",
+          "code": "FEED_V104_KEY_TEMPERATURE",
+          "name": "温度",
+          "seq": 1,
+          "unit": "℃",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FEED|V102|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "V102",
+      "componentName": "硝酸铈供料槽102V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_V102_PROCESS",
+      "features": [
+        {
+          "id": "20108",
+          "code": "FEED_V102_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 1
+    },
+    {
+      "key": "FEED|V107|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "V107",
+      "componentName": "洗涤液供料槽107V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_V107_PROCESS",
+      "features": [
+        {
+          "id": "20110",
+          "code": "FEED_V107_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 1
+    },
+    {
+      "key": "FEED|V109|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FEED",
+      "deviceName": "供料系统",
+      "componentCode": "V109",
+      "componentName": "再生液供料槽109V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FEED_V109_PROCESS",
+      "features": [
+        {
+          "id": "20112",
+          "code": "FEED_V109_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        },
+        {
+          "id": "20209",
+          "code": "FEED_V109_KEY_TEMPERATURE",
+          "name": "温度",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FILT|V117|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V117",
+      "componentName": "碱洗槽117V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V117_PROCESS",
+      "features": [
+        {
+          "id": "20132",
+          "code": "FILT_V117_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "m³/h",
+          "points": []
+        },
+        {
+          "id": "20133",
+          "code": "FILT_V117_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 1,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20134",
+          "code": "FILT_V117_KEY_LEVEL",
+          "name": "液位",
+          "seq": 2,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 3
+    },
+    {
+      "key": "FILT|V119|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V119",
+      "componentName": "碱洗槽119V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V119_PROCESS",
+      "features": [
+        {
+          "id": "20135",
+          "code": "FILT_V119_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "Nm³/h",
+          "points": []
+        },
+        {
+          "id": "20136",
+          "code": "FILT_V119_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 1,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20137",
+          "code": "FILT_V119_KEY_LEVEL",
+          "name": "液位",
+          "seq": 2,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 3
+    },
+    {
+      "key": "FILT|V121|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V121",
+      "componentName": "碱洗槽121V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V121_PROCESS",
+      "features": [
+        {
+          "id": "20138",
+          "code": "FILT_V121_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "m³/h",
+          "points": []
+        },
+        {
+          "id": "20139",
+          "code": "FILT_V121_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 1,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20140",
+          "code": "FILT_V121_KEY_LEVEL",
+          "name": "液位",
+          "seq": 2,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 3
+    },
+    {
+      "key": "FILT|V116|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V116",
+      "componentName": "真空缓冲罐116V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V116_PROCESS",
+      "features": [
+        {
+          "id": "20145",
+          "code": "FILT_V116_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 1
+    },
+    {
+      "key": "FILT|V118|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V118",
+      "componentName": "真空缓冲罐118V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V118_PROCESS",
+      "features": [
+        {
+          "id": "20146",
+          "code": "FILT_V118_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20147",
+          "code": "FILT_V118_KEY_LEVEL",
+          "name": "液位",
+          "seq": 1,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FILT|V120|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V120",
+      "componentName": "真空缓冲罐120V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V120_PROCESS",
+      "features": [
+        {
+          "id": "20148",
+          "code": "FILT_V120_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20149",
+          "code": "FILT_V120_KEY_LEVEL",
+          "name": "液位",
+          "seq": 1,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FILT|V110|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V110",
+      "componentName": "滤液接收槽110V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V110_PROCESS",
+      "features": [
+        {
+          "id": "20152",
+          "code": "FILT_V110_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        },
+        {
+          "id": "20153",
+          "code": "FILT_V110_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 1,
+          "unit": "kPa",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FILT|V111|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V111",
+      "componentName": "滤液接收槽111V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V111_PROCESS",
+      "features": [
+        {
+          "id": "20154",
+          "code": "FILT_V111_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        },
+        {
+          "id": "20155",
+          "code": "FILT_V111_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 1,
+          "unit": "kPa",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FILT|V112|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V112",
+      "componentName": "吸干液接收槽112V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V112_PROCESS",
+      "features": [
+        {
+          "id": "20158",
+          "code": "FILT_V112_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20159",
+          "code": "FILT_V112_KEY_LEVEL",
+          "name": "液位",
+          "seq": 1,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FILT|V113|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V113",
+      "componentName": "吸干液接收槽113V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V113_PROCESS",
+      "features": [
+        {
+          "id": "20161",
+          "code": "FILT_V113_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 1
+    },
+    {
+      "key": "FILT|V114|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V114",
+      "componentName": "再生液接收槽114V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V114_PROCESS",
+      "features": [
+        {
+          "id": "20164",
+          "code": "FILT_V114_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20165",
+          "code": "FILT_V114_KEY_LEVEL",
+          "name": "液位",
+          "seq": 1,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FILT|V115|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FILT",
+      "deviceName": "过滤系统",
+      "componentCode": "V115",
+      "componentName": "再生液接收槽115V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FILT_V115_PROCESS",
+      "features": [
+        {
+          "id": "20166",
+          "code": "FILT_V115_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20167",
+          "code": "FILT_V115_KEY_LEVEL",
+          "name": "液位",
+          "seq": 1,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FTGT|E321|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "E321",
+      "componentName": "冷凝冷却器321E",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FTGT_E321_PROCESS",
+      "features": [
+        {
+          "id": "20169",
+          "code": "FTGT_E321_KEY_INLET_PRESSURE",
+          "name": "入口压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20170",
+          "code": "FTGT_E321_KEY_INLET_TEMPERATURE",
+          "name": "入口温度",
+          "seq": 1,
+          "unit": "℃",
+          "points": []
+        },
+        {
+          "id": "20171",
+          "code": "FTGT_E321_KEY_INLET_FLOW",
+          "name": "入口流量",
+          "seq": 2,
+          "unit": "Nm³/h",
+          "points": []
+        },
+        {
+          "id": "20216",
+          "code": "FTGT_E321_KEY_COOLING_WATER_FLOW",
+          "name": "冷却水流量",
+          "seq": 3,
+          "unit": "L/h",
+          "points": []
+        }
+      ],
+      "length": 4
+    },
+    {
+      "key": "FTGT|F322|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "F322",
+      "componentName": "除雾器322F",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FTGT_F322_PROCESS",
+      "features": [
+        {
+          "id": "20175",
+          "code": "FTGT_F322_KEY_INLET_PRESSURE",
+          "name": "入口压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20176",
+          "code": "FTGT_F322_KEY_INLET_TEMPERATURE",
+          "name": "入口温度",
+          "seq": 1,
+          "unit": "℃",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FTGT|V124|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "V124",
+      "componentName": "真空缓冲罐124V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FTGT_V124_PROCESS",
+      "features": [
+        {
+          "id": "20177",
+          "code": "FTGT_V124_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20178",
+          "code": "FTGT_V124_KEY_LEVEL",
+          "name": "液位",
+          "seq": 1,
+          "unit": "mm",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FTGT|F323|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "F323",
+      "componentName": "中效过滤器323F",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FTGT_F323_PROCESS",
+      "features": [
+        {
+          "id": "20180",
+          "code": "FTGT_F323_KEY_INLET_PRESSURE",
+          "name": "入口压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20181",
+          "code": "FTGT_F323_KEY_OUTLET_FLOW",
+          "name": "出口流量",
+          "seq": 1,
+          "unit": "m³/h",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FTGT|P261|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "P261",
+      "componentName": "压空喷射器261P",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FTGT_P261_PROCESS",
+      "features": [
+        {
+          "id": "20184",
+          "code": "FTGT_P261_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "Nm³/h",
+          "points": []
+        },
+        {
+          "id": "20217",
+          "code": "FTGT_P261_KEY_AIR_FLOW",
+          "name": "压空支路流量",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FTGT|P262|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "P262",
+      "componentName": "压空喷射器262P",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FTGT_P262_PROCESS",
+      "features": [
+        {
+          "id": "20186",
+          "code": "FTGT_P262_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "m³/h",
+          "points": []
+        },
+        {
+          "id": "20187",
+          "code": "FTGT_P262_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 1,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20218",
+          "code": "FTGT_P262_KEY_AIR_FLOW",
+          "name": "压空支路流量",
+          "seq": 2,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "20219",
+          "code": "FTGT_P262_KEY_PRECIPITATION_PRESSURE",
+          "name": "连续沉淀支路入口压力",
+          "seq": 3,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "20220",
+          "code": "FTGT_P262_KEY_PRECIPITATION_FLOW",
+          "name": "连续沉淀支路入口流量",
+          "seq": 4,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "20221",
+          "code": "FTGT_P262_KEY_FILTRATION_PRESSURE",
+          "name": "连续过滤支路入口压力",
+          "seq": 5,
+          "unit": "",
+          "points": []
+        },
+        {
+          "id": "20222",
+          "code": "FTGT_P262_KEY_FILTRATION_FLOW",
+          "name": "连续过滤支路入口流量",
+          "seq": 6,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 7
+    },
+    {
+      "key": "FTGT|V125|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "V125",
+      "componentName": "洗气槽125V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FTGT_V125_PROCESS",
+      "features": [
+        {
+          "id": "20188",
+          "code": "FTGT_V125_KEY_LEVEL",
+          "name": "液位",
+          "seq": 0,
+          "unit": "mm",
+          "points": []
+        },
+        {
+          "id": "20189",
+          "code": "FTGT_V125_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 1,
+          "unit": "kPa",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "FTGT|W406|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "W406",
+      "componentName": "风机406W",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FTGT_W406_PROCESS",
+      "features": [
+        {
+          "id": "20191",
+          "code": "FTGT_W406_KEY_FLOW",
+          "name": "流量",
+          "seq": 0,
+          "unit": "m³/h",
+          "points": []
+        },
+        {
+          "id": "20192",
+          "code": "FTGT_W406_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 1,
+          "unit": "kPa",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "CAS|V126|PROCESS_ANALYSIS_V1",
+      "deviceCode": "CAS",
+      "deviceName": "压空系统",
+      "componentCode": "V126",
+      "componentName": "压空缓冲罐126V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "CAS_V126_PROCESS",
+      "features": [
+        {
+          "id": "20196",
+          "code": "CAS_V126_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20223",
+          "code": "CAS_V126_KEY_MAIN_PRESSURE",
+          "name": "母管压力",
+          "seq": 1,
+          "unit": "kPa",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "CAS|V127|PROCESS_ANALYSIS_V1",
+      "deviceCode": "CAS",
+      "deviceName": "压空系统",
+      "componentCode": "V127",
+      "componentName": "压空缓冲罐127V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "CAS_V127_PROCESS",
+      "features": [
+        {
+          "id": "20197",
+          "code": "CAS_V127_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        },
+        {
+          "id": "20224",
+          "code": "CAS_V127_KEY_TEMPERATURE",
+          "name": "温度",
+          "seq": 1,
+          "unit": "",
+          "points": []
+        }
+      ],
+      "length": 2
+    },
+    {
+      "key": "CAS|V128|PROCESS_ANALYSIS_V1",
+      "deviceCode": "CAS",
+      "deviceName": "压空系统",
+      "componentCode": "V128",
+      "componentName": "压空缓冲罐128V",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "CAS_V128_PROCESS",
+      "features": [
+        {
+          "id": "20198",
+          "code": "CAS_V128_KEY_PRESSURE",
+          "name": "压力",
+          "seq": 0,
+          "unit": "kPa",
+          "points": []
+        }
+      ],
+      "length": 1
     }
   ]
 }
