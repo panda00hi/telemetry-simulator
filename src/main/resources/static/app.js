@@ -30,7 +30,7 @@ function newProject(name = '工艺系统 (WD-Process) 生产环境') {
       pointsPath: '/api/v1/points/list',
       mapping: { ...defaultMapping }
     },
-    broker: { host: '127.0.0.1', port: 1883, username: 'mock', tls: false },
+    broker: { host: '127.0.0.1', port: 1883, username: 'wd-process', tls: false },
     topicTemplate: topicDefault,
     assets: null,
     configs: {},
@@ -60,7 +60,7 @@ for (const p of projects) {
     }
   }
   if (p.broker) {
-    if (!p.broker.username || p.broker.username === 'wd-process') p.broker.username = 'mock';
+    if (!p.broker.username || p.broker.username === 'mock') p.broker.username = 'wd-process';
   }
   // 彻底剔除已下线的 3 楼 PLC (PLC_FLOOR_03) 及关联残留
   if (p.assets?.collectors) {
@@ -199,9 +199,10 @@ async function action(fn, button) {
 }
 
 function secret() {
-  if (!credentials.has(project.id)) credentials.set(project.id, { bearerToken: '', password: 'mock' });
+  if (!credentials.has(project.id)) credentials.set(project.id, { bearerToken: '', password: 'wd', brokerPassword: 'wd' });
   const cred = credentials.get(project.id);
-  if (!cred.password || cred.password === 'wd') cred.password = 'mock';
+  if (!cred.password || cred.password === 'mock') cred.password = 'wd';
+  if (!cred.brokerPassword || cred.brokerPassword === 'mock') cred.brokerPassword = cred.password;
   return cred;
 }
 
@@ -320,7 +321,7 @@ function renderProject() {
   $('projectSelect').innerHTML = projects.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
   $('projectSelect').value = project.id;
   $('platformAddress').textContent = project.platform.baseUrl.replace(/^https?:\/\//, '');
-  $('brokerAddress').textContent = (project.broker.tls ? 'TLS · ' : '') + project.broker.host + ':' + project.broker.port + ' (mock)';
+  $('brokerAddress').textContent = (project.broker.tls ? 'TLS · ' : '') + project.broker.host + ':' + project.broker.port;
   renderAssetState();
   renderList();
   renderEditor();
@@ -613,7 +614,7 @@ let lastPacketsTotal = 0;
 const prevRunMap = new Map();
 
 function updateRuntime() {
-  $('brokerAddress').textContent = (project.broker.tls ? 'TLS · ' : '') + project.broker.host + ':' + project.broker.port + ' (mock)';
+  $('brokerAddress').textContent = (project.broker.tls ? 'TLS · ' : '') + project.broker.host + ':' + project.broker.port;
   const runningCount = runtime.runs.filter(r => ['running', 'reconnecting', 'stopping', 'finishing'].includes(r.state)).length;
   const active = runningCount > 0 || runtime.pendingAlgorithms > 0;
 
@@ -728,7 +729,7 @@ function updateRuntime() {
   }
 
   // Broker 状态与按钮
-  $('brokerStatus').textContent = runtime.connected ? '已连接 (mock)' : runningCount ? '重连中' : '未连接 (mock)';
+  $('brokerStatus').textContent = runtime.connected ? '已连接 (1883)' : runningCount ? '重连中' : '未连接';
   const brokerDot = $('brokerDot');
   if (brokerDot) brokerDot.className = 'status-dot ' + (runtime.connected ? 'active' : runningCount ? 'warning' : '');
 
@@ -987,9 +988,10 @@ $('applyPresetBtn').onclick = () => {
       project.selected = collectors().filter(c => points(c.code).length > 0).map(c => c.code);
       collectors().forEach(c => {
         const cfg = config(c.code);
-        cfg.samples = c.type === 'daq' ? (c.code.includes('200K') ? 20000 : 1000) : 16;
-        cfg.intervalUs = c.type === 'daq' ? (c.code.includes('200K') ? 5 : 100) : 50000;
-        cfg.publishMs = c.type === 'daq' ? 100 : 1000;
+        const is200K = c.code.includes('200K');
+        cfg.samples = c.type === 'daq' ? (is200K ? 200000 : 10000) : 1;
+        cfg.intervalUs = c.type === 'daq' ? (is200K ? 5 : 100) : 50000;
+        cfg.publishMs = c.type === 'daq' ? 1000 : 50;
         cfg.jitter = 0;
         cfg.signals.forEach((s, i) => {
           const p = points(c.code)[i];
@@ -1085,7 +1087,7 @@ $('settingsForm').onsubmit = async event => {
       username: $('settingUser').value,
       tls: false
     };
-    credentials.set(project.id, { bearerToken: $('settingToken').value, password: $('settingPassword').value });
+    credentials.set(project.id, { bearerToken: $('settingToken').value, password: $('settingPassword').value, brokerPassword: $('settingPassword').value });
     project.topicTemplate = topic;
     persist();
     invalidatePreview();
@@ -1189,7 +1191,7 @@ $('noCollectorsBtn').onclick = () => {
 $('connectBroker').onclick = () => action(async () => {
   await api('/brokers/connect', { ...project.broker, password: secret().password });
   await refreshStatus();
-  toast('⚡ MQTT Broker 连接成功 (mock/mock)');
+  toast(`⚡ MQTT Broker (${project.broker.host}:${project.broker.port}) 连接成功`);
 }, $('connectBroker'));
 
 $('disconnectBroker').onclick = () => action(async () => {
@@ -1407,7 +1409,7 @@ $('stopOne').onclick = () => action(async () => {
 
 $('stopAll').onclick = () => action(async () => {
   await api('/simulations/stop', { codes: [] });
-  try { await api('/algorithms/loop/stop'); } catch (ignored) {}
+  try { await api('/algorithms/loop/stop', {}); } catch (ignored) {}
   await refreshStatus();
   toast('已全部停止推流');
 }, $('stopAll'));
@@ -1432,6 +1434,21 @@ if ($('themeToggleBtn')) {
     toast(next === 'dark' ? '已切换至工业暗色工作舱' : '已切换至明亮工程白底');
     if (latestPacket) drawWave(latestPacket.payload.values[0] || [], latestPacket.payload.fields[0]);
     else drawWave([]);
+  };
+}
+
+// 右栏透视面板视图模式切换 (全部 / 示波器 / 报文)
+const inspectorViewTabs = $('inspectorViewTabs');
+if (inspectorViewTabs) {
+  inspectorViewTabs.onclick = e => {
+    const btn = e.target.closest('[data-view]');
+    if (!btn) return;
+    inspectorViewTabs.querySelectorAll('.segment-btn').forEach(b => b.classList.toggle('active', b === btn));
+    const mode = btn.dataset.view;
+    const deck = $('inspectorDeck');
+    if (deck) {
+      deck.className = 'inspector-deck' + (mode === 'all' ? '' : ' mode-' + mode);
+    }
   };
 }
 

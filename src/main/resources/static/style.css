@@ -1312,10 +1312,74 @@ select option {
    Right Rail: Telemetry Load, Oscilloscope & Protocol Inspector
    ========================================================================== */
 .inspector-deck {
-  padding: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 12px 28px 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* Inspector Deck View Modes (Tabs) */
+.segmented-control {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  gap: 2px;
+}
+
+.segment-btn {
+  height: 20px;
+  padding: 0 8px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.segment-btn:hover {
+  color: var(--text-main);
+}
+
+.segment-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  font-weight: 700;
+}
+
+/* 示波器专享模式 */
+#inspectorDeck.mode-scope [data-deck-part="json"] {
+  display: none !important;
+}
+
+/* 报文透视专享模式 (全高展开，杜绝遮挡) */
+#inspectorDeck.mode-json [data-deck-part="load"],
+#inspectorDeck.mode-json [data-deck-part="scope"] {
+  display: none !important;
+}
+
+#inspectorDeck.mode-json .json-viewer-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#inspectorDeck.mode-json .json-pre-box {
+  max-height: none;
+  flex: 1;
+  min-height: 380px;
 }
 
 /* Bus Pressure Gauge Card */
@@ -1323,10 +1387,11 @@ select option {
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 10px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .pressure-header {
@@ -1373,11 +1438,11 @@ select option {
 .stress-meter-wrap {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .stress-track {
-  height: 8px;
+  height: 6px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
@@ -1394,7 +1459,7 @@ select option {
 .stress-ticks {
   display: flex;
   justify-content: space-between;
-  font-size: 9px;
+  font-size: 8px;
   color: var(--text-faint);
   font-family: var(--font-mono);
 }
@@ -1409,7 +1474,7 @@ select option {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 6px 8px;
+  padding: 5px 8px;
   display: flex;
   flex-direction: column;
 }
@@ -1422,10 +1487,10 @@ select option {
 }
 
 .quad-val {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-main);
   font-weight: 700;
-  margin: 2px 0;
+  margin: 1px 0;
 }
 
 .quad-sub {
@@ -1436,7 +1501,7 @@ select option {
 .stress-hint-box {
   font-size: 10px;
   color: var(--text-muted);
-  line-height: 1.4;
+  line-height: 1.35;
   padding: 4px 6px;
   border-top: 1px solid var(--border);
 }
@@ -1449,6 +1514,7 @@ select option {
   position: relative;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  flex-shrink: 0;
 }
 
 .dso-hud-overlay {
@@ -1489,6 +1555,7 @@ select option {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  flex-shrink: 0;
 }
 
 .topic-badge-box {
@@ -1505,7 +1572,8 @@ select option {
 .json-viewer-container {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .json-viewer-header {
@@ -1522,12 +1590,12 @@ select option {
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 8px;
+  padding: 8px 10px;
   font-family: var(--font-mono);
   font-size: 10px;
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--text-main);
-  max-height: 150px;
+  max-height: 220px;
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-all;
@@ -1543,6 +1611,9 @@ select option {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  position: relative;
+  z-index: 10;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.04);
   transition: height var(--transition-normal);
 }
 

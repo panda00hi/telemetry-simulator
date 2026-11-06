@@ -141,6 +141,8 @@
       list = list.filter(g => g.sourceType !== 'plc' && !g.algorithmCode.includes('PROCESS'));
     } else if (matrixFilter === 'process') {
       list = list.filter(g => g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS'));
+    } else if (matrixFilter && matrixFilter !== 'all') {
+      list = list.filter(g => g.deviceCode === matrixFilter);
     }
 
     if (query) {
@@ -160,14 +162,14 @@
       let score = isPlc ? gyScore : jxScore;
       let health = isPlc ? null : globalHealth;
 
-      // 工况异常高亮
+      // 工况异常高亮 (真实 wd-process 湿法冶炼系统工况)
       let anomalyNote = '';
-      if (currentScenario === 'bearing_warn' && (g.deviceCode.includes('KILN') || g.key.includes('WHEEL') || g.key.includes('DRIVE'))) {
-        score = 42.0; health = 2; anomalyNote = '<span style="color:var(--warning); font-size:9px;">[轴承预警]</span>';
-      } else if (currentScenario === 'preheater_plug' && (g.deviceCode.includes('PREHEATER') || g.key.includes('CALCINER') || g.key.includes('C1'))) {
-        score = 52.0; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[结皮异常]</span>';
-      } else if (currentScenario === 'cooler_alarm' && g.deviceCode.includes('COOLER')) {
-        score = 28.0; health = 3; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[液压报警]</span>';
+      if ((currentScenario === 'pump_cavitation' || currentScenario === 'bearing_warn') && (g.deviceCode.includes('FEED') || g.key.includes('P221'))) {
+        score = 42.0; health = 2; anomalyNote = '<span style="color:var(--warning); font-size:9px;">[气蚀预警]</span>';
+      } else if ((currentScenario === 'vacuum_anomaly' || currentScenario === 'preheater_plug') && (g.deviceCode.includes('FILT') || g.key.includes('V116'))) {
+        score = 52.0; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[真空异常]</span>';
+      } else if ((currentScenario === 'exhaust_alarm' || currentScenario === 'cooler_alarm') && (g.deviceCode.includes('FTGT') || g.key.includes('W406'))) {
+        score = 28.0; health = 3; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[风机报警]</span>';
       }
 
       return `<tr>
@@ -210,7 +212,7 @@
     };
   });
 
-  // 场景预设切换
+  // 场景预设切换 (对齐真实 wd-process 湿法冶炼系统工况)
   document.querySelectorAll('.pill-scenario').forEach(pill => {
     pill.onclick = () => {
       document.querySelectorAll('.pill-scenario').forEach(p => p.classList.remove('active'));
@@ -221,19 +223,19 @@
         $('jxScoreRange').value = 94.5; $('jxScoreVal').textContent = '94.5 分';
         $('gyScoreRange').value = 91.0; $('gyScoreVal').textContent = '91.0 分';
         setHealthState(0);
-        toast('已应用: 全厂平稳健康基线');
-      } else if (currentScenario === 'bearing_warn') {
+        toast('已应用: 全系统平稳健康基线');
+      } else if (currentScenario === 'pump_cavitation' || currentScenario === 'bearing_warn') {
         $('jxScoreRange').value = 42.0; $('jxScoreVal').textContent = '42.0 分';
         setHealthState(2);
-        toast('已注入: 回转窑托轮轴承异常预警工况');
-      } else if (currentScenario === 'preheater_plug') {
+        toast('已注入: 供料草酸计量泵气蚀预警 (FEED P221)');
+      } else if (currentScenario === 'vacuum_anomaly' || currentScenario === 'preheater_plug') {
         $('gyScoreRange').value = 52.0; $('gyScoreVal').textContent = '52.0 分';
         setHealthState(0);
-        toast('已注入: 预热器 C1 旋风筒结皮异常工况');
-      } else if (currentScenario === 'cooler_alarm') {
+        toast('已注入: 过滤系统真空缓冲罐压差异常 (FILT V116)');
+      } else if (currentScenario === 'exhaust_alarm' || currentScenario === 'cooler_alarm') {
         $('jxScoreRange').value = 28.0; $('jxScoreVal').textContent = '28.0 分';
         setHealthState(3);
-        toast('已注入: 篦冷机传动液压紧急过载报警工况');
+        toast('已注入: 炉尾气处理引风机过载报警 (FTGT W406)');
       }
       renderMatrix();
     };
@@ -266,38 +268,109 @@
     renderMatrix();
   };
 
+  async function ensureBrokerConnected() {
+    if (runtime && runtime.connected) return;
+    notice('正在连接本地 MQTT Broker (127.0.0.1:1883)...');
+    try {
+      const pwd = secret().brokerPassword || secret().password || 'wd';
+      await api('/brokers/connect', { ...project.broker, password: pwd });
+      await refreshStatus();
+      notice('');
+    } catch (e) {
+      notice('');
+      throw new Error('MQTT Broker 未连接: ' + e.message + '，请确保本地 1883 服务已启动');
+    }
+  }
+
   function buildPushRequest(mode = 'all', extra = {}) {
     if (!catalog) throw Error('请先载入算法配置基线');
     return {
       catalogId: catalog.id,
-      producerCode: $('algoProducer').value.trim() || 'ALG_SIM_01',
+      producerCode: $('algoProducer')?.value.trim() || 'ALG_SIM_01',
       mode,
       deviceCode: extra.deviceCode || null,
       groupKey: extra.groupKey || null,
-      healthState: Number($('algorithmHealth').value),
-      faultAlarmFlag: Number($('algorithmFault').value),
-      jxScore: Number($('jxScoreRange').value),
-      gyScore: Number($('gyScoreRange').value),
+      healthState: Number($('algorithmHealth')?.value || 0),
+      faultAlarmFlag: Number($('algorithmFault')?.value || 0),
+      jxScore: Number($('jxScoreRange')?.value || 94.5),
+      gyScore: Number($('gyScoreRange')?.value || 91.0),
       scenario: currentScenario,
-      addNoise: $('algoAddNoise').checked,
+      addNoise: !!$('algoAddNoise')?.checked,
       ts: Date.now() * 1000
     };
   }
 
+  let lastReceipt = null;
+  let activeInspectorTab = 'receipt';
+
+  function renderInspector() {
+    const meta = $('algoReceiptMeta');
+    const content = $('algoInspectorContent');
+    if (!content) return;
+
+    if (!lastReceipt) {
+      content.innerHTML = '<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:180px;">点击“⚡ 立即全量推送全部算法”或“🔍 预览全量工业报文”，在此实时查看符合主系统 18880 最新契约的统一 JSON 报文与确认回执。</pre>';
+      if (meta) meta.textContent = '等待推送';
+      return;
+    }
+
+    if (activeInspectorTab === 'receipt') {
+      if (meta) meta.textContent = `已向 Broker 确认推送 ${lastReceipt.totalGroups} 组部件算法 · ${new Date(lastReceipt.ts / 1000).toLocaleTimeString()}`;
+      content.innerHTML = `
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:8px;">
+          <div class="stat-card" style="padding:8px 10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);">
+            <div style="font-size:10px; color:var(--text-muted);">已确认算法组</div>
+            <div style="font-size:16px; font-weight:800; color:var(--text-main); font-family:var(--font-mono);">${lastReceipt.totalGroups} 组</div>
+          </div>
+          <div class="stat-card" style="padding:8px 10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);">
+            <div style="font-size:10px; color:var(--accent);">机械算法 (1s 周期)</div>
+            <div style="font-size:16px; font-weight:800; color:var(--accent); font-family:var(--font-mono);">${lastReceipt.mechanicalGroups} 组</div>
+          </div>
+          <div class="stat-card" style="padding:8px 10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);">
+            <div style="font-size:10px; color:var(--success);">工艺算法 (50ms 周期)</div>
+            <div style="font-size:16px; font-weight:800; color:var(--success); font-family:var(--font-mono);">${lastReceipt.processGroups} 组</div>
+          </div>
+          <div class="stat-card" style="padding:8px 10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);">
+            <div style="font-size:10px; color:var(--text-muted);">微秒业务时间戳</div>
+            <div style="font-size:12px; font-weight:700; color:var(--text-main); font-family:var(--font-mono); padding-top:4px;">${lastReceipt.ts}</div>
+          </div>
+        </div>
+        <div style="font-size:11px; color:var(--text-muted); line-height:1.6; background:var(--surface); padding:8px 10px; border-radius:var(--radius-sm); border:1px solid var(--border);">
+          <div><strong>上行工业主题:</strong> <span class="mono" style="color:var(--text-main);">${(lastReceipt.topics || []).join(' · ')}</span></div>
+          <div><strong>覆盖设备系统:</strong> 供料系统 (FEED) · 过滤系统 (FILT) · 炉尾气处理系统 (FTGT) · 压空系统 (CAS) · 负压控制系统 (NPCS)</div>
+          <div><strong>状态响应断言:</strong> <span class="badge success">${lastReceipt.status}</span> · 单包负载量均 &lt; 100 部件</div>
+        </div>
+      `;
+    } else if (activeInspectorTab === 'jx') {
+      const packet = lastReceipt.packets?.find(p => p.topic.includes('/jx/'));
+      content.innerHTML = `<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:220px;">${packet ? escapeHtml(JSON.stringify(packet, null, 2)) : '无机械算法报文'}</pre>`;
+    } else if (activeInspectorTab === 'gy') {
+      const packet = lastReceipt.packets?.find(p => p.topic.includes('/gy/'));
+      content.innerHTML = `<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:220px;">${packet ? escapeHtml(JSON.stringify(packet, null, 2)) : '无工艺算法报文'}</pre>`;
+    }
+  }
+
+  document.querySelectorAll('[data-inspector-tab]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-inspector-tab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeInspectorTab = btn.dataset.inspectorTab;
+      renderInspector();
+    };
+  });
+
   /* 核心推送方法 */
   async function pushAlgorithms(params) {
     try {
+      if (!catalog) await loadAlgorithmBaseline();
+      await ensureBrokerConnected();
       const req = buildPushRequest(params.mode, params);
       const receipt = await api('/algorithms/push-all', req);
-      $('algorithmPacket').textContent = JSON.stringify(receipt.packets.map(p => ({
-        topic: p.topic,
-        payload: p.payload
-      })), null, 2);
-
-      const meta = `已向 Broker 确认推送 ${receipt.totalGroups} 组部件算法 (机械 ${receipt.mechanicalGroups} + 工艺 ${receipt.processGroups}) · ${new Date().toLocaleTimeString()}`;
-      $('algoReceiptMeta').textContent = meta;
+      lastReceipt = receipt;
+      renderInspector();
       toast(`⚡ 成功向平台发布 ${receipt.totalGroups} 组算法结果！`);
     } catch (e) {
+      notice(e.message, true);
       toast(e.message, true);
     }
   }
@@ -311,40 +384,67 @@
   };
 
   $('previewAllBtn').onclick = () => action(async () => {
+    if (!catalog) await loadAlgorithmBaseline();
     const req = buildPushRequest('all');
     const packets = await api('/algorithms/preview-all', req);
-    $('algorithmPacket').textContent = JSON.stringify(packets, null, 2);
-    $('algoReceiptMeta').textContent = `全量预览生成成功 (${packets.length} 工业报文)`;
-    toast('全量算法报文预览生成成功');
+    lastReceipt = {
+      ts: req.ts,
+      totalGroups: catalog.groups.length,
+      mechanicalGroups: catalog.groups.filter(g => g.sourceType !== 'plc' && !g.algorithmCode.includes('PROCESS')).length,
+      processGroups: catalog.groups.filter(g => g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS')).length,
+      devicesCount: catalog.devices.length,
+      topics: packets.map(p => p.topic),
+      packets,
+      status: 'preview-only'
+    };
+    renderInspector();
+    toast(`全量算法报文预览生成成功 (${packets.length} 工业报文)`);
   }, $('previewAllBtn'));
 
   $('copyAlgoJsonBtn').onclick = () => {
-    navigator.clipboard.writeText($('algorithmPacket').textContent);
-    toast('已复制算法报文 JSON 至剪贴板');
+    let text = '';
+    if (activeInspectorTab === 'jx') {
+      const p = lastReceipt?.packets?.find(p => p.topic.includes('/jx/'));
+      text = p ? JSON.stringify(p, null, 2) : '';
+    } else if (activeInspectorTab === 'gy') {
+      const p = lastReceipt?.packets?.find(p => p.topic.includes('/gy/'));
+      text = p ? JSON.stringify(p, null, 2) : '';
+    } else {
+      text = JSON.stringify(lastReceipt, null, 2);
+    }
+    if (text) {
+      navigator.clipboard.writeText(text);
+      toast('已复制报文内容至剪贴板');
+    } else {
+      toast('暂无可复制报文内容', true);
+    }
   };
 
-  /* 全量算法持续自动推流调度 */
+  /* 全量算法持续自动推流调度 (机械 1000ms 板卡源 + 工艺 50ms PLC源) */
   $('startAlgoLoopBtn').onclick = () => action(async () => {
-    const interval = Math.max(200, Number($('algoLoopInterval').value) || 2000);
+    if (!catalog) await loadAlgorithmBaseline();
+    await ensureBrokerConnected();
     const req = {
       catalogId: catalog?.id || 'baseline-algorithms-v2',
-      producerCode: $('algoProducer').value.trim() || 'ALG_SIM_01',
-      intervalMs: interval,
-      healthState: Number($('algorithmHealth').value),
-      faultAlarmFlag: Number($('algorithmFault').value),
-      jxScore: Number($('jxScoreRange').value),
-      gyScore: Number($('gyScoreRange').value),
+      producerCode: $('algoProducer')?.value.trim() || 'ALG_SIM_01',
+      intervalMs: 1000,
+      jxIntervalMs: 1000,
+      gyIntervalMs: 50,
+      healthState: Number($('algorithmHealth')?.value || 0),
+      faultAlarmFlag: Number($('algorithmFault')?.value || 0),
+      jxScore: Number($('jxScoreRange')?.value || 94.5),
+      gyScore: Number($('gyScoreRange')?.value || 91.0),
       scenario: currentScenario,
-      addNoise: $('algoAddNoise').checked
+      addNoise: !!$('algoAddNoise')?.checked
     };
     const status = await api('/algorithms/loop/start', req);
     syncLoopUI(status);
-    toast(`▶ 全量算法持续自动推流已启动 (每 ${(interval / 1000).toFixed(1)}s 发布全厂 85 组算法)`);
+    toast('▶ 全量算法双轨持续推流已启动 (机械 1000ms 板卡源 + 工艺 50ms PLC源)');
     await refreshStatus();
   }, $('startAlgoLoopBtn'));
 
   $('stopAlgoLoopBtn').onclick = () => action(async () => {
-    const status = await api('/algorithms/loop/stop');
+    const status = await api('/algorithms/loop/stop', {});
     syncLoopUI(status);
     toast('⏹ 全量算法持续推流已停止');
     await refreshStatus();
@@ -356,7 +456,8 @@
     $('stopAlgoLoopBtn').hidden = !running;
     $('algoLoopBadge').hidden = !running;
     if (running) {
-      $('algoReceiptMeta').textContent = `算法持续推流中 (已发 ${loopStatus.packetsSent} 报文 / 周期 ${loopStatus.intervalMs}ms)`;
+      $('algoLoopBadge').textContent = '● 双轨推流中 (机械 1s · 工艺 50ms)';
+      $('algoReceiptMeta').textContent = `双轨持续推流中 (机械 ${loopStatus.jxIntervalMs || 1000}ms + 工艺 ${loopStatus.gyIntervalMs || 50}ms · 已发 ${loopStatus.packetsSent} 报文)`;
     }
   }
 
@@ -365,6 +466,29 @@
     if (runtime && runtime.algoLoop) {
       syncLoopUI(runtime.algoLoop);
     }
+    const brokerPill = $('algoBrokerBadge');
+    const brokerText = $('algoBrokerText');
+    if (brokerPill && brokerText) {
+      const isConn = !!runtime?.connected;
+      brokerPill.className = 'badge-tag ' + (isConn ? 'success' : 'danger');
+      brokerText.textContent = isConn ? 'MQTT 已连接 (1883)' : 'MQTT 未连接 (点击连接)';
+    }
+  }
+
+  const algoBrokerBtn = $('algoBrokerBadge');
+  if (algoBrokerBtn) {
+    algoBrokerBtn.onclick = () => action(async () => {
+      if (runtime?.connected) {
+        await api('/brokers/disconnect', {});
+        toast('已断开 MQTT 连接');
+      } else {
+        notice('正在连接 MQTT Broker (127.0.0.1:1883)...');
+        await api('/brokers/connect', { ...project.broker, password: secret().brokerPassword || secret().password || 'wd' });
+        notice('');
+        toast('⚡ MQTT Broker (127.0.0.1:1883) 连接成功');
+      }
+      await refreshStatus();
+    });
   }
 
   // ==========================================
