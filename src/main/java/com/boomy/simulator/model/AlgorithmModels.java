@@ -23,10 +23,14 @@ public final class AlgorithmModels {
     public record SourcePoint(String id, String code, String name, String collectorCode) {}
     public record Feature(String id, String code, String name, int seq, String unit, List<SourcePoint> points) {}
     public record Group(String key, String deviceCode, String deviceName, String componentCode,
-                        String componentName, String algorithmCode, String sourceType, List<Feature> features) {
+                        String componentName, String algorithmCode, String sourceType, String scoreMetric, List<Feature> features) {
+        public Group(String key, String deviceCode, String deviceName, String componentCode,
+                     String componentName, String algorithmCode, String sourceType, List<Feature> features) {
+            this(key, deviceCode, deviceName, componentCode, componentName, algorithmCode, sourceType, null, features);
+        }
         public Group(String key, String deviceCode, String deviceName, String componentCode,
                      String componentName, String algorithmCode, List<Feature> features) {
-            this(key, deviceCode, deviceName, componentCode, componentName, algorithmCode, "daq", features);
+            this(key, deviceCode, deviceName, componentCode, componentName, algorithmCode, "daq", null, features);
         }
     }
     public record Catalog(String id, String baseUrl, List<Device> devices, List<Group> groups, long loadedAt) {}

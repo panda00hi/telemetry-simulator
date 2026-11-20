@@ -12265,7 +12265,7 @@
       "algorithmCode": "PROCESS_ANALYSIS_V1",
       "sourceType": "plc",
       "type": "process",
-      "scoreMetric": "FTGT_CALCINER_PROCESS",
+      "scoreMetric": null,
       "features": [
         {
           "id": "20258",

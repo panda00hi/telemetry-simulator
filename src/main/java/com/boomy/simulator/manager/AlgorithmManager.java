@@ -106,7 +106,9 @@ public class AlgorithmManager {
             if (sourceType.isBlank()) {
                 sourceType = field(first, mapping, "featureAlgorithm", "/algorithmCode", true).contains("PROCESS") ? "plc" : "daq";
             }
-            out.add(new Group(entry.getKey(), device.code(), device.name(), component == null ? null : field(component, mapping, "componentCode", "/code", true), component == null ? null : field(component, mapping, "componentName", "/name", false), field(first, mapping, "featureAlgorithm", "/algorithmCode", true), sourceType, List.copyOf(features)));
+            String compCode = component == null ? null : field(component, mapping, "componentCode", "/code", true);
+            String scoreMetric = "CALCINER".equalsIgnoreCase(compCode) ? null : (device.code() + "_" + compCode + "_" + ("plc".equalsIgnoreCase(sourceType) ? "PROCESS" : "MECHANICAL"));
+            out.add(new Group(entry.getKey(), device.code(), device.name(), compCode, component == null ? null : field(component, mapping, "componentName", "/name", false), field(first, mapping, "featureAlgorithm", "/algorithmCode", true), sourceType, scoreMetric, List.copyOf(features)));
         }
         Catalog catalog = new Catalog(UUID.randomUUID().toString(), p.baseUrl(), List.copyOf(devices.values()), List.copyOf(out), System.currentTimeMillis());
         catalogs.put(catalog.id(), catalog);
@@ -145,7 +147,8 @@ public class AlgorithmManager {
                                 ));
                             }
                         }
-                        groups.add(new Group(key, devCode, devName, compCode, compName, algoCode, sourceType, List.copyOf(features)));
+                        String scoreMetric = g.path("scoreMetric").isNull() ? null : g.path("scoreMetric").asText(null);
+                        groups.add(new Group(key, devCode, devName, compCode, compName, algoCode, sourceType, scoreMetric, List.copyOf(features)));
                     }
                 }
                 c = new Catalog("baseline-algorithms-v2", "http://127.0.0.1:18880", List.copyOf(devices.values()), List.copyOf(groups), System.currentTimeMillis());
@@ -314,7 +317,9 @@ public class AlgorithmManager {
                 if (g.componentCode() != null) comp.put("componentCode", g.componentCode());
                 comp.put("algorithmCode", g.algorithmCode());
                 comp.put("ts", tsUs);
-                comp.put("score", Math.round(score * 10.0) / 10.0);
+                if (g.scoreMetric() != null && !g.scoreMetric().isBlank()) {
+                    comp.put("score", Math.round(score * 10.0) / 10.0);
+                }
                 comp.put("healthState", healthState);
                 comp.put("faultAlarmFlag", faultFlag);
 
@@ -358,7 +363,9 @@ public class AlgorithmManager {
                 if (g.componentCode() != null) comp.put("componentCode", g.componentCode());
                 comp.put("algorithmCode", g.algorithmCode());
                 comp.put("ts", tsUs);
-                comp.put("score", Math.round(score * 10.0) / 10.0);
+                if (g.scoreMetric() != null && !g.scoreMetric().isBlank()) {
+                    comp.put("score", Math.round(score * 10.0) / 10.0);
+                }
                 // 工艺算法严禁包含 healthState 和 faultAlarmFlag
 
                 List<Double> values = new ArrayList<>();
