@@ -18,7 +18,7 @@ public class PacketGenerator {
     public void validate(RunReq r) {
         if (!r.code().matches("[A-Za-z_][A-Za-z0-9_]{0,63}")) throw new IllegalArgumentException("采集器 code 格式不正确");
         if (!List.of("daq", "plc").contains(r.type())) throw new IllegalArgumentException("不支持的采集器类型");
-        if (r.samples() < 1 || r.samples() > 100000 || r.intervalUs() < 1 || r.intervalUs() > Integer.MAX_VALUE
+        if (r.samples() < 1 || r.samples() > 1000000 || r.intervalUs() < 1 || r.intervalUs() > Integer.MAX_VALUE
                 || r.publishMs() < 10 || r.publishMs() > 86400000 || r.count() < 0
                 || !Double.isFinite(r.jitter()) || r.jitter() < 0 || r.jitter() > 0.9) {
             throw new IllegalArgumentException("采样或上报参数超出范围");
@@ -26,8 +26,11 @@ public class PacketGenerator {
         if (r.signals().isEmpty() || r.signals().size() > 256 || (long) r.samples() * r.signals().size() > 10000000) {
             throw new IllegalArgumentException("每包支持 1～256 个测点，最多 10000000 个数值");
         }
-        if (r.type().equals("daq") && r.samples() * r.intervalUs() != r.publishMs() * 1000) {
-            throw new IllegalArgumentException("连续 DAQ 必须满足：点数 × 采样间隔 = 上报周期（统一微秒）");
+        if (r.type().equals("daq") && r.signals().size() > 64) {
+            throw new IllegalArgumentException("DAQ 板卡每包最多支持 64 个测点/通道");
+        }
+        if (r.type().equals("daq") && (long) r.samples() * r.intervalUs() > r.publishMs() * 1000L) {
+            throw new IllegalArgumentException("DAQ 采样跨度（点数 × 采样间隔）不能大于上报周期");
         }
         if (r.type().equals("plc") && Math.ceil((r.samples() - 1) * r.intervalUs() * (1 + r.jitter())) >= r.publishMs() * 1000) {
             throw new IllegalArgumentException("PLC 最大批次跨度必须小于上报周期");

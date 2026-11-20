@@ -1,14 +1,37 @@
 'use strict';
 (() => {
   let catalog = null, currentProfile = '', sseController = null, sseEnabled = false, sseVersion = 0, lastRaw = null;
-  let frameCounts = { RAW_DATA: 0, ALGO_FEATURE: 0, STATUS_DASHBOARD: 0, FEATURE_VALUE: 0, PERFORMANCE_VALUE: 0, POINT_VALUE: 0 };
+  let frameCounts = { RAW_DATA: 0, POINT_VALUES: 0, FEATURE_VALUES: 0, OVERVIEW_SNAPSHOT: 0 };
   let featureTrends = new Map();
   let currentView = 'collectorPage';
   let matrixFilter = 'all'; // 'all', 'mechanical', 'process'
   let currentScenario = 'normal';
 
+  const lastPushedMap = new Map(); // key -> { ts: Date.now(), mode: '...' }
+  const selectedKeys = new Set();
+
   const healthNames = ['0 · 正常', '1 · 关注', '2 · 预警', '3 · 报警'];
-  const platform = () => ({ ...project.platform, bearerToken: secret().bearerToken });
+  const platform = () => {
+    let base = 'http://127.0.0.1:18880';
+    try {
+      if (typeof project !== 'undefined' && project && project.platform && project.platform.baseUrl) {
+        base = project.platform.baseUrl;
+      }
+    } catch (_) {}
+    let token = '';
+    try {
+      if (typeof secret === 'function') {
+        token = secret().bearerToken || '';
+      }
+    } catch (_) {}
+    return {
+      baseUrl: base,
+      collectorsPath: '/api/v1/collectors/list',
+      pointsPath: '/api/v1/points/list',
+      bearerToken: token,
+      mapping: {}
+    };
+  };
   function profileKey() { return project.id + '|' + platformSignature(); }
 
   function syncProject() {
@@ -19,18 +42,6 @@
       clearReception();
       loadAlgorithmBaseline();
     }
-    renderTargets();
-  }
-
-  function renderTargets() {
-    const el = $('sseTarget');
-    if (!el) return;
-    const old = el.value;
-    el.innerHTML = [
-      ...(catalog?.devices || []).map(d => `<option value="${escapeHtml(d.code)}">系统设备 · ${escapeHtml(d.name || d.code)} (${escapeHtml(d.code)})</option>`),
-      ...collectors().map(c => `<option value="${escapeHtml(c.code)}">采集来源 · ${escapeHtml(c.name || c.code)} (${escapeHtml(c.code)})</option>`)
-    ].join('') || '<option value="">请先读取资产或算法配置</option>';
-    if ([...el.options].some(o => o.value === old)) el.value = old;
   }
 
   function switchView(view) {
@@ -40,6 +51,8 @@
     if (view === 'algorithmPage') {
       if (!catalog) loadAlgorithmBaseline();
       else renderMatrix();
+    } else if (view === 'verificationPage') {
+      loadComponents();
     }
     updateRuntime();
   }
@@ -98,7 +111,6 @@
       ].join('');
     }
 
-    renderTargets();
     renderMatrix();
   }
 
@@ -172,7 +184,14 @@
         score = 28.0; health = 3; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[风机报警]</span>';
       }
 
-      return `<tr>
+      const isPushed = lastPushedMap.has(g.key);
+      const isChecked = selectedKeys.has(g.key);
+      const rowClass = isChecked ? 'row-selected' : (isPushed ? (isPlc ? 'row-pushed-gy' : 'row-pushed') : '');
+
+      return `<tr class="${rowClass}">
+        <td style="text-align:center;">
+          <input type="checkbox" class="algo-row-cb" data-key="${escapeHtml(g.key)}" ${isChecked ? 'checked' : ''} style="cursor:pointer; width:13px; height:13px; accent-color:var(--accent);">
+        </td>
         <td class="mono" style="color:var(--text-faint); font-size:10px;">${idx + 1}</td>
         <td><strong>${escapeHtml(g.deviceName || g.deviceCode)}</strong><br><small class="mono" style="color:var(--text-muted);">${escapeHtml(g.deviceCode)}</small></td>
         <td><strong>${escapeHtml(g.componentName || '设备级')}</strong> ${anomalyNote}<br><small class="mono" style="color:var(--text-muted);">${escapeHtml(g.componentCode || '—')}</small></td>
@@ -185,18 +204,81 @@
           : `<span class="badge ${health === 0 ? 'success' : health === 1 ? 'warning' : 'error'}">${healthNames[health] || health}</span>`
         }</td>
         <td style="text-align:right;">
-          <button class="ghost-btn" style="height:22px; font-size:10px; padding:0 6px;" data-push-single="${escapeHtml(g.key)}">单组推送</button>
+          <div style="display:flex; align-items:center; justify-content:flex-end; gap:4px;">
+            ${isPushed ? '<span class="pushed-badge">● 已推送</span>' : '<span style="font-size:10px; color:var(--text-faint); margin-right:2px;">待推</span>'}
+            <button class="ghost-btn" style="height:22px; font-size:10px; padding:0 6px;" data-push-single="${escapeHtml(g.key)}">${isPushed ? '重推' : '单组'}</button>
+          </div>
         </td>
       </tr>`;
-    }).join('') : '<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">未搜索到匹配算法部件</td></tr>';
+    }).join('') : '<tr><td colspan="10" style="text-align:center; padding:20px; color:var(--text-muted);">未搜索到匹配算法部件</td></tr>';
+
+    // 绑定行复选框联动
+    tbody.querySelectorAll('.algo-row-cb').forEach(cb => {
+      cb.onchange = (e) => {
+        e.stopPropagation();
+        const k = cb.dataset.key;
+        if (cb.checked) selectedKeys.add(k);
+        else selectedKeys.delete(k);
+        updateSelectedUI(list);
+      };
+    });
 
     // 绑定单组推送事件
     tbody.querySelectorAll('[data-push-single]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        pushAlgorithms({ mode: 'single', groupKey: btn.dataset.pushSingle });
+        action(async () => {
+          await pushAlgorithms({ mode: 'single', groupKey: btn.dataset.pushSingle });
+        }, btn);
       };
     });
+
+    syncSelectAllCheckbox(list);
+  }
+
+  function updateSelectedUI(list) {
+    const selCount = selectedKeys.size;
+    const btn = $('pushSelectedBtn');
+    const cntEl = $('algoSelectedCount');
+    if (cntEl) cntEl.textContent = selCount;
+    if (btn) btn.style.display = selCount > 0 ? 'inline-flex' : 'none';
+    syncSelectAllCheckbox(list);
+    document.querySelectorAll('#algoMatrixTbody tr').forEach(tr => {
+      const cb = tr.querySelector('.algo-row-cb');
+      if (cb) {
+        tr.classList.toggle('row-selected', cb.checked);
+      }
+    });
+  }
+
+  function syncSelectAllCheckbox(list) {
+    const allCb = $('algoSelectAll');
+    if (!allCb || !list || !list.length) return;
+    const allVisibleSelected = list.every(g => selectedKeys.has(g.key));
+    const someVisibleSelected = list.some(g => selectedKeys.has(g.key));
+    allCb.checked = allVisibleSelected;
+    allCb.indeterminate = !allVisibleSelected && someVisibleSelected;
+  }
+
+  const masterSelectAll = $('algoSelectAll');
+  if (masterSelectAll) {
+    masterSelectAll.onchange = () => {
+      let list = catalog ? catalog.groups : [];
+      if (matrixFilter === 'mechanical') {
+        list = list.filter(g => g.sourceType !== 'plc' && !g.algorithmCode.includes('PROCESS'));
+      } else if (matrixFilter === 'process') {
+        list = list.filter(g => g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS'));
+      } else if (matrixFilter && matrixFilter !== 'all') {
+        list = list.filter(g => g.deviceCode === matrixFilter);
+      }
+      if (masterSelectAll.checked) {
+        list.forEach(g => selectedKeys.add(g.key));
+      } else {
+        list.forEach(g => selectedKeys.delete(g.key));
+      }
+      renderMatrix();
+      updateSelectedUI(list);
+    };
   }
 
   // 搜索框联动
@@ -205,9 +287,8 @@
   // 过滤分类切换
   document.querySelectorAll('[data-algo-filter]').forEach(btn => {
     btn.onclick = () => {
-      document.querySelectorAll('[data-algo-filter]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
       matrixFilter = btn.dataset.algoFilter;
+      updateMatrixFilterPills();
       renderMatrix();
     };
   });
@@ -290,6 +371,7 @@
       mode,
       deviceCode: extra.deviceCode || null,
       groupKey: extra.groupKey || null,
+      groupKeys: extra.groupKeys || null,
       healthState: Number($('algorithmHealth')?.value || 0),
       faultAlarmFlag: Number($('algorithmFault')?.value || 0),
       jxScore: Number($('jxScoreRange')?.value || 94.5),
@@ -302,6 +384,38 @@
 
   let lastReceipt = null;
   let activeInspectorTab = 'receipt';
+
+  function switchInspectorTab(tab) {
+    activeInspectorTab = tab;
+    document.querySelectorAll('[data-inspector-tab]').forEach(b => {
+      b.classList.toggle('active', b.dataset.inspectorTab === tab);
+    });
+    renderInspector();
+  }
+
+  function updateCategoryPushButtons(activeMode) {
+    const jxBtn = $('pushJxBtn');
+    const gyBtn = $('pushGyBtn');
+    const devBtn = $('pushDeviceBtn');
+    const selBtn = $('pushSelectedBtn');
+    if (jxBtn) jxBtn.classList.toggle('active', activeMode === 'jx');
+    if (gyBtn) gyBtn.classList.toggle('active', activeMode === 'gy');
+    if (devBtn) devBtn.classList.toggle('active', activeMode === 'device');
+    if (selBtn) selBtn.classList.toggle('active', activeMode === 'selected');
+  }
+
+  function updateMatrixFilterPills() {
+    document.querySelectorAll('[data-algo-filter]').forEach(b => {
+      b.classList.toggle('active', b.dataset.algoFilter === matrixFilter);
+    });
+    if (matrixFilter === 'mechanical') {
+      updateCategoryPushButtons('jx');
+    } else if (matrixFilter === 'process') {
+      updateCategoryPushButtons('gy');
+    } else {
+      updateCategoryPushButtons(null);
+    }
+  }
 
   function renderInspector() {
     const meta = $('algoReceiptMeta');
@@ -316,6 +430,27 @@
 
     if (activeInspectorTab === 'receipt') {
       if (meta) meta.textContent = `已向 Broker 确认推送 ${lastReceipt.totalGroups} 组部件算法 · ${new Date(lastReceipt.ts / 1000).toLocaleTimeString()}`;
+      const sysNames = {
+        FEED: '供料系统 (FEED)',
+        FILT: '过滤系统 (FILT)',
+        FTGT: '炉尾气处理系统 (FTGT)',
+        CAS: '压空系统 (CAS)',
+        NPCS: '负压控制系统 (NPCS)'
+      };
+      const devSet = new Set();
+      if (lastReceipt.packets) {
+        for (const p of lastReceipt.packets) {
+          if (Array.isArray(p.payload)) {
+            for (const d of p.payload) {
+              if (d && d.deviceCode) devSet.add(d.deviceCode);
+            }
+          }
+        }
+      }
+      const coveredText = devSet.size
+        ? Array.from(devSet).map(c => sysNames[c] || c).join(' · ')
+        : (lastReceipt.devicesCount ? `覆盖 ${lastReceipt.devicesCount} 个系统` : '设备级推送');
+
       content.innerHTML = `
         <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:8px;">
           <div class="stat-card" style="padding:8px 10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);">
@@ -337,53 +472,161 @@
         </div>
         <div style="font-size:11px; color:var(--text-muted); line-height:1.6; background:var(--surface); padding:8px 10px; border-radius:var(--radius-sm); border:1px solid var(--border);">
           <div><strong>上行工业主题:</strong> <span class="mono" style="color:var(--text-main);">${(lastReceipt.topics || []).join(' · ')}</span></div>
-          <div><strong>覆盖设备系统:</strong> 供料系统 (FEED) · 过滤系统 (FILT) · 炉尾气处理系统 (FTGT) · 压空系统 (CAS) · 负压控制系统 (NPCS)</div>
-          <div><strong>状态响应断言:</strong> <span class="badge success">${lastReceipt.status}</span> · 单包负载量均 &lt; 100 部件</div>
+          <div><strong>覆盖设备系统:</strong> ${escapeHtml(coveredText)}</div>
+          <div><strong>状态响应断言:</strong> <span class="badge success">${lastReceipt.status}</span> · 报文负载量 ${lastReceipt.totalGroups} 组部件</div>
         </div>
       `;
     } else if (activeInspectorTab === 'jx') {
       const packet = lastReceipt.packets?.find(p => p.topic.includes('/jx/'));
-      content.innerHTML = `<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:220px;">${packet ? escapeHtml(JSON.stringify(packet, null, 2)) : '无机械算法报文'}</pre>`;
+      if (packet) {
+        content.innerHTML = `<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:220px;">${escapeHtml(JSON.stringify(packet, null, 2))}</pre>`;
+      } else {
+        content.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-muted); font-size:12px; background:var(--surface); border:1px dashed var(--border); border-radius:var(--radius-sm);">
+          本次仅推送了【工艺算法 (${lastReceipt.processGroups || 0} 组)】，当前无机械算法报文。
+          <div style="margin-top:8px;"><button type="button" class="ghost-btn sm" id="switchTabGyBtn">👉 点击切换查看工艺算法报文</button></div>
+        </div>`;
+        const btn = $('switchTabGyBtn');
+        if (btn) btn.onclick = () => switchInspectorTab('gy');
+      }
     } else if (activeInspectorTab === 'gy') {
       const packet = lastReceipt.packets?.find(p => p.topic.includes('/gy/'));
-      content.innerHTML = `<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:220px;">${packet ? escapeHtml(JSON.stringify(packet, null, 2)) : '无工艺算法报文'}</pre>`;
+      if (packet) {
+        content.innerHTML = `<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:220px;">${escapeHtml(JSON.stringify(packet, null, 2))}</pre>`;
+      } else {
+        content.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-muted); font-size:12px; background:var(--surface); border:1px dashed var(--border); border-radius:var(--radius-sm);">
+          本次仅推送了【机械算法 (${lastReceipt.mechanicalGroups || 0} 组)】，当前无工艺算法报文。
+          <div style="margin-top:8px;"><button type="button" class="ghost-btn sm" id="switchTabJxBtn">👉 点击切换查看机械算法报文</button></div>
+        </div>`;
+        const btn = $('switchTabJxBtn');
+        if (btn) btn.onclick = () => switchInspectorTab('jx');
+      }
     }
   }
 
   document.querySelectorAll('[data-inspector-tab]').forEach(btn => {
     btn.onclick = () => {
-      document.querySelectorAll('[data-inspector-tab]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeInspectorTab = btn.dataset.inspectorTab;
-      renderInspector();
+      switchInspectorTab(btn.dataset.inspectorTab);
     };
   });
 
   /* 核心推送方法 */
   async function pushAlgorithms(params) {
-    try {
-      if (!catalog) await loadAlgorithmBaseline();
-      await ensureBrokerConnected();
-      const req = buildPushRequest(params.mode, params);
-      const receipt = await api('/algorithms/push-all', req);
-      lastReceipt = receipt;
-      renderInspector();
-      toast(`⚡ 成功向平台发布 ${receipt.totalGroups} 组算法结果！`);
-    } catch (e) {
-      notice(e.message, true);
-      toast(e.message, true);
+    if (!catalog) await loadAlgorithmBaseline();
+    await ensureBrokerConnected();
+    const req = buildPushRequest(params.mode, params);
+    const receipt = await api('/algorithms/push-all', req);
+    lastReceipt = receipt;
+
+    // 记录本次推送的算法组
+    let pushedKeys = [];
+    let desc = '';
+    if (params.mode === 'jx') {
+      pushedKeys = catalog.groups.filter(g => g.sourceType !== 'plc' && !g.algorithmCode.includes('PROCESS')).map(g => g.key);
+      desc = '机械算法 (39组)';
+    } else if (params.mode === 'gy') {
+      pushedKeys = catalog.groups.filter(g => g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS')).map(g => g.key);
+      desc = '工艺算法 (46组)';
+    } else if (params.mode === 'all') {
+      pushedKeys = catalog.groups.map(g => g.key);
+      desc = '全量算法 (85组)';
+    } else if (params.mode === 'device') {
+      pushedKeys = catalog.groups.filter(g => g.deviceCode === params.deviceCode).map(g => g.key);
+      desc = `系统设备 [${params.deviceCode}] (${pushedKeys.length}组)`;
+    } else if (params.mode === 'single') {
+      pushedKeys = [params.groupKey];
+      desc = `单组 [${params.groupKey}]`;
+    } else if (params.mode === 'selected') {
+      pushedKeys = params.groupKeys || [];
+      desc = `自定义勾选 (${pushedKeys.length}组)`;
+    }
+
+    const now = Date.now();
+    for (const k of pushedKeys) {
+      lastPushedMap.set(k, { ts: now, mode: params.mode });
+    }
+
+    // 更新矩阵上方的最近推送摘要徽标
+    const badge = $('algoPushedSummaryBadge');
+    if (badge) {
+      badge.style.display = 'inline-flex';
+      badge.className = 'badge-tag success mono';
+      badge.textContent = `● 已推送: ${desc} · ${new Date().toLocaleTimeString()}`;
+    }
+
+    renderMatrix();
+    renderInspector();
+
+    if (params.mode === 'jx') {
+      toast(`⚡ 成功向平台发布 39 组机械算法结果！已切换至机械报文与矩阵筛选`);
+    } else if (params.mode === 'gy') {
+      toast(`⚡ 成功向平台发布 46 组工艺算法结果！已切换至工艺报文与矩阵筛选`);
+    } else if (params.mode === 'all') {
+      toast(`⚡ 成功向平台发布全量 85 组算法结果 (39 机械 + 46 工艺)！`);
+    } else if (params.mode === 'device') {
+      toast(`⚡ 成功发布系统 [${params.deviceCode}] 下的 ${receipt.totalGroups} 组算法结果！`);
+    } else if (params.mode === 'selected') {
+      toast(`⚡ 成功发布自定义勾选的 ${pushedKeys.length} 组算法结果！`);
+    } else if (params.mode === 'single') {
+      toast(`⚡ 成功发布单组算法 [${params.groupKey}] 结果！`);
+    } else {
+      toast(`⚡ 成功发布 ${receipt.totalGroups} 组算法结果！`);
     }
   }
 
-  $('pushAllBtn').onclick = () => pushAlgorithms({ mode: 'all' });
-  $('pushJxBtn').onclick = () => pushAlgorithms({ mode: 'jx' });
-  $('pushGyBtn').onclick = () => pushAlgorithms({ mode: 'gy' });
-  $('pushDeviceBtn').onclick = () => {
+  $('pushAllBtn').onclick = () => action(async () => {
+    updateCategoryPushButtons(null);
+    switchInspectorTab('receipt');
+    matrixFilter = 'all';
+    updateMatrixFilterPills();
+    renderMatrix();
+    await pushAlgorithms({ mode: 'all' });
+  }, $('pushAllBtn'));
+
+  $('pushJxBtn').onclick = () => action(async () => {
+    updateCategoryPushButtons('jx');
+    switchInspectorTab('jx');
+    matrixFilter = 'mechanical';
+    updateMatrixFilterPills();
+    renderMatrix();
+    await pushAlgorithms({ mode: 'jx' });
+  }, $('pushJxBtn'));
+
+  $('pushGyBtn').onclick = () => action(async () => {
+    updateCategoryPushButtons('gy');
+    switchInspectorTab('gy');
+    matrixFilter = 'process';
+    updateMatrixFilterPills();
+    renderMatrix();
+    await pushAlgorithms({ mode: 'gy' });
+  }, $('pushGyBtn'));
+
+  $('pushDeviceBtn').onclick = () => action(async () => {
     const dev = $('algoDeviceFilter').value;
-    pushAlgorithms(dev === 'all' ? { mode: 'all' } : { mode: 'device', deviceCode: dev });
-  };
+    if (dev !== 'all') {
+      matrixFilter = dev;
+      updateMatrixFilterPills();
+      renderMatrix();
+    }
+    const devOption = $('algoDeviceFilter').options[$('algoDeviceFilter').selectedIndex];
+    const devLabel = devOption ? devOption.text.split('(')[0].trim() : dev;
+    await pushAlgorithms(dev === 'all' ? { mode: 'all' } : { mode: 'device', deviceCode: dev });
+    updateCategoryPushButtons('device');
+    $('pushDeviceBtn').innerHTML = `<span>● 已推 ${dev}</span>`;
+  }, $('pushDeviceBtn'));
+
+  const pushSelBtn = $('pushSelectedBtn');
+  if (pushSelBtn) {
+    pushSelBtn.onclick = () => action(async () => {
+      if (!selectedKeys.size) return;
+      const keys = Array.from(selectedKeys);
+      await pushAlgorithms({ mode: 'selected', groupKeys: keys });
+      updateCategoryPushButtons('selected');
+      pushSelBtn.innerHTML = `<span>● 已推勾选 (${keys.length}组)</span>`;
+    }, pushSelBtn);
+  }
 
   $('previewAllBtn').onclick = () => action(async () => {
+    updateCategoryPushButtons(null);
     if (!catalog) await loadAlgorithmBaseline();
     const req = buildPushRequest('all');
     const packets = await api('/algorithms/preview-all', req);
@@ -492,8 +735,118 @@
   }
 
   // ==========================================
-  // TAB 3: SSE 实时核验
+  // TAB 3: SSE 实时核验 (深度对齐 wd-process 18880 最新三大流接口)
   // ==========================================
+  let selectedSseChannel = 'points'; // 'points', 'features', 'overview'
+  let allComponents = [];
+  let lastSseFrame = null;
+  let pointTrends = new Map();
+
+  async function loadComponents() {
+    if (allComponents.length) return allComponents;
+    try {
+      const res = await fetch('/baseline_assets.json');
+      if (res.ok) {
+        const data = await res.json();
+        allComponents = data.components || [];
+        renderComponentOptions();
+      }
+    } catch (e) {
+      console.warn('载入部件基线失败:', e);
+    }
+    return allComponents;
+  }
+
+  function renderComponentOptions() {
+    const sel = $('sseComponent');
+    if (!sel) return;
+    const groups = {
+      FEED: '供料系统 FEED (24部件)',
+      FILT: '过滤系统 FILT (28部件)',
+      FTGT: '炉尾气处理系统 FTGT (30部件)',
+      CAS: '压空系统 CAS (28部件)',
+      NPCS: '负压控制系统 NPCS (30部件)'
+    };
+    let html = '';
+    let first = true;
+    for (const [sys, label] of Object.entries(groups)) {
+      const comps = allComponents.filter(c => c.deviceCode === sys);
+      if (comps.length) {
+        html += `<optgroup label="${label}">`;
+        for (const c of comps) {
+          html += `<option value="${c.id}" ${first ? 'selected' : ''}>[${c.deviceCode}] ${escapeHtml(c.name || c.code)} (${c.code}, ID:${c.id})</option>`;
+          first = false;
+        }
+        html += `</optgroup>`;
+      }
+    }
+    sel.innerHTML = html;
+  }
+
+  function switchSseChannel(channel) {
+    selectedSseChannel = channel;
+    document.querySelectorAll('[data-sse-channel]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.sseChannel === channel);
+    });
+
+    const badge = $('sseEndpointBadge');
+    const hint = $('sseChannelHint');
+    const compBlock = $('sseCompBlock');
+    const srcBlock = $('sseSourceBlock');
+    const idsBlock = $('sseIdsBlock');
+    const waveCont = $('sseWaveContainer');
+    const ovCont = $('sseOverviewContainer');
+
+    if (channel === 'points') {
+      if (badge) badge.textContent = 'GET /api/v1/stream/points';
+      if (hint) hint.textContent = '测点原始流：持续接收高频振动板卡 (10kHz/200kHz) 原始波形 (RAW_DATA) 与 PLC 实时点值 (POINT_VALUES)';
+      if (compBlock) compBlock.style.opacity = '1';
+      if (srcBlock) srcBlock.style.opacity = '1';
+      if (idsBlock) idsBlock.style.opacity = '1';
+      if ($('sseComponent')) $('sseComponent').disabled = false;
+      if ($('sseSourceType')) $('sseSourceType').disabled = false;
+      if ($('sseIds')) $('sseIds').disabled = false;
+      if (waveCont) waveCont.hidden = false;
+      if (ovCont) ovCont.hidden = true;
+      if ($('waveChannelLabel')) $('waveChannelLabel').textContent = '波形通道 (RAW_DATA)';
+      if ($('trendChannelLabel')) $('trendChannelLabel').textContent = '点值通道 (POINT_VALUES)';
+    } else if (channel === 'features') {
+      if (badge) badge.textContent = 'GET /api/v1/stream/features';
+      if (hint) hint.textContent = '算法特征流：持续接收各部件计算后特征均方根、峰值、偏度、指标值与报警等级 (FEATURE_VALUES)';
+      if (compBlock) compBlock.style.opacity = '1';
+      if (srcBlock) srcBlock.style.opacity = '1';
+      if (idsBlock) idsBlock.style.opacity = '1';
+      if ($('sseComponent')) $('sseComponent').disabled = false;
+      if ($('sseSourceType')) $('sseSourceType').disabled = false;
+      if ($('sseIds')) $('sseIds').disabled = false;
+      if (waveCont) waveCont.hidden = false;
+      if (ovCont) ovCont.hidden = true;
+      if ($('waveChannelLabel')) $('waveChannelLabel').textContent = '特征统计曲线';
+      if ($('trendChannelLabel')) $('trendChannelLabel').textContent = '特征时序趋势 (FEATURE_VALUES)';
+    } else if (channel === 'overview') {
+      if (badge) badge.textContent = 'GET /api/v1/stream/overview';
+      if (hint) hint.textContent = '全厂总览快照：接收全厂 5 大系统 140 部件健康评分、资产统计、采集速率与异常变量快照 (OVERVIEW_SNAPSHOT)';
+      if (compBlock) compBlock.style.opacity = '0.35';
+      if (srcBlock) srcBlock.style.opacity = '0.35';
+      if (idsBlock) idsBlock.style.opacity = '0.35';
+      if ($('sseComponent')) $('sseComponent').disabled = true;
+      if ($('sseSourceType')) $('sseSourceType').disabled = true;
+      if ($('sseIds')) $('sseIds').disabled = true;
+      if (waveCont) waveCont.hidden = true;
+      if (ovCont) ovCont.hidden = false;
+    }
+  }
+
+  document.querySelectorAll('[data-sse-channel]').forEach(btn => {
+    btn.onclick = () => {
+      switchSseChannel(btn.dataset.sseChannel);
+      if (sseEnabled) {
+        disconnectSse();
+        toast('通道已切换，请重新点击“连接主系统 SSE”');
+      }
+    };
+  });
+
   function sseStatus(text, style) {
     $('sseState').textContent = text;
     $('sseState').className = 'badge ' + style;
@@ -510,13 +863,17 @@
   }
 
   function clearReception() {
-    frameCounts = { RAW_DATA: 0, ALGO_FEATURE: 0, STATUS_DASHBOARD: 0 };
+    frameCounts = { RAW_DATA: 0, POINT_VALUES: 0, FEATURE_VALUES: 0, OVERVIEW_SNAPSHOT: 0 };
     featureTrends = new Map();
+    pointTrends = new Map();
     lastRaw = null;
+    lastSseFrame = null;
     for (const id of ['rawFrames', 'featureFrames', 'statusFrames']) $(id).textContent = '0';
     $('lastEventTime').textContent = '—';
     $('receivedPoint').innerHTML = '';
     $('receivedFeature').innerHTML = '';
+    $('sseFrameBox').textContent = '等待订阅主系统 SSE (wd-process 18880)…';
+    $('sseFrameTypeBadge').textContent = 'STANDBY';
     plot('receivedWave', []);
     plot('featureWave', []);
   }
@@ -524,25 +881,34 @@
   $('clearSse').onclick = clearReception;
   $('stopSse').onclick = disconnectSse;
 
+  if ($('copySseFrameBtn')) {
+    $('copySseFrameBtn').onclick = () => {
+      if (lastSseFrame) {
+        navigator.clipboard.writeText(JSON.stringify(lastSseFrame, null, 2));
+        toast('已复制 SSE 事件帧 JSON 至剪贴板');
+      } else {
+        toast('暂无接收到的 SSE 事件帧', true);
+      }
+    };
+  }
+
   $('startSse').onclick = () => {
     try {
-      const target = $('sseTarget').value;
-      if (!target) throw Error('请先选择订阅目标');
-      const events = [
-        ...($('watchRaw').checked ? ['RAW_DATA', 'POINT_VALUE'] : []),
-        ...($('watchFeature').checked ? ['FEATURE_VALUE'] : []),
-        ...($('watchStatus').checked ? ['PERFORMANCE_VALUE'] : [])
-      ];
-      if (!events.length) throw Error('请至少选择一个订阅事件');
-      const isCollector = target.startsWith('CAB') || target.startsWith('PLC');
+      const channel = selectedSseChannel;
+      const compVal = $('sseComponent')?.value || (allComponents[0]?.id ? String(allComponents[0].id) : '1');
+      const srcVal = $('sseSourceType')?.value;
+      const idsVal = $('sseIds')?.value.trim();
+      const ids = idsVal ? idsVal.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n) && n > 0) : null;
+
       const req = {
         platform: platform(),
-        target,
-        clientId: $('sseClient').value.trim() || 'sim-' + crypto.randomUUID().slice(0, 8),
-        subscriptionId: 'sim-sub-' + target.toLowerCase(),
-        channelType: isCollector ? 'collector' : 'device',
-        events
+        clientId: $('sseClient')?.value.trim() || 'fieldlab-' + crypto.randomUUID().slice(0, 8),
+        channel,
+        componentId: channel !== 'overview' && compVal ? Number(compVal) : null,
+        sourceType: channel !== 'overview' && srcVal && srcVal !== 'all' ? srcVal : null,
+        ids: channel !== 'overview' && ids && ids.length ? ids : null
       };
+
       disconnectSse();
       sseEnabled = true;
       const version = ++sseVersion;
@@ -565,8 +931,18 @@
           body: JSON.stringify(req),
           signal: sseController.signal
         });
-        if (!response.ok || !response.headers.get('Content-Type')?.includes('text/event-stream')) {
-          throw Error('SSE 握手失败，请确认主系统 18880 已启动');
+        if (!response.ok) {
+          let errDetail = 'HTTP ' + response.status;
+          try {
+            const errJson = await response.json();
+            errDetail = errJson.message || errDetail;
+          } catch (_) {
+            try { errDetail = await response.text(); } catch (_) {}
+          }
+          throw Error(errDetail);
+        }
+        if (!response.headers.get('Content-Type')?.includes('text/event-stream')) {
+          throw Error('返回数据类型不是 text/event-stream');
         }
         const reader = response.body.getReader(), decoder = new TextDecoder();
         let pending = '';
@@ -583,7 +959,8 @@
         }
       } catch (e) {
         if (version !== sseVersion || !sseEnabled) return;
-        sseStatus('已断开', 'error');
+        sseStatus('已断开: ' + e.message, 'error');
+        toast('主系统 SSE: ' + e.message, true);
       }
       if (!$('sseAuto').checked || !sseEnabled || version !== sseVersion) break;
       sseStatus('3s后重试', 'warning');
@@ -597,44 +974,132 @@
   }
 
   function parseFrame(frame) {
-    let name = 'message', data = [];
+    let name = 'message', dataLines = [];
     for (const line of frame.split('\n')) {
       if (line.startsWith('event:')) name = line.slice(6).trim();
-      else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+      else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart());
     }
-    if (!data.length) return;
-    const value = JSON.parse(data.join('\n'));
-    if (name === 'CONNECTED') { sseStatus('● 已连接主系统', 'success'); }
-    const event = value.event || name, payload = value.data;
-    if (frameCounts[event] !== undefined) {
-      frameCounts[event]++;
-      $('rawFrames').textContent = (frameCounts.RAW_DATA || 0) + (frameCounts.POINT_VALUE || 0);
-      $('featureFrames').textContent = (frameCounts.FEATURE_VALUE || 0) + (frameCounts.ALGO_FEATURE || 0);
-      $('statusFrames').textContent = (frameCounts.PERFORMANCE_VALUE || 0) + (frameCounts.STATUS_DASHBOARD || 0);
-      $('lastEventTime').textContent = new Date().toLocaleTimeString();
+    if (!dataLines.length) return;
+    const rawText = dataLines.join('\n');
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (e) {
+      console.warn('SSE JSON parse error:', e, rawText);
+      return;
     }
-    if (event === 'RAW_DATA' || event === 'POINT_VALUE') {
+
+    lastSseFrame = parsed;
+    if ($('sseFrameTypeBadge')) $('sseFrameTypeBadge').textContent = name || parsed.event || parsed.type || 'DATA';
+    if ($('sseFrameBox')) $('sseFrameBox').textContent = JSON.stringify(parsed, null, 2);
+
+    if (name === 'CONNECTED') {
+      sseStatus('● 已连接主系统', 'success');
+      return;
+    }
+    if (name === 'RELAY_ERROR') {
+      sseStatus('主系统报错: ' + (parsed.message || rawText), 'error');
+      toast('主系统 SSE: ' + (parsed.message || rawText), true);
+      return;
+    }
+
+    const event = parsed.event || parsed.type || name;
+    const payload = (parsed.data !== undefined) ? parsed.data : parsed;
+    $('lastEventTime').textContent = new Date().toLocaleTimeString();
+
+    if (event === 'RAW_DATA') {
+      frameCounts.RAW_DATA = (frameCounts.RAW_DATA || 0) + 1;
+      $('rawFrames').textContent = frameCounts.RAW_DATA;
       lastRaw = payload;
-      if (payload.points) {
-        $('receivedPoint').innerHTML = payload.points.map(p => `<option value="${p.pointId}">${escapeHtml(p.pointName || p.pointCode)}</option>`).join('');
+      if (payload.points && payload.points.length) {
+        const pointSel = $('receivedPoint');
+        const currVal = pointSel.value;
+        const exists = payload.points.some(p => String(p.id) === currVal);
+        if (!exists) {
+          pointSel.innerHTML = payload.points.map(p => `<option value="${p.id}">测点 #${p.id} (${p.values.length} 点波形)</option>`).join('');
+        }
         renderRaw();
       }
-    } else if (event === 'FEATURE_VALUE' || event === 'ALGO_FEATURE') {
-      const features = payload.features || [];
-      for (const f of features) {
-        const trend = featureTrends.get(String(f.id)) || [];
-        trend.push({ ts: payload.ts, value: f.value });
-        featureTrends.set(String(f.id), trend.slice(-60));
+    } else if (event === 'POINT_VALUES') {
+      const items = payload.items || [];
+      frameCounts.POINT_VALUES = (frameCounts.POINT_VALUES || 0) + items.length;
+      $('featureFrames').textContent = (frameCounts.POINT_VALUES || 0) + (frameCounts.FEATURE_VALUES || 0);
+      for (const item of items) {
+        const key = String(item.id);
+        const trend = pointTrends.get(key) || [];
+        trend.push({ ts: item.ts, value: item.value });
+        pointTrends.set(key, trend.slice(-60));
       }
-      $('receivedFeature').innerHTML = features.map(f => `<option value="${f.id}">${escapeHtml(f.name || f.code)}</option>`).join('');
+      const featSel = $('receivedFeature');
+      if (items.length && (!featSel.value || !items.some(i => String(i.id) === featSel.value))) {
+        featSel.innerHTML = items.map(i => `<option value="${i.id}">测点 #${i.id} (当前值: ${i.value.toFixed(2)})</option>`).join('');
+      }
+      renderPointTrend();
+    } else if (event === 'FEATURE_VALUES') {
+      const items = payload.items || [];
+      frameCounts.FEATURE_VALUES = (frameCounts.FEATURE_VALUES || 0) + items.length;
+      $('featureFrames').textContent = (frameCounts.POINT_VALUES || 0) + (frameCounts.FEATURE_VALUES || 0);
+      for (const item of items) {
+        const key = String(item.id);
+        const trend = featureTrends.get(key) || [];
+        trend.push({ ts: item.ts, value: item.value });
+        featureTrends.set(key, trend.slice(-60));
+      }
+      const featSel = $('receivedFeature');
+      if (items.length && (!featSel.value || !items.some(i => String(i.id) === featSel.value))) {
+        featSel.innerHTML = items.map(i => `<option value="${i.id}">特征 #${i.id} (${i.sourceType || 'daq'}, 值: ${i.value != null ? i.value.toFixed(2) : '—'})</option>`).join('');
+      }
       renderFeature();
+    } else if (event === 'OVERVIEW_SNAPSHOT') {
+      frameCounts.OVERVIEW_SNAPSHOT = (frameCounts.OVERVIEW_SNAPSHOT || 0) + 1;
+      $('statusFrames').textContent = frameCounts.OVERVIEW_SNAPSHOT;
+      renderOverview(payload);
     }
   }
 
+  function renderOverview(data) {
+    if (!data) return;
+    const s = data.summary;
+    if (s) {
+      if (s.health && $('ovScore')) {
+        $('ovScore').textContent = s.health.score != null ? s.health.score.toFixed(1) + ' 分' : '—';
+        if (s.health.change != null && $('ovChange')) {
+          const sign = s.health.change >= 0 ? '↑+' : '↓';
+          $('ovChange').textContent = sign + s.health.change.toFixed(1);
+          $('ovChange').style.color = s.health.change >= 0 ? 'var(--success)' : 'var(--danger)';
+        }
+      }
+      if (s.assets && $('ovAssets')) {
+        $('ovAssets').textContent = `${s.assets.deviceCount || 5} 系统 · ${s.assets.componentCount || 140} 部件`;
+      }
+      if (s.collection && $('ovCollection')) {
+        $('ovCollection').textContent = `${((s.collection.rate || 0) / 1000).toFixed(0)}k Sps · ${s.collection.pointCount || 560} 测点`;
+      }
+      if (s.control && $('ovControl')) {
+        const eff = s.control.effectiveness != null ? (s.control.effectiveness * 100).toFixed(0) + '%' : '100%';
+        $('ovControl').textContent = `${s.control.stateName || '自控正常'} (效能 ${eff})`;
+      }
+      if (s.variables && $('ovAbnormalCodes')) {
+        const codes = s.variables.codes || [];
+        $('ovAbnormalCodes').textContent = codes.length ? codes.join(', ') : '全系统受控正常 (0)';
+        $('ovAbnormalCodes').style.color = codes.length ? 'var(--danger)' : 'var(--success)';
+      }
+      if (s.alarms && $('ovAlarms')) {
+        $('ovAlarms').textContent = `活跃:${s.alarms.active || 0} · 预警:${s.alarms.warning || 0} · 报警:${s.alarms.alarm || 0} · 危险:${s.alarms.critical || 0}`;
+      }
+    }
+  }
+
+  function renderPointTrend() {
+    const key = $('receivedFeature').value;
+    const trend = pointTrends.get(key) || [];
+    plot('featureWave', trend.map(p => p.value));
+  }
+
   function renderRaw() {
-    if (!lastRaw) return;
-    const point = lastRaw.points.find(p => String(p.pointId) === $('receivedPoint').value) || lastRaw.points[0];
-    if (!point) return;
+    if (!lastRaw || !lastRaw.points) return;
+    const point = lastRaw.points.find(p => String(p.id) === $('receivedPoint').value) || lastRaw.points[0];
+    if (!point || !point.values) return;
     plot('receivedWave', point.values.slice(0, 500));
   }
 
@@ -644,7 +1109,10 @@
   }
 
   $('receivedPoint').onchange = renderRaw;
-  $('receivedFeature').onchange = renderFeature;
+  $('receivedFeature').onchange = () => {
+    if (selectedSseChannel === 'points') renderPointTrend();
+    else renderFeature();
+  };
 
   function plot(id, values) {
     const c = $(id);
@@ -698,6 +1166,7 @@
   window.lab = { syncProject, updateFooter, syncRuntimeLoop, linkedPlan: () => null };
   syncProject();
   clearReception();
+  loadComponents();
   setInterval(() => {
     if (currentView === 'algorithmPage') syncRuntimeLoop();
   }, 1500);

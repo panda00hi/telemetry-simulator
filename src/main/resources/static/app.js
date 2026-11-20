@@ -76,28 +76,27 @@ for (const p of projects) {
     delete p.configs['PLC_FLOOR_03'];
   }
 
-  // 自动对齐最新工业数采规范：
-  // 1. 板卡 10kHz (10000点 / 1000ms / intervalUs 100)
-  // 2. 板卡 200kHz (200000点 / 1000ms / intervalUs 5)
-  // 3. PLC 楼层 (单点即采即传, 1点 / 50ms / intervalUs 50000)
+  // 仅在采集器配置缺失采样参数时补充默认规范，严格保留用户的自定义编辑（如开发调测降采样点数或低频PLC周期）
   if (p.configs) {
     for (const [code, cfg] of Object.entries(p.configs)) {
       if (cfg.type === 'daq') {
         const is200K = code.includes('200K');
-        cfg.publishMs = 1000;
-        cfg.samples = is200K ? 200000 : 10000;
-        cfg.intervalUs = is200K ? 5 : 100;
+        if (cfg.publishMs == null) cfg.publishMs = 1000;
+        if (cfg.samples == null) cfg.samples = is200K ? 200000 : 10000;
+        if (cfg.intervalUs == null) cfg.intervalUs = is200K ? 5 : 100;
       } else if (cfg.type === 'plc') {
-        cfg.publishMs = 50;
-        cfg.samples = 1;
-        cfg.intervalUs = 50000;
-        cfg.jitter = 0;
+        if (cfg.publishMs == null) cfg.publishMs = 50;
+        if (cfg.samples == null) cfg.samples = 1;
+        if (cfg.intervalUs == null) cfg.intervalUs = 50000;
+        if (cfg.jitter == null) cfg.jitter = 0;
       }
     }
   }
 }
 
 let project = projects.find(p => p.id === activeId) || projects[0];
+window.project = project;
+window.secret = secret;
 let currentCode = null, currentPoint = null, filter = 'all', latestPacket = null, busy = false;
 let runtime = { connected: false, broker: '', runs: [], logs: [] };
 const credentials = new Map();
@@ -155,6 +154,8 @@ function notice(message, bad = false) {
 }
 
 function persist() {
+  window.project = project;
+  window.secret = secret;
   try {
     localStorage.setItem(STORAGE, JSON.stringify({ version: 1, activeId: project.id, projects }));
     $('saved').textContent = '已保存';
@@ -444,39 +445,63 @@ function timingHint() {
   if (c.type === 'daq') {
     const spanUs = cfg.samples * cfg.intervalUs;
     const pubUs = cfg.publishMs * 1000;
-    const match = spanUs === pubUs;
-    el.className = 'pod-col timing-col' + (match ? ' verified' : ' warning');
+    const isFullMatch = spanUs === pubUs;
+    const isUnder = spanUs < pubUs;
+    const isOver = spanUs > pubUs;
+    const statusClass = isOver ? ' warning' : ' verified';
+    const pillText = isFullMatch ? '100% 连续对齐' : (isUnder ? `调测降采样 (${cfg.samples}点/包)` : '采样跨度超限');
+    const pillClass = isOver ? 'warning' : 'verified';
+    const targetFullSamples = Math.floor(pubUs / cfg.intervalUs);
+
+    el.className = 'pod-col timing-col' + statusClass;
     el.innerHTML = `
       <div class="pod-inner">
         <div class="pod-label">
-          <svg class="icon sm" style="color:${match ? 'var(--success)' : 'var(--warning)'};"><use href="#icon-clock"></use></svg>
+          <svg class="icon sm" style="color:${isOver ? 'var(--warning)' : 'var(--success)'};"><use href="#icon-clock"></use></svg>
           <span>板卡微秒连续性契约</span>
-          <span class="pod-pill ${match ? 'verified' : 'warning'}">${match ? '1s 连续无缺口' : '周期失配'}</span>
+          <span class="pod-pill ${pillClass}">${pillText}</span>
         </div>
         <div class="pod-val mono">
-          ${cfg.samples.toLocaleString()} 点 × ${cfg.intervalUs} μs = <strong>${pubUs.toLocaleString()} μs</strong>
-          <span class="pod-sub mono">(${cfg.publishMs} ms / 1秒上报)</span>
+          ${cfg.samples.toLocaleString()} 点 × ${cfg.intervalUs} μs = <strong>${spanUs.toLocaleString()} μs</strong>
+          <span class="pod-sub mono">(周期 ${cfg.publishMs} ms)</span>
         </div>
-        <div class="pod-desc mono">
-          ${match ? '连续等间隔采样 · tsMode=-1 (1秒上报一次)' : `⚠ 采样跨度 ${spanUs.toLocaleString()} μs ≠ 上报周期 ${pubUs.toLocaleString()} μs`}
+        <div class="pod-desc mono" style="display:flex; justify-content:space-between; align-items:center;">
+          <span>${isFullMatch ? `连续等间隔采样 · tsMode=-1 (${cfg.publishMs}ms 上报)` : (isUnder ? `开发调测降采样 · 跨度 ${(spanUs / 1000).toFixed(1)}ms ≤ 周期 ${cfg.publishMs}ms` : `⚠ 采样跨度超限 (${spanUs.toLocaleString()}μs > ${pubUs.toLocaleString()}μs)`)}</span>
+          ${isUnder ? `<a href="javascript:void(0)" id="fillFullSamplesLink" style="color:var(--accent); text-decoration:underline; font-size:10px; margin-left:8px;">填满整包(${targetFullSamples.toLocaleString()}点)</a>` : ''}
         </div>
       </div>
     `;
+    const fillBtn = $('fillFullSamplesLink');
+    if (fillBtn) {
+      fillBtn.onclick = (e) => {
+        e.preventDefault();
+        cfg.samples = targetFullSamples;
+        $('samples').value = cfg.samples;
+        persist();
+        timingHint();
+        updateChannelStressHint();
+        invalidatePreview();
+      };
+    }
   } else {
-    el.className = 'pod-col timing-col verified';
+    const spanUs = Math.ceil((cfg.samples - 1) * cfg.intervalUs * (1 + cfg.jitter));
+    const pubUs = cfg.publishMs * 1000;
+    const isOver = spanUs >= pubUs;
+    const hz = (1000 / cfg.publishMs).toFixed(cfg.publishMs % 1000 === 0 ? 0 : (1000 % cfg.publishMs === 0 ? 1 : 2));
+    el.className = 'pod-col timing-col' + (isOver ? ' warning' : ' verified');
     el.innerHTML = `
       <div class="pod-inner">
         <div class="pod-label">
-          <svg class="icon sm" style="color:var(--accent);"><use href="#icon-clock"></use></svg>
-          <span>PLC 单点即采即传契约</span>
-          <span class="pod-pill verified">50ms 即采即传</span>
+          <svg class="icon sm" style="color:${isOver ? 'var(--warning)' : 'var(--accent)'};"><use href="#icon-clock"></use></svg>
+          <span>PLC 采样与上报契约</span>
+          <span class="pod-pill ${isOver ? 'warning' : 'verified'}">${isOver ? '跨度超限' : `${hz} Hz · ${cfg.samples}点/包`}</span>
         </div>
         <div class="pod-val mono">
-          单点 <strong>${cfg.samples}</strong> 点采样 · 周期 <strong>${cfg.publishMs} ms</strong>
-          <span class="pod-sub mono">(20 Hz 上报)</span>
+          每包 <strong>${cfg.samples}</strong> 点采样 · 周期 <strong>${cfg.publishMs} ms</strong>
+          <span class="pod-sub mono">(${hz} 次/秒)</span>
         </div>
         <div class="pod-desc mono">
-          单点即采即传 · 显式微秒 timestamps 数组
+          ${isOver ? `⚠ 最大批次跨度 ${(spanUs / 1000).toFixed(1)}ms 须小于周期 ${cfg.publishMs}ms` : `显式微秒 timestamps 数组 · 单包跨度 ${(spanUs / 1000).toFixed(1)} ms`}
         </div>
       </div>
     `;
@@ -574,8 +599,11 @@ function buildRun(code, countOverride) {
   let jitter = Number(rest.jitter) || 0;
 
   if (c.type === 'daq') {
-    // 连续 DAQ 必须满足：点数 × 采样间隔 = 上报周期（统一微秒）
-    publishMs = Math.round((samples * intervalUs) / 1000);
+    // DAQ 采样跨度不得超过上报周期
+    const spanUs = samples * intervalUs;
+    if (spanUs > publishMs * 1000) {
+      publishMs = Math.max(10, Math.ceil(spanUs / 1000));
+    }
   } else if (c.type === 'plc') {
     // PLC 最大批次跨度必须小于上报周期
     const spanUs = Math.ceil((samples - 1) * intervalUs * (1 + jitter));
@@ -910,6 +938,18 @@ function drawWave(values, pointCode) {
   // 清除发光影响后续绘制
   ctx.shadowBlur = 0;
 
+  // 少量点数时绘制离散采样圆点，辅助直观观察点数
+  if (view.length <= 50) {
+    ctx.fillStyle = trace;
+    view.forEach((v, i) => {
+      const x = 8 + i / (Math.max(view.length - 1, 1)) * (w - 16);
+      const y = h - 16 - (v - min) / (max - min) * (h - 32);
+      ctx.beginPath();
+      ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
   // 示波器 OSD 实时测量数据指标
   $('scopePointName').textContent = pointCode ? `CH-1: ${pointCode}` : 'CH-1';
   $('scopeMetrics').textContent = `Vpp: ${vpp.toFixed(2)} | RMS: ${rms.toFixed(2)} | MAX: ${max.toFixed(2)}`;
@@ -1000,6 +1040,25 @@ $('applyPresetBtn').onclick = () => {
       });
       toast('🟢 场景 1: 全厂采集器平稳运转基线已载入');
       break;
+    case 'dev_lite':
+      project.selected = collectors().filter(c => points(c.code).length > 0).map(c => c.code);
+      collectors().forEach(c => {
+        const cfg = config(c.code);
+        if (c.type === 'daq') {
+          const is200K = c.code.includes('200K');
+          cfg.samples = is200K ? 200 : 10;
+          cfg.intervalUs = is200K ? 5 : 100;
+          cfg.publishMs = 1000;
+          cfg.jitter = 0;
+        } else if (c.type === 'plc') {
+          cfg.samples = 1;
+          cfg.publishMs = 500; // 每秒 2 次上报
+          cfg.intervalUs = 50000;
+          cfg.jitter = 0;
+        }
+      });
+      toast('🧪 场景 2: 开发调测轻量模式 (10k:10点/包, 200k:200点/包, PLC:2次/秒)');
+      break;
     case 'h202_warn':
       const h202Collector = collectors().find(c => c.code.includes('CAB05_R01')) || collectors()[0];
       project.selected = [h202Collector.code];
@@ -1012,15 +1071,19 @@ $('applyPresetBtn').onclick = () => {
       toast('🟡 场景 2: H202 供料戽斗振动异常抬升 (+300%)');
       break;
     case 'v126_leak':
-      const casCollector = collectors().find(c => c.code.includes('CAB01') || c.code.includes('CAS') || c.code.includes('PLC_FLOOR_02')) || collectors()[0];
-      project.selected = [casCollector.code];
-      currentCode = casCollector.code;
-      const cfgCas = config(currentCode);
-      cfgCas.signals.forEach(s => {
-        if (s.code.includes('PRESSURE') || s.code.includes('P_') || s.code.includes('V126')) { s.offset = 240; }
-        if (s.code.includes('AE')) { s.amplitude = 1.8; s.offset = 0.5; }
+      const plc02 = collectors().find(c => c.code === 'PLC_FLOOR_02');
+      const ae200k = collectors().find(c => c.code.includes('CAB05_R02_200K'));
+      const casCollectors = [plc02, ae200k].filter(Boolean);
+      project.selected = casCollectors.map(c => c.code);
+      if (casCollectors.length) currentCode = casCollectors[0].code;
+      casCollectors.forEach(c => {
+        const cfgCas = config(c.code);
+        cfgCas.signals.forEach(s => {
+          if (s.code.includes('CAS_PRESS') || s.code.includes('PRESSURE') || s.code.includes('V126')) { s.offset = 240; }
+          if (s.code.includes('AE')) { s.amplitude = 1.8; s.offset = 0.5; }
+        });
       });
-      toast('🔴 场景 3: 压空缓冲罐 V126 压力泄漏告警');
+      toast('🔴 场景 3: 压空缓冲罐 V126 压力泄漏与声发射告警');
       break;
     case 'plc_loss':
       const plcColls = collectors().filter(c => c.type === 'plc' && points(c.code).length > 0);
@@ -1131,15 +1194,15 @@ $('loadAssets').onclick = () => action(async () => {
   } catch (error) {
     assetReadState.set(project.id, 'failed');
     renderAssetState();
-    notice(`主系统 18880 暂未连接 (${error.message})，已为您保留出厂 12 流 508 测点生产基线供正常调测。`);
+    notice(`主系统 18880 暂未连接 (${error.message})，已为您保留出厂 12 流 507 测点生产基线供正常调测。`);
     toast('主系统未连接，继续使用离线生产基线', true);
   }
 }, $('loadAssets'));
 
-/* 载入出厂全量 12 采集流与 508 测点生产基线 */
+/* 载入出厂全量 12 采集流与 507 测点生产基线 */
 async function loadProductionBaseline() {
   action(async () => {
-    notice('正在载入全量 12 采集来源与 508 测点生产基线…');
+    notice('正在载入全量 12 采集来源与 507 测点生产基线…');
     const resp = await fetch('/baseline_assets.json');
     if (!resp.ok) throw new Error('基线文件未找到');
     const data = await resp.json();
@@ -1162,7 +1225,7 @@ async function loadProductionBaseline() {
     invalidatePreview();
     renderProject();
     notice('');
-    toast('✅ 12 采集来源 (8 DAQ + 4 PLC) 与 508 物理测点生产基线载入就绪！');
+    toast('✅ 12 采集来源 (8 DAQ + 4 PLC) 与 507 物理测点生产基线载入就绪！');
     setTimeout(() => {
       if (currentCode && $('previewBtn') && !latestPacket) {
         $('previewBtn').click();
@@ -1245,14 +1308,18 @@ for (const key of ['samples', 'intervalUs', 'publishMs', 'count', 'jitter']) {
     const cfg = config(currentCode);
     cfg[key] = key === 'jitter' ? value / 100 : value;
 
-    // 连续 DAQ 自动保持微秒等式：点数 × 采样间隔 = 上报周期 (μs)
+    // DAQ 允许用户在开发测试阶段自主配置采样点数（如10点或200点）；仅当采样跨度超出上报周期时才自动扩展周期
     if (cfg.type === 'daq') {
-      if (key === 'samples' || key === 'intervalUs') {
-        cfg.publishMs = Math.max(10, Math.round(cfg.samples * cfg.intervalUs / 1000));
-        $('publishMs').value = cfg.publishMs;
-      } else if (key === 'publishMs') {
-        cfg.samples = Math.max(1, Math.round(cfg.publishMs * 1000 / cfg.intervalUs));
-        $('samples').value = cfg.samples;
+      const spanUs = cfg.samples * cfg.intervalUs;
+      const pubUs = cfg.publishMs * 1000;
+      if (spanUs > pubUs) {
+        if (key === 'samples' || key === 'intervalUs') {
+          cfg.publishMs = Math.max(10, Math.ceil(spanUs / 1000));
+          $('publishMs').value = cfg.publishMs;
+        } else if (key === 'publishMs') {
+          cfg.samples = Math.max(1, Math.floor(pubUs / cfg.intervalUs));
+          $('samples').value = cfg.samples;
+        }
       }
     } else if (cfg.type === 'plc') {
       const spanUs = Math.ceil((cfg.samples - 1) * cfg.intervalUs * (1 + cfg.jitter));

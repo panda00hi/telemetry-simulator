@@ -53,9 +53,28 @@ PHM 本地默认地址为 `http://127.0.0.1:18880`，对应 PHM 的 `server.port
 
 ## 发送协议
 
-首版 `PHM_RAW`：Topic 模板默认 `phm/v1/collector/{collectorCode}/telemetry/up`。唯一替换项为 collectorCode，可在采集器设置覆盖；禁止 MQTT 通配符。code 为 1～64 位字母、数字、下划线，不能以数字开头。fields 使用平台测点 code，values 按测点行排列且各行等长。
+首版 `PHM_RAW`：Topic 模板默认 `phm/v1/collector/{collectorCode}/telemetry/up` 或 `process/v1/collector/{collectorCode}/telemetry/up`。唯一替换项为 collectorCode，可在采集器设置覆盖；禁止 MQTT 通配符。code 为 1～64 位字母、数字、下划线，不能以数字开头。fields 使用平台测点 code，values 按测点行排列且各行等长。
 
-DAQ：`{ts, tsMode:-1, interval, fields, values}`。PLC：`{ts:timestamps[0], timestamps, fields, values}`。时间戳与采样间隔为微秒。布尔模拟使用数值 0/1；周期切换的低高值可以配置为其他数字。工具目前所有测点数值按 double 输出；要求整数 JSON token、特殊离散字典或二进制类型的项目，需要增加类型编码规则，不根据 dataType 自动强制转换。
+DAQ：`{ts, tsMode:-1, interval, fields, values}`。PLC：`{ts:timestamps[0], timestamps, fields, values}`。时间戳与采样间隔为微秒。
+
+### 工业数采采样点数与频度规范
+严格对齐工业现场数采与采集卡硬件规格，同时支持开发调测自由配置点数与周期：
+1. **板卡高频采集（DAQ）**：
+   - 生产基线默认每秒上报 1 次（`publishMs = 1000`）；
+   - **10kHz 测点**：标准基线单次采样 10,000 点（`samples = 10000`），采样间隔 100 微秒（`intervalUs = 100`）；开发测试阶段允许自主配置（如缩减至每包 10 点，单包覆盖 1ms 时域）；
+   - **200kHz 测点**：标准基线单次采样 200,000 点（`samples = 200000`），采样间隔 5 微秒（`intervalUs = 5`）；开发测试阶段允许自主配置（如缩减至每包 200 点，单包覆盖 1ms 时域）；
+   - 时序约束：单包时间跨度（`samples * intervalUs`）不得超过上报周期（`publishMs * 1000`），确保时序不重叠。
+   - 通道数：高频板卡严格遵循 1～64 个测点限制，数据矩阵按通道优先（channel-major）排列。
+2. **PLC 楼层低频采集**：
+   - 生产基线默认每 50ms 上报 1 次（`publishMs = 50`，20Hz 单点即采即传）；
+   - 开发测试阶段支持配置低频上报（如每秒 2 次：`publishMs = 500` 或 `publishMs = 1000, samples = 2` 等）；
+   - 时序约束：最大批次跨度必须小于上报周期。
+   - 通道数：支持多测点扩展（放宽至 256 通道）。
+
+### 测点数值类型处理
+- 普通浮点（float / double）：支持各种波形（sine, drift, noise等）并可叠加连续噪声；
+- 整数测点（integer / int）：自动执行无小数取整（`Math.rint`），避免平台校验报错；
+- 布尔测点（boolean / bool）：规范化为数值 `0.0` 或 `1.0`。
 
 信号生成参数：constant 使用 offset；sine 使用 offset/amplitude/frequency/phase/noise；noise 在 offset±amplitude 中均匀取值；drift 在 offset 附近按 period 缓慢正弦波动并可加噪声；toggle 每 period 秒在 min/max 间切换；counter 每采样增加 step。信号的逻辑时间跨包累计。PLC 抖动影响真实采样时间轴，逻辑信号周期按名义采样间隔演进。
 
@@ -75,28 +94,73 @@ DAQ：`{ts, tsMode:-1, interval, fields, values}`。PLC：`{ts:timestamps[0], ti
 | POST | `/api/v1/simulations/stop` | `{codes:[...]}`；空数组停止全部 |
 | GET | `/api/v1/simulations/status` | connected、broker、runs、最近200条logs |
 
-RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）、count（0持续）、topicTemplate、signals。Signal 为 code、kind、offset、amplitude、frequency、phase、noise、min、max、step、period。数值参数必须完整提供且有限；period>0。批量最多100台，每包至多100万数值。采样与发送约束见 README。
+RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）、count（0持续）、topicTemplate、signals。Signal 为 code、kind、offset、amplitude、frequency、phase、noise、min、max、step、period、dataType。数值参数必须完整提供且有限；period>0。批量最多100台，每包至多100万数值。采样与发送约束见 README。
 
+## PHM / wd-process 算法统一上行与 SSE 扩展
 
-## PHM 算法配置与 SSE 扩展
+平台已收敛统一算法结果协议（收敛为 `MECHANICAL_ANALYSIS_V1` 与 `PROCESS_ANALYSIS_V1`，取消原 feature/up 与 diag/up 拆分上报）：
 
-算法目录读取为可选独立步骤，不改变原有资产加载接口。默认读取devices/list、components/list、features/list。标准化输出Catalog(id,baseUrl,devices,groups,loadedAt)，Group包含deviceCode、componentCode、algorithmCode及完整Feature列表。Feature包含平台id/code/name/seq/unit以及来源测点id/code/name/collectorCode。
+1. **上行 Topic 规范**：
+   - 机械算法：`process/v1/algorithm/{producerCode}/jx/result/up`
+   - 工艺算法：`process/v1/algorithm/{producerCode}/gy/result/up`
 
-算法接口路径可在算法页设置；字段映射沿用项目mapping，可扩展：devicesRoot/componentsRoot/featuresRoot（均/data）；deviceId/Code/Name（/id,/code,/name）；componentId/DeviceId/Code/Name；featureId/DeviceId/ComponentId/Algorithm/Seq/Code/Name/Unit/Points；featurePointId（/id）。FeaturePoints默认/points，关联数组元素应提供测点ID。sourcePoint编码和采集器归属从实际测点接口解析。seq必须从0连续，不允许截断或重排配置身份。componentId为空表示设备级算法组。
+2. **上行 Payload 报文结构（根 JSON 数组）**：
+```json
+[
+  {
+    "deviceCode": "CLINKER_LINE_1",
+    "components": [
+      {
+        "componentCode": "CALCINER",
+        "algorithmCode": "MECHANICAL_ANALYSIS_V1",
+        "ts": 1791600000000000,
+        "features": [12.5, 4.0, 38.2],
+        "score": 95.0,
+        "healthState": 0,
+        "faultAlarmFlag": 0
+      }
+    ]
+  }
+]
+```
+   - **工艺算法约束**：严禁携带 `healthState` 或 `faultAlarmFlag` 字段（平台强校验报错）；
+   - **机械算法约束**：`healthState`（0～3）与 `faultAlarmFlag`（0/1）必须成对提供；
+   - **健康评分**：支持可选 `score`（0～100 浮点数）；
+   - **时间戳与特征**：`ts` 位于 component 内部（严格微秒，与来源原始包完全一致）；`features` 必须按平台特征 `seq` 严格对齐输出。
 
-算法上行严格使用PHM通信规范的feature/up和diag/up格式；不增加collectorCode或inputPackets。原始包ts、feature.ts、diag.ts完全相同且为微秒。原始采集与算法延迟由独立线程处理。Rule.method允许manual/rms/peak；rms/peak只选择该特征关联的单个来源测点，全部关联测点仍须存在于来源包。healthState是明确配置的0～3，faultAlarmFlag非负，feature主题的健康字段不会被当作设备状态来源。
+3. **算法特征双轨推流机制与周期规范**：
+   - 特征是由原始采集数据计算而来，因而其推送周期与原始数据源精确匹配：
+     - **机械算法（`MECHANICAL_ANALYSIS_V1`）**：基于板卡高频测点，默认周期 **1000ms（1秒）** 一次（`jxIntervalMs = 1000`）；
+     - **工艺算法（`PROCESS_ANALYSIS_V1`）**：基于 PLC 低频测点，默认周期 **50ms** 一次（`gyIntervalMs = 50`，即 20 次/秒）；
+   - 双轨推流在后端采用双虚拟线程（`algo-loop-jx` 与 `algo-loop-gy`）独立调度运行，互不阻塞，并在微秒时间轴上平滑向前演进。
+
+4. **主系统 SSE 实时流校验规范 (wd-process 18880)**：
+   主系统提供三大专用实时流接口，并通过严格的白名单校验（`QueryParameterValidation.allowOnly`）：
+   - **测点原始流 (`GET /api/v1/stream/points`)**：
+     - 白名单参数：`clientId`、`componentId`（可选）、`ids`（可选测点ID列表）
+     - 事件输出：`CONNECTED`、`RAW_DATA`（DAQ高频原始波形，多测点共用时间轴）、`POINT_VALUES`（PLC实时测点值）
+   - **算法特征流 (`GET /api/v1/stream/features`)**：
+     - 白名单参数：`clientId`、`componentId`（可选）、`ids`（可选特征ID列表）、`sourceType`（`daq` 或 `plc`）
+     - 事件输出：`CONNECTED`、`FEATURE_VALUES`（各部件算法计算特征值、时序趋势与状态等级）
+   - **全厂总览快照 (`GET /api/v1/stream/overview`)**：
+     - 白名单参数：`clientId`
+     - 事件输出：`CONNECTED`、`OVERVIEW_SNAPSHOT`（全厂5大系统140部件健康评分、资产统计、采集速率、工况自控与异常监控变量）
 
 | Method | 路径 | 请求 / 响应 |
 |---|---|---|
 | POST | /api/v1/algorithms/load | platform(PlatformReq)、devicesPath、componentsPath、featuresPath → Catalog |
 | GET | /api/v1/simulations/batches | 最近实际已确认原始包的摘要、算法发布回执 |
-| POST | /api/v1/algorithms/preview | batchId、plan → feature/diag Packet数组；不发布 |
+| POST | /api/v1/algorithms/preview | batchId、plan → 统一算法 Packet 数组；不发布 |
 | POST | /api/v1/algorithms/send | batchId、plan → 原始来源包摘要；异步提交一次算法任务 |
-| POST | /api/v1/verification/subscribe | platform、target、clientId、pointIds?、featureIds?、events → text/event-stream |
+| POST | /api/v1/algorithms/push-all | producerCode、mode(all/jx/gy/device/single/selected)、deviceCode、groupKey、groupKeys、scenario、healthState、faultAlarmFlag、score、addNoise → PushAllReceipt (发送报文与数量统计) |
+| POST | /api/v1/algorithms/preview-all | 同 push-all 参数 → 预览生成的 Packet 数组，不发布 |
+| POST | /api/v1/algorithms/loop/start | 同 push-all 参数 + jxIntervalMs(100~60000) + gyIntervalMs(10~60000) → 启动全量算法双轨持续推送任务 |
+| POST | /api/v1/algorithms/loop/stop | 无参数 → 停止全量算法周期推送 |
+| GET | /api/v1/algorithms/loop/status | 无参数 → LoopStatus(running, jxIntervalMs, gyIntervalMs, packetsSent, groupsSent, lastTs, error) |
+| POST | /api/v1/verification/subscribe | platform、channel(points/features/overview)、componentId?、sourceType?、ids?、clientId → text/event-stream |
 | POST | /api/v1/verification/packet | platform、pointId、ts → PHM单测点原始包 |
 
-RunReq新增可空algorithm(Plan)，原客户端可省略。Plan字段为catalogId、groupKey、producerCode、delayMs(0～60000)、sendFeature、sendDiag、healthState、faultAlarmFlag、rules。Rule为featureId、method、pointId（计算时必填）、value（手动模拟值，有限数）。服务持有最多8份平台目录快照，catalogId不可持久使用；服务重启后须重新加载。计划与原始包校验失败时不得部分启动原始采集。Status新增pendingAlgorithms，RunStatus新增finishing状态。
-
-BatchInfo状态为raw-confirmed/pending/confirmed/cancelled/error；featurePublished/diagPublished分别表示对应Topic收到Broker确认，非平台入库断言。缓存限制与并发边界见README。
+RunReq 新增可空 algorithm(Plan)，原客户端可省略。Plan 字段为 catalogId、groupKey、producerCode、delayMs(0～60000)、sendFeature、sendDiag、healthState、faultAlarmFlag、rules、score。Rule 为 featureId、method、pointId（计算时必填）、value（手动模拟值，有限数）。服务持有最多 8 份平台目录快照，catalogId 不可持久使用；服务重启后须重新加载。
+BatchInfo 状态为 raw-confirmed/pending/confirmed/cancelled/error；featurePublished/diagPublished 表示对应算法收到 Broker 确认。
 
 SSE中转保留源具名事件及data，不转换微秒业务时间。客户端订阅参数使用PHM现有规范；中转本地错误事件名为RELAY_ERROR，data为message对象。设备状态快照仍无唯一来源ts，验证页不以时间接近推断诊断来源。原始与特征的关联摘要按精确微秒ts匹配；同ts来自多个来源时仅表示当前观察到的同身份值，来源回查需结合pointId。

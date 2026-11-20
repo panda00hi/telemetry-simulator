@@ -1786,6 +1786,91 @@ select option {
   border-color: var(--border-strong);
 }
 
+.ghost-btn-strong.active {
+  background: var(--accent);
+  color: #ffffff !important;
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+
+.ghost-btn-strong.active span {
+  color: #ffffff !important;
+}
+
+#pushJxBtn.active {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 2px 8px var(--accent-glow) !important;
+}
+
+#pushJxBtn.active span {
+  color: #ffffff !important;
+}
+
+#pushGyBtn.active {
+  background: #10b981 !important;
+  color: #ffffff !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4) !important;
+}
+
+#pushGyBtn.active span {
+  color: #ffffff !important;
+}
+
+#pushDeviceBtn.active {
+  background: #d97706 !important;
+  color: #ffffff !important;
+  border-color: #f59e0b !important;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.45) !important;
+}
+
+#pushDeviceBtn.active span {
+  color: #ffffff !important;
+}
+
+#pushSelectedBtn.active {
+  background: #7c3aed !important;
+  color: #ffffff !important;
+  border-color: #8b5cf6 !important;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.45) !important;
+}
+
+#pushSelectedBtn.active span {
+  color: #ffffff !important;
+}
+
+/* Pushed & Selected row states in algorithm matrix */
+tr.row-pushed {
+  background: rgba(56, 189, 248, 0.12) !important;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+tr.row-pushed-gy {
+  background: rgba(16, 185, 129, 0.12) !important;
+  box-shadow: inset 3px 0 0 #10b981;
+}
+
+tr.row-selected {
+  background: rgba(124, 58, 237, 0.14) !important;
+  box-shadow: inset 3px 0 0 #8b5cf6;
+}
+
+.pushed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(16, 185, 129, 0.18);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  margin-right: 4px;
+}
+
 /* Scenarios & Health Deck */
 .algo-scenario-panel {
   background: var(--surface-subtle);

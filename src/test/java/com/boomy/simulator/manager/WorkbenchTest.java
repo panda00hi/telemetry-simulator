@@ -28,6 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class WorkbenchTest {
     final PacketGenerator generator = new PacketGenerator();
     final ObjectMapper mapper = new ObjectMapper();
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> map(Packet p) { return (Map<String, Object>) p.payload(); }
     Signal signal(String code) { return new Signal(code,"sine",0,10,50,0,0,0,1,1,10); }
     RunReq req(String code, String type, long count) { return new RunReq(code,type,10,1000,10,0,count,
             "phm/v1/collector/{collectorCode}/telemetry/up",List.of(signal("POINT_A"))); }
@@ -36,25 +38,61 @@ class WorkbenchTest {
         RunReq r=req("DAQ_A","daq",0); generator.validate(r);
         Packet a=generator.generate(r,1000000,0),b=generator.generate(r,1010000,10);
         assertEquals("phm/v1/collector/DAQ_A/telemetry/up",a.topic());
-        assertEquals(1009000L,a.payload().get("ts")); assertEquals(1019000L,b.payload().get("ts"));
-        assertEquals(-1,a.payload().get("tsMode"));assertFalse(a.payload().containsKey("timestamps"));
-        assertEquals(List.of("POINT_A"),a.payload().get("fields"));
-        List<?> row=(List<?>)((List<?>)a.payload().get("values")).getFirst();assertEquals(10,row.size());
+        assertEquals(1009000L,map(a).get("ts")); assertEquals(1019000L,map(b).get("ts"));
+        assertEquals(-1,map(a).get("tsMode"));assertFalse(map(a).containsKey("timestamps"));
+        assertEquals(List.of("POINT_A"),map(a).get("fields"));
+        List<?> row=(List<?>)((List<?>)map(a).get("values")).getFirst();assertEquals(10,row.size());
         assertEquals(0.0,(double)row.getFirst(),1e-10);
     }
     @Test void plcExplicitTimeAxisIsStrictlyIncreasingAndHasNoInterval() {
         RunReq r=new RunReq("PLC_A","plc",10,1000,30,0.8,0,req("X","plc",0).topicTemplate(),List.of(signal("PLC_TEMP")));
         generator.validate(r); Packet p=generator.generate(r,1000000,0);
-        assertFalse(p.payload().containsKey("interval"));assertFalse(p.payload().containsKey("tsMode"));
-        List<?> times=(List<?>)p.payload().get("timestamps");assertEquals(times.getFirst(),p.payload().get("ts"));
+        assertFalse(map(p).containsKey("interval"));assertFalse(map(p).containsKey("tsMode"));
+        List<?> times=(List<?>)map(p).get("timestamps");assertEquals(times.getFirst(),map(p).get("ts"));
         for(int i=1;i<times.size();i++)assertTrue((long)times.get(i)>(long)times.get(i-1));
     }
     @Test void invalidTimingAndDuplicateChannelsAreRejected() {
-        RunReq bad=new RunReq("DAQ_A","daq",10,100,1000,0,0,req("X","daq",0).topicTemplate(),List.of(signal("P")));
+        RunReq bad=new RunReq("DAQ_A","daq",20,1000,10,0,0,req("X","daq",0).topicTemplate(),List.of(signal("P")));
         assertThrows(IllegalArgumentException.class,()->generator.validate(bad));
         RunReq duplicate=new RunReq("DAQ_A","daq",10,1000,10,0,0,bad.topicTemplate(),List.of(signal("P"),signal("P")));
         assertThrows(IllegalArgumentException.class,()->generator.validate(duplicate));
         RunReq plc=req("PLC_A","plc",0);assertDoesNotThrow(()->generator.validate(plc));
+    }
+    @Test void daqLimitsChannelsTo64WhilePlcAllowsMore() {
+        List<Signal> signals65 = new ArrayList<>();
+        for (int i = 0; i < 65; i++) signals65.add(signal("S_" + i));
+        RunReq excessDaq = new RunReq("DAQ_A", "daq", 10, 100, 1000, 0, 0, req("X", "daq", 0).topicTemplate(), signals65);
+        var ex = assertThrows(IllegalArgumentException.class, () -> generator.validate(excessDaq));
+        assertTrue(ex.getMessage().contains("64"));
+
+        List<Signal> signals118 = new ArrayList<>();
+        for (int i = 0; i < 118; i++) signals118.add(signal("PLC_SIG_" + i));
+        RunReq plc118 = new RunReq("PLC_FLOOR_02", "plc", 1, 50000, 500, 0, 0, req("X", "plc", 0).topicTemplate(), signals118);
+        assertDoesNotThrow(() -> generator.validate(plc118));
+    }
+    @Test void customDevSamplingPointsAllowedForDaqAndPlc() {
+        // 10kHz DAQ: 10 points per packet, 1000ms publish
+        RunReq daq10k = new RunReq("DAQ_10K", "daq", 10, 100, 1000, 0, 0,
+                req("X", "daq", 0).topicTemplate(), List.of(signal("ACC_X")));
+        assertDoesNotThrow(() -> generator.validate(daq10k));
+        Packet p10k = generator.generate(daq10k, 1000000L, 0);
+        assertEquals(10, ((List<?>) ((List<?>) map(p10k).get("values")).getFirst()).size());
+        assertEquals(100L, map(p10k).get("interval"));
+
+        // 200kHz DAQ: 200 points per packet, 1000ms publish
+        RunReq daq200k = new RunReq("DAQ_200K", "daq", 200, 5, 1000, 0, 0,
+                req("X", "daq", 0).topicTemplate(), List.of(signal("AE_HIGH")));
+        assertDoesNotThrow(() -> generator.validate(daq200k));
+        Packet p200k = generator.generate(daq200k, 1000000L, 0);
+        assertEquals(200, ((List<?>) ((List<?>) map(p200k).get("values")).getFirst()).size());
+        assertEquals(5L, map(p200k).get("interval"));
+
+        // PLC: 2 per second (500ms publish, 1 sample)
+        RunReq plc2Hz = new RunReq("PLC_2HZ", "plc", 1, 50000, 500, 0, 0,
+                req("X", "plc", 0).topicTemplate(), List.of(signal("TEMP")));
+        assertDoesNotThrow(() -> generator.validate(plc2Hz));
+        Packet pPlc = generator.generate(plc2Hz, 1000000L, 0);
+        assertEquals(1, ((List<?>) map(pPlc).get("timestamps")).size());
     }
     @Test void platformSupportsMappedFieldsAndCollectorScopedQueries() throws Exception {
         HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
@@ -127,7 +165,7 @@ class WorkbenchTest {
         Packet p = generator.generate(r, 1000000L, 0);
 
         @SuppressWarnings("unchecked")
-        List<List<Double>> values = (List<List<Double>>) p.payload().get("values");
+        List<List<Double>> values = (List<List<Double>>) map(p).get("values");
         List<Double> intRow = values.get(0);
         List<Double> boolRow = values.get(1);
         List<Double> floatRow = values.get(2);

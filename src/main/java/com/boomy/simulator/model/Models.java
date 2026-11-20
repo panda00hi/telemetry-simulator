@@ -39,7 +39,7 @@ public final class Models {
     }
     public record RunReq(@NotBlank @Pattern(regexp = "[A-Za-z_][A-Za-z0-9_]{0,63}") String code,
                          @NotBlank @Pattern(regexp = "daq|plc") String type,
-                         @Min(1) @Max(100000) int samples,
+                         @Min(1) @Max(1000000) int samples,
                          @Min(1) @Max(2147483647) long intervalUs,
                          @Min(10) @Max(86400000) long publishMs,
                          @Min(0) @DecimalMax("0.9") double jitter,
@@ -53,9 +53,13 @@ public final class Models {
     }
     public record StartReq(@NotEmpty @Size(max = 100) List<@Valid RunReq> collectors) {}
     public record StopReq(@NotNull List<String> codes) {}
-    public record Packet(String topic, Map<String, Object> payload) {}
+    public record Packet(String topic, Object payload) {}
     public record LogEntry(long at, String code, String level, String message) {}
     public record RunStatus(String code, String state, long published, long bytes, long failures,
                             Long lastSentAt, long lastPacketBytes, String error) {}
-    public record Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs, int pendingAlgorithms) {}
+    public record Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs, int pendingAlgorithms, com.boomy.simulator.model.AlgorithmModels.LoopStatus algoLoop) {
+        public Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs, int pendingAlgorithms) {
+            this(connected, broker, runs, logs, pendingAlgorithms, null);
+        }
+    }
 }

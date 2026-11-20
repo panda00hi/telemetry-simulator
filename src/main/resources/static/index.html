@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FieldLab — 工业遥测数采与算法仿真工作台</title>
-  <link rel="stylesheet" href="/style.css?v=2.7.2">
+  <link rel="stylesheet" href="/style.css?v=2.9.1">
 </head>
 <body>
 
@@ -156,7 +156,7 @@
           <svg class="icon sm"><use href="#icon-refresh-cw"></use></svg>
           <span>同步</span>
         </button>
-        <button id="demoBtn" class="ghost-btn sm" title="重载出厂 12 流 508 点基线">基线</button>
+        <button id="demoBtn" class="ghost-btn sm" title="重载出厂 12 流 507 点基线">基线</button>
         <button id="phmPreset" hidden></button>
       </div>
 
@@ -184,7 +184,8 @@
     <div class="action-station">
       <select id="scenarioPreset" class="preset-picker" aria-label="快捷演练场景">
         <option value="custom">-- 快捷演练场景 --</option>
-        <option value="normal">全厂平稳运转基线 (全12流 508测点)</option>
+        <option value="normal">全厂平稳运转基线 (全12流 507测点)</option>
+        <option value="dev_lite">开发调测轻量模式 (10k:10点/包, 200k:200点/包, PLC:2次/秒)</option>
         <option value="h202_warn">H202 供料戽斗振动预警 (+300%)</option>
         <option value="v126_leak">V126 压空缓冲罐泄漏告警</option>
         <option value="plc_loss">PLC 楼层数据丢包抖动</option>
@@ -365,7 +366,7 @@
             </div>
             <h3 style="font-size:14px; font-weight:700; color:var(--text-main); margin-bottom:6px;">现场信号调音台待命</h3>
             <p style="color:var(--text-muted); font-size:11px; max-width:380px; line-height:1.6;">
-              已就绪全厂 5 大系统（供料/过滤/炉尾气/压空/负压）、12 个采集来源与 508 个物理测点的工业基线。<br>
+              已就绪全厂 5 大系统（供料/过滤/炉尾气/压空/负压）、12 个采集来源与 507 个物理测点的工业基线。<br>
               请在左侧总线点击任意采集来源展开调测。
             </p>
             <div style="display:flex; gap:8px; margin-top:16px;">
@@ -395,7 +396,7 @@
                 </div>
                 <div class="field-block">
                   <label for="samples">单包采样点数 (samples)</label>
-                  <input id="samples" type="number" min="1" max="100000">
+                  <input id="samples" type="number" min="1" max="1000000">
                 </div>
                 <div class="field-block">
                   <label for="intervalUs">采样间隔 intervalUs (μs)</label>
@@ -722,6 +723,9 @@
             </div>
 
             <div style="display:flex; align-items:center; gap:8px;">
+              <button id="pushSelectedBtn" class="btn-primary-hero sm" style="height:30px; display:none; background:#7c3aed; border-color:#8b5cf6;">
+                <span>⚡ 推送勾选 (<strong id="algoSelectedCount">0</strong> 组)</span>
+              </button>
               <label for="algoDeviceFilter" style="font-size:11px; color:var(--text-muted); font-weight:600;">按设备推送:</label>
               <select id="algoDeviceFilter" style="height:30px; font-size:11px; padding:0 8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main);">
                 <option value="all">全厂所有系统设备 (5大系统)</option>
@@ -795,6 +799,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="deck-section-title" style="margin:0; border:none; padding:0;">全厂算法全景矩阵 <span id="algoListCount" class="count-chip">85</span></span>
+              <span id="algoPushedSummaryBadge" class="badge-tag mono" style="display:none; font-size:10px;"></span>
               <div class="filter-pills" style="display:flex; gap:4px;">
                 <button type="button" class="active" data-algo-filter="all">全部 (85)</button>
                 <button type="button" data-algo-filter="mechanical">机械 (39)</button>
@@ -817,6 +822,7 @@
             <table class="channel-table">
               <thead>
                 <tr>
+                  <th style="width:36px; text-align:center;"><input type="checkbox" id="algoSelectAll" title="全选当前列表" style="cursor:pointer; width:13px; height:13px; accent-color:var(--accent);"></th>
                   <th style="width:36px;">#</th>
                   <th>所属系统设备</th>
                   <th>部件 / 算法对象</th>
@@ -825,7 +831,7 @@
                   <th style="width:70px;">特征数</th>
                   <th style="width:70px;">基准评分</th>
                   <th style="width:70px;">健康状态</th>
-                  <th style="width:90px; text-align:right;">操作</th>
+                  <th style="width:130px; text-align:right;">操作 / 推送状态</th>
                 </tr>
               </thead>
               <tbody id="algoMatrixTbody"></tbody>
@@ -863,80 +869,163 @@
       </div>
     </section>
 
-    <!-- Tab 3: SSE 实时核验 -->
+    <!-- Tab 3: SSE 实时核验 (深度对齐 wd-process 18880 最新三大流接口) -->
     <section id="verificationPage" class="studio-panel" style="flex:1; min-height:0;" hidden>
       <div class="panel-header">
         <h2>
           <svg class="icon"><use href="#icon-activity"></use></svg>
           <span>主系统 SSE 实时接收核验 (wd-process 18880)</span>
         </h2>
-        <span id="sseState" class="badge-tag info">未订阅</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="sseEndpointBadge" class="badge-tag mono" style="font-size:10px; background:var(--surface-raised);">GET /api/v1/stream/points</span>
+          <span id="sseState" class="badge-tag info">未订阅</span>
+        </div>
       </div>
       <div class="panel-body-scroll" style="padding:14px;">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
-          <div class="field-block">
-            <label for="sseTarget">订阅设备 / 采集器</label>
-            <select id="sseTarget"><option value="">请先读取资产或配置</option></select>
+        <!-- 1. 订阅通道切换与模式 -->
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; background:var(--surface-subtle); padding:8px 12px; border-radius:var(--radius-md); border:1px solid var(--border); flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:11px; font-weight:700; color:var(--text-muted);">订阅流通道:</span>
+            <div class="filter-pills" style="display:flex; gap:4px;">
+              <button type="button" class="active" data-sse-channel="points">🌊 测点原始流 (/points)</button>
+              <button type="button" data-sse-channel="features">⚡ 算法特征流 (/features)</button>
+              <button type="button" data-sse-channel="overview">📊 全厂总览快照 (/overview)</button>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <label style="display:flex; align-items:center; gap:5px; font-size:11px; cursor:pointer;">
+              <input id="sseAuto" type="checkbox" checked> 自动重连
+            </label>
+          </div>
+        </div>
+
+        <!-- 2. 参数配置行 -->
+        <div style="display:grid; grid-template-columns: 2fr 1fr 1fr 1.5fr; gap:10px; margin-bottom:12px;">
+          <div class="field-block" id="sseCompBlock">
+            <label for="sseComponent">订阅工业部件 (componentId)</label>
+            <select id="sseComponent" style="height:30px; font-size:11px; background:var(--surface); border:1px solid var(--border); color:var(--text-main); border-radius:var(--radius-sm); width:100%;">
+              <option value="1">供料系统 · 202H空提-戽斗 (H202 / 推荐)</option>
+            </select>
+          </div>
+          <div class="field-block" id="sseSourceBlock">
+            <label for="sseSourceType">来源类型 (sourceType)</label>
+            <select id="sseSourceType" style="height:30px; font-size:11px; background:var(--surface); border:1px solid var(--border); color:var(--text-main); border-radius:var(--radius-sm); width:100%;">
+              <option value="all">全部来源 (DAQ + PLC)</option>
+              <option value="daq">仅高频板卡 (DAQ)</option>
+              <option value="plc">仅工艺仪表 (PLC)</option>
+            </select>
+          </div>
+          <div class="field-block" id="sseIdsBlock">
+            <label for="sseIds">ID 过滤 (ids)</label>
+            <input id="sseIds" placeholder="可选: 1,2,3" style="height:30px; font-size:11px; background:var(--surface); border:1px solid var(--border); color:var(--text-main); border-radius:var(--radius-sm); width:100%; padding:0 8px;">
           </div>
           <div class="field-block">
-            <label for="sseClient">逻辑客户端 ID</label>
-            <input id="sseClient">
+            <label for="sseClient">逻辑客户端 ID (clientId)</label>
+            <input id="sseClient" style="height:30px; font-size:11px; font-family:var(--font-mono); background:var(--surface); border:1px solid var(--border); color:var(--text-main); border-radius:var(--radius-sm); width:100%; padding:0 8px;">
           </div>
         </div>
 
-        <div style="display:flex; gap:18px; align-items:center; margin-bottom:12px; flex-wrap:wrap;">
-          <label style="display:flex; align-items:center; gap:6px; font-size:11px; cursor:pointer;"><input id="watchRaw" type="checkbox" checked> 原始波形 (RAW_DATA)</label>
-          <label style="display:flex; align-items:center; gap:6px; font-size:11px; cursor:pointer;"><input id="watchFeature" type="checkbox" checked> 算法特征 (ALGO_FEATURE)</label>
-          <label style="display:flex; align-items:center; gap:6px; font-size:11px; cursor:pointer;"><input id="watchStatus" type="checkbox" checked> 状态快照 (STATUS_DASHBOARD)</label>
-          <label style="display:flex; align-items:center; gap:6px; font-size:11px; cursor:pointer;"><input id="sseAuto" type="checkbox" checked> 自动重连</label>
+        <!-- 3. 操作按钮与提示 -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div style="display:flex; gap:8px;">
+            <button id="startSse" class="btn-hero-run" style="height:32px;">
+              <svg class="icon"><use href="#icon-radio"></use></svg>
+              <span>连接主系统 SSE</span>
+            </button>
+            <button id="stopSse" class="btn-hero-stop" style="height:32px;" disabled>
+              <svg class="icon"><use href="#icon-square"></use></svg>
+              <span>断开</span>
+            </button>
+            <button id="clearSse" class="ghost-btn" style="height:32px;">清空视图</button>
+          </div>
+          <div id="sseChannelHint" style="font-size:11px; color:var(--text-muted);">
+            测点原始流：持续接收高频振动板卡 (10kHz/200kHz) 原始波形 (RAW_DATA) 与 PLC 实时点值 (POINT_VALUES)
+          </div>
         </div>
 
-        <div style="display:flex; gap:8px;">
-          <button id="startSse" class="btn-hero-run" style="height:32px;">
-            <svg class="icon"><use href="#icon-radio"></use></svg>
-            <span>连接主系统 SSE</span>
-          </button>
-          <button id="stopSse" class="btn-hero-stop" style="height:32px;" disabled>
-            <svg class="icon"><use href="#icon-square"></use></svg>
-            <span>断开</span>
-          </button>
-          <button id="clearSse" class="ghost-btn" style="height:32px;">清空视图</button>
-        </div>
-
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin:14px 0;">
+        <!-- 4. 四张接收指标卡片 -->
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:12px;">
           <div style="background:var(--surface-subtle); border:1px solid var(--border); padding:10px; border-radius:var(--radius-md);">
-            <div style="color:var(--text-faint); font-size:10px; font-weight:600;">原始波形帧</div>
+            <div style="color:var(--text-faint); font-size:10px; font-weight:600;">原始波形包 (RAW_DATA)</div>
             <strong id="rawFrames" class="mono" style="font-size:18px; color:var(--accent);">0</strong>
           </div>
           <div style="background:var(--surface-subtle); border:1px solid var(--border); padding:10px; border-radius:var(--radius-md);">
-            <div style="color:var(--text-faint); font-size:10px; font-weight:600;">特征数据帧</div>
+            <div style="color:var(--text-faint); font-size:10px; font-weight:600;">实时点值 / 特征值点数</div>
             <strong id="featureFrames" class="mono" style="font-size:18px; color:var(--success);">0</strong>
           </div>
           <div style="background:var(--surface-subtle); border:1px solid var(--border); padding:10px; border-radius:var(--radius-md);">
-            <div style="color:var(--text-faint); font-size:10px; font-weight:600;">状态快照帧</div>
+            <div style="color:var(--text-faint); font-size:10px; font-weight:600;">全厂健康总览快照帧</div>
             <strong id="statusFrames" class="mono" style="font-size:18px; color:var(--warning);">0</strong>
           </div>
           <div style="background:var(--surface-subtle); border:1px solid var(--border); padding:10px; border-radius:var(--radius-md);">
-            <div style="color:var(--text-faint); font-size:10px; font-weight:600;">最近业务事件</div>
+            <div style="color:var(--text-faint); font-size:10px; font-weight:600;">最近业务时间戳</div>
             <strong id="lastEventTime" class="mono" style="font-size:13px; color:var(--text-main);">—</strong>
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="dso-bezel" style="height:210px; display:flex; flex-direction:column;">
+        <!-- 5. 动态视图区域：波形与特征趋势 (points / features 模式) -->
+        <div id="sseWaveContainer" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+          <div class="dso-bezel" style="height:220px; display:flex; flex-direction:column;">
             <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:var(--surface-raised); border-bottom:1px solid var(--border);">
-              <span class="dso-hud-left" style="position:static; font-size:11px; font-weight:600;">原始波形通道</span>
-              <select id="receivedPoint" style="height:24px; font-size:11px; background:var(--surface); border:1px solid var(--border); color:var(--text-main); border-radius:var(--radius-sm);"></select>
+              <span id="waveChannelLabel" class="dso-hud-left" style="position:static; font-size:11px; font-weight:600;">波形通道 (RAW_DATA)</span>
+              <select id="receivedPoint" style="height:24px; font-size:11px; background:var(--surface); border:1px solid var(--border); color:var(--text-main); border-radius:var(--radius-sm); max-width:240px;"></select>
             </div>
-            <canvas id="receivedWave" width="500" height="175" class="dso-canvas" style="flex:1;"></canvas>
+            <canvas id="receivedWave" width="500" height="180" class="dso-canvas" style="flex:1;"></canvas>
           </div>
-          <div class="dso-bezel" style="height:210px; display:flex; flex-direction:column;">
+          <div class="dso-bezel" style="height:220px; display:flex; flex-direction:column;">
             <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:var(--surface-raised); border-bottom:1px solid var(--border);">
-              <span class="dso-hud-right" style="position:static; font-size:11px; font-weight:600;">特征数据通道</span>
-              <select id="receivedFeature" style="height:24px; font-size:11px; background:var(--surface); border:1px solid var(--border); color:var(--text-main); border-radius:var(--radius-sm);"></select>
+              <span id="trendChannelLabel" class="dso-hud-right" style="position:static; font-size:11px; font-weight:600;">特征 / 点值趋势</span>
+              <select id="receivedFeature" style="height:24px; font-size:11px; background:var(--surface); border:1px solid var(--border); color:var(--text-main); border-radius:var(--radius-sm); max-width:240px;"></select>
             </div>
-            <canvas id="featureWave" width="500" height="175" class="dso-canvas" style="flex:1;"></canvas>
+            <canvas id="featureWave" width="500" height="180" class="dso-canvas" style="flex:1;"></canvas>
           </div>
+        </div>
+
+        <!-- 6. 动态视图区域：全厂总览健康快照大屏 (overview 模式) -->
+        <div id="sseOverviewContainer" style="margin-bottom:12px;" hidden>
+          <div style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px;">
+            <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:12px;">
+              <div class="stat-card" style="padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);">
+                <div style="font-size:11px; color:var(--text-muted);">全厂综合健康评分</div>
+                <div style="font-size:22px; font-weight:800; color:var(--accent); font-family:var(--font-mono); margin-top:2px;">
+                  <span id="ovScore">—</span> <small id="ovChange" style="font-size:11px; font-weight:600; color:var(--success);"></small>
+                </div>
+              </div>
+              <div class="stat-card" style="padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);">
+                <div style="font-size:11px; color:var(--text-muted);">全厂资产规模</div>
+                <div id="ovAssets" style="font-size:14px; font-weight:700; color:var(--text-main); font-family:var(--font-mono); margin-top:6px;">—</div>
+              </div>
+              <div class="stat-card" style="padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);">
+                <div style="font-size:11px; color:var(--text-muted);">实时采集速率</div>
+                <div id="ovCollection" style="font-size:14px; font-weight:700; color:var(--success); font-family:var(--font-mono); margin-top:6px;">—</div>
+              </div>
+              <div class="stat-card" style="padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);">
+                <div style="font-size:11px; color:var(--text-muted);">工况自控与效能</div>
+                <div id="ovControl" style="font-size:14px; font-weight:700; color:var(--text-main); font-family:var(--font-mono); margin-top:6px;">—</div>
+              </div>
+            </div>
+            <div style="font-size:11px; color:var(--text-muted); display:flex; gap:16px; align-items:center; flex-wrap:wrap; background:var(--surface); padding:8px 10px; border-radius:var(--radius-sm); border:1px solid var(--border);">
+              <div><strong>异常监控变量:</strong> <span id="ovAbnormalCodes" class="mono" style="color:var(--danger);">无异常</span></div>
+              <span class="sep" style="color:var(--border);">|</span>
+              <div><strong>全局报警分布:</strong> <span id="ovAlarms" class="mono">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. 实时 SSE 事件帧透视区 (JSON Inspector) -->
+        <div style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:var(--radius-md); padding:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:11px; font-weight:700; color:var(--text-main); display:flex; align-items:center; gap:6px;">
+              <svg class="icon sm"><use href="#icon-terminal"></use></svg>
+              <span>实时 SSE 原始事件帧透视</span>
+              <span id="sseFrameTypeBadge" class="badge-tag mono" style="font-size:10px;">STANDBY</span>
+            </span>
+            <button id="copySseFrameBtn" class="ghost-btn sm">
+              <svg class="icon sm"><use href="#icon-copy"></use></svg>
+              <span>复制当前帧</span>
+            </button>
+          </div>
+          <pre id="sseFrameBox" class="json-pre-box" style="margin:0; max-height:160px; font-size:11px;">等待订阅主系统 SSE (wd-process 18880)…</pre>
         </div>
       </div>
     </section>
@@ -1045,7 +1134,7 @@
   <div id="toast" class="notice-toast" hidden></div>
 
   <!-- 脚本 (附带版本号强防缓存) -->
-  <script src="/app.js?v=2.7.0"></script>
-  <script src="/experiments.js?v=2.7.0"></script>
+  <script src="/app.js?v=2.9.1"></script>
+  <script src="/experiments.js?v=2.9.1"></script>
 </body>
 </html>
