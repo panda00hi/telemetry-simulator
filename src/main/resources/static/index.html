@@ -675,35 +675,9 @@
 
       <div class="panel-body-scroll" style="padding:14px; display:flex; flex-direction:column; gap:12px;">
         
-        <!-- 1. 全厂全量算法核心主控舱 (Command Deck) -->
-        <div class="algo-hero-panel">
-          <div class="algo-hero-header">
-            <div>
-              <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                <span class="badge daq">机械算法 1000ms</span>
-                <span class="badge plc">工艺算法 50ms</span>
-                <span class="mono" style="font-size:11px; color:var(--text-muted);">上行主题: process/v1/algorithm/{producer}/[jx|gy]/result/up</span>
-              </div>
-              <p style="margin:0; font-size:12px; color:var(--text-muted);">
-                完全对齐平台统一报文规范：<strong>机械算法 (39组)</strong> 带评分与健康状态，<strong>工艺算法 (46组)</strong> 纯指标透传无故障字段。
-              </p>
-            </div>
-            
-            <!-- 双轨持续推流控制器 -->
-            <div style="display:flex; align-items:center; gap:8px;">
-              <button id="startAlgoLoopBtn" class="btn-hero-run" style="height:34px;">
-                <svg class="icon"><use href="#icon-play"></use></svg>
-                <span>开启全量双轨持续推流</span>
-              </button>
-              <button id="stopAlgoLoopBtn" class="btn-hero-stop" style="height:34px;" hidden>
-                <svg class="icon"><use href="#icon-square"></use></svg>
-                <span>停止持续推流</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- 单次点发与报文预览工具栏 -->
-          <div class="algo-push-toolbar">
+        <!-- 1. 全厂全量算法控制工具栏 (Command Bar) -->
+        <div class="algo-hero-panel" style="padding:10px 14px;">
+          <div class="algo-push-toolbar" style="padding-top:0; border-top:none;">
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <span style="font-size:11px; font-weight:600; color:var(--text-muted); margin-right:2px;">单次点发:</span>
               <button id="pushJxBtn" class="ghost-btn-strong">
@@ -733,14 +707,28 @@
                 <svg class="icon sm"><use href="#icon-eye"></use></svg>
                 <span>预览工业报文</span>
               </button>
+              <button id="startAlgoLoopBtn" class="btn-hero-run" style="height:30px;">
+                <svg class="icon"><use href="#icon-play"></use></svg>
+                <span>开启全量双轨持续推流</span>
+              </button>
+              <button id="stopAlgoLoopBtn" class="btn-hero-stop" style="height:30px;" hidden>
+                <svg class="icon"><use href="#icon-square"></use></svg>
+                <span>停止持续推流</span>
+              </button>
             </div>
           </div>
         </div>
 
-        <!-- 2. 全厂真实工况演练与参数调谐 (Process Tuning) -->
+        <!-- 2. 全厂工况演练与参数调谐 (Process Tuning) -->
         <div class="algo-scenario-panel">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <div class="deck-section-title" style="margin:0; border:none; padding:0;">湿法冶炼工艺系统工况演练与全局健康度调谐</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+            <div class="scenario-pills-row" style="margin:0;">
+              <span style="font-size:11px; font-weight:600; color:var(--text-muted);">快捷工况:</span>
+              <button type="button" class="pill-scenario active" data-scenario="normal">🟢 全系统平稳基线</button>
+              <button type="button" class="pill-scenario" data-scenario="pump_cavitation">🟡 供料草酸泵气蚀预警 (FEED P221)</button>
+              <button type="button" class="pill-scenario" data-scenario="vacuum_anomaly">🟠 过滤系统真空异常 (FILT V116)</button>
+              <button type="button" class="pill-scenario" data-scenario="exhaust_alarm">🔴 炉尾气风机过载报警 (FTGT W406)</button>
+            </div>
             <div style="display:flex; align-items:center; gap:8px;">
               <label style="display:flex; align-items:center; gap:4px; font-size:11px; cursor:pointer;">
                 <input id="algoAddNoise" type="checkbox" checked> 模拟工业自然微波动 (±2%)
@@ -749,15 +737,6 @@
               <label for="algoProducer" style="font-size:11px; color:var(--text-muted);">生产者代码:</label>
               <input id="algoProducer" value="ALG_SIM_01" maxlength="64" style="height:26px; width:120px; font-family:var(--font-mono); font-size:11px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main); padding:0 6px;">
             </div>
-          </div>
-
-          <!-- 真实湿法冶炼工况胶囊 -->
-          <div class="scenario-pills-row">
-            <span style="font-size:11px; font-weight:600; color:var(--text-muted);">快捷工况:</span>
-            <button type="button" class="pill-scenario active" data-scenario="normal">🟢 全系统平稳健康基线</button>
-            <button type="button" class="pill-scenario" data-scenario="pump_cavitation">🟡 供料草酸泵气蚀预警 (FEED P221)</button>
-            <button type="button" class="pill-scenario" data-scenario="vacuum_anomaly">🟠 过滤系统真空异常 (FILT V116)</button>
-            <button type="button" class="pill-scenario" data-scenario="exhaust_alarm">🔴 炉尾气风机过载报警 (FTGT W406)</button>
           </div>
 
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px;">
@@ -790,7 +769,7 @@
               </div>
               <input id="gyScoreRange" type="range" min="0" max="100" value="91.0" step="0.5" style="width:100%; margin-bottom:8px; accent-color:var(--success);">
               <div style="font-size:11px; color:var(--text-muted); line-height:1.4;">
-                工艺算法（`gy`）自动遵循平台契约，严禁携带 healthState 与 faultAlarmFlag，仅透传多维指标与综合效能评分。
+                工艺算法（`gy`）透传多维指标与综合效能评分，平台规范无 healthState 字段。
               </div>
             </div>
           </div>
@@ -1136,7 +1115,7 @@
   <div id="toast" class="notice-toast" hidden></div>
 
   <!-- 脚本 (附带版本号强防缓存) -->
-  <script src="/app.js?v=2.9.2"></script>
-  <script src="/experiments.js?v=2.9.2"></script>
+  <script src="/app.js?v=2.9.3"></script>
+  <script src="/experiments.js?v=2.9.3"></script>
 </body>
 </html>
