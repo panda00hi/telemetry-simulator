@@ -106,9 +106,19 @@
     const devFilter = $('algoDeviceFilter');
     if (devFilter) {
       devFilter.innerHTML = [
-        '<option value="all">全厂所有系统设备 (' + catalog.devices.length + '大系统)</option>',
-        ...catalog.devices.map(d => `<option value="${escapeHtml(d.code)}">${escapeHtml(d.name || d.code)} (${escapeHtml(d.code)})</option>`)
+        `<option value="all">全厂全部设备 (${catalog.groups.length} 组 · ${catalog.devices.length}大系统)</option>`,
+        ...catalog.devices.map(d => {
+          const count = catalog.groups.filter(g => g.deviceCode === d.code).length;
+          return `<option value="${escapeHtml(d.code)}">${escapeHtml(d.name || d.code)} (${escapeHtml(d.code)} · ${count}组)</option>`;
+        })
       ].join('');
+
+      devFilter.onchange = () => {
+        const dev = devFilter.value;
+        matrixFilter = dev;
+        updateMatrixFilterPills();
+        renderMatrix();
+      };
     }
 
     renderMatrix();
@@ -408,10 +418,20 @@
     document.querySelectorAll('[data-algo-filter]').forEach(b => {
       b.classList.toggle('active', b.dataset.algoFilter === matrixFilter);
     });
+    const devFilter = $('algoDeviceFilter');
+    if (devFilter) {
+      if (['FEED', 'FILT', 'FTGT', 'CAS', 'NPCS'].includes(matrixFilter)) {
+        devFilter.value = matrixFilter;
+      } else if (matrixFilter === 'all') {
+        devFilter.value = 'all';
+      }
+    }
     if (matrixFilter === 'mechanical') {
       updateCategoryPushButtons('jx');
     } else if (matrixFilter === 'process') {
       updateCategoryPushButtons('gy');
+    } else if (['FEED', 'FILT', 'FTGT', 'CAS', 'NPCS'].includes(matrixFilter)) {
+      updateCategoryPushButtons('device');
     } else {
       updateCategoryPushButtons(null);
     }
@@ -423,7 +443,7 @@
     if (!content) return;
 
     if (!lastReceipt) {
-      content.innerHTML = '<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:180px;">点击“⚡ 立即全量推送全部算法”或“🔍 预览全量工业报文”，在此实时查看符合主系统 18880 最新契约的统一 JSON 报文与确认回执。</pre>';
+      content.innerHTML = '<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:180px;">点击“⚡ 推送所选”或“🔍 预览工业报文”，在此实时查看符合主系统 18880 最新契约的统一 JSON 报文与确认回执。</pre>';
       if (meta) meta.textContent = '等待推送';
       return;
     }
@@ -528,10 +548,11 @@
       desc = '工艺算法 (46组)';
     } else if (params.mode === 'all') {
       pushedKeys = catalog.groups.map(g => g.key);
-      desc = '全量算法 (85组)';
+      desc = `全厂全部设备 (${pushedKeys.length}组)`;
     } else if (params.mode === 'device') {
       pushedKeys = catalog.groups.filter(g => g.deviceCode === params.deviceCode).map(g => g.key);
-      desc = `系统设备 [${params.deviceCode}] (${pushedKeys.length}组)`;
+      const devName = catalog.devices.find(d => d.code === params.deviceCode)?.name || params.deviceCode;
+      desc = `${devName} [${params.deviceCode}] (${pushedKeys.length}组)`;
     } else if (params.mode === 'single') {
       pushedKeys = [params.groupKey];
       desc = `单组 [${params.groupKey}]`;
@@ -561,7 +582,7 @@
     } else if (params.mode === 'gy') {
       toast(`⚡ 成功向平台发布 46 组工艺算法结果！已切换至工艺报文与矩阵筛选`);
     } else if (params.mode === 'all') {
-      toast(`⚡ 成功向平台发布全量 85 组算法结果 (39 机械 + 46 工艺)！`);
+      toast(`⚡ 成功向平台发布全厂全部设备 85 组算法结果 (39 机械 + 46 工艺)！`);
     } else if (params.mode === 'device') {
       toast(`⚡ 成功发布系统 [${params.deviceCode}] 下的 ${receipt.totalGroups} 组算法结果！`);
     } else if (params.mode === 'selected') {
@@ -572,15 +593,6 @@
       toast(`⚡ 成功发布 ${receipt.totalGroups} 组算法结果！`);
     }
   }
-
-  $('pushAllBtn').onclick = () => action(async () => {
-    updateCategoryPushButtons(null);
-    switchInspectorTab('receipt');
-    matrixFilter = 'all';
-    updateMatrixFilterPills();
-    renderMatrix();
-    await pushAlgorithms({ mode: 'all' });
-  }, $('pushAllBtn'));
 
   $('pushJxBtn').onclick = () => action(async () => {
     updateCategoryPushButtons('jx');
@@ -600,19 +612,21 @@
     await pushAlgorithms({ mode: 'gy' });
   }, $('pushGyBtn'));
 
-  $('pushDeviceBtn').onclick = () => action(async () => {
-    const dev = $('algoDeviceFilter').value;
-    if (dev !== 'all') {
-      matrixFilter = dev;
+  const pushDevBtn = $('pushDeviceBtn');
+  if (pushDevBtn) {
+    pushDevBtn.onclick = () => action(async () => {
+      const dev = $('algoDeviceFilter').value;
+      if (dev !== 'all') {
+        matrixFilter = dev;
+      } else {
+        matrixFilter = 'all';
+      }
       updateMatrixFilterPills();
       renderMatrix();
-    }
-    const devOption = $('algoDeviceFilter').options[$('algoDeviceFilter').selectedIndex];
-    const devLabel = devOption ? devOption.text.split('(')[0].trim() : dev;
-    await pushAlgorithms(dev === 'all' ? { mode: 'all' } : { mode: 'device', deviceCode: dev });
-    updateCategoryPushButtons('device');
-    $('pushDeviceBtn').innerHTML = `<span>● 已推 ${dev}</span>`;
-  }, $('pushDeviceBtn'));
+      await pushAlgorithms(dev === 'all' ? { mode: 'all' } : { mode: 'device', deviceCode: dev });
+      updateCategoryPushButtons('device');
+    }, pushDevBtn);
+  }
 
   const pushSelBtn = $('pushSelectedBtn');
   if (pushSelBtn) {
@@ -621,7 +635,6 @@
       const keys = Array.from(selectedKeys);
       await pushAlgorithms({ mode: 'selected', groupKeys: keys });
       updateCategoryPushButtons('selected');
-      pushSelBtn.innerHTML = `<span>● 已推勾选 (${keys.length}组)</span>`;
     }, pushSelBtn);
   }
 
