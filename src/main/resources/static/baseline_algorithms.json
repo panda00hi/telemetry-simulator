@@ -12257,6 +12257,34 @@
       "length": 2
     },
     {
+      "key": "FTGT|CALCINER|PROCESS_ANALYSIS_V1",
+      "deviceCode": "FTGT",
+      "deviceName": "炉尾气处理系统",
+      "componentCode": "CALCINER",
+      "componentName": "焙烧炉",
+      "algorithmCode": "PROCESS_ANALYSIS_V1",
+      "sourceType": "plc",
+      "type": "process",
+      "scoreMetric": "FTGT_CALCINER_PROCESS",
+      "features": [
+        {
+          "id": "20258",
+          "code": "CALCINER_SCR_TRQ",
+          "name": "螺杆扭矩",
+          "seq": 0,
+          "unit": "",
+          "points": [
+            {
+              "id": 1393,
+              "code": "PLC_FTGT_SCR_TRQ_1",
+              "name": "螺杆运行扭矩"
+            }
+          ]
+        }
+      ],
+      "length": 1
+    },
+    {
       "key": "CAS|V126|PROCESS_ANALYSIS_V1",
       "deviceCode": "CAS",
       "deviceName": "压空系统",

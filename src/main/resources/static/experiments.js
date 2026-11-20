@@ -102,6 +102,22 @@
     if (!catalog) return;
     $('algoActiveBadge').textContent = `${catalog.groups.length} 组算法字典已就绪 (${catalog.devices.length}大系统)`;
 
+    // 动态同步分类触发按钮的组数
+    const jxCount = catalog.groups.filter(g => g.sourceType !== 'plc' && !g.algorithmCode.includes('PROCESS')).length;
+    const gyCount = catalog.groups.filter(g => g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS')).length;
+    const jxBtnSpan = $('pushJxBtn')?.querySelector('span');
+    if (jxBtnSpan) jxBtnSpan.textContent = `仅推机械 (${jxCount} 组)`;
+    const gyBtnSpan = $('pushGyBtn')?.querySelector('span');
+    if (gyBtnSpan) gyBtnSpan.textContent = `仅推工艺 (${gyCount} 组)`;
+
+    // 动态同步筛选胶囊的组数
+    const allPill = document.querySelector('[data-algo-filter="all"]');
+    if (allPill) allPill.textContent = `全部 (${catalog.groups.length})`;
+    const jxPill = document.querySelector('[data-algo-filter="mechanical"]');
+    if (jxPill) jxPill.textContent = `机械 (${jxCount})`;
+    const gyPill = document.querySelector('[data-algo-filter="process"]');
+    if (gyPill) gyPill.textContent = `工艺 (${gyCount})`;
+
     // 填充按设备推送下拉选框
     const devFilter = $('algoDeviceFilter');
     if (devFilter) {
@@ -126,7 +142,7 @@
 
   $('loadAlgoBaselineBtn').onclick = () => {
     loadAlgorithmBaseline();
-    toast('已重新载入全厂 85 组算法基准字典');
+    toast(`已重新载入全厂 ${catalog?.groups?.length || 86} 组算法基准字典`);
   };
 
   $('loadCatalog').onclick = () => action(async () => {
@@ -542,10 +558,10 @@
     let desc = '';
     if (params.mode === 'jx') {
       pushedKeys = catalog.groups.filter(g => g.sourceType !== 'plc' && !g.algorithmCode.includes('PROCESS')).map(g => g.key);
-      desc = '机械算法 (39组)';
+      desc = `机械算法 (${pushedKeys.length}组)`;
     } else if (params.mode === 'gy') {
       pushedKeys = catalog.groups.filter(g => g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS')).map(g => g.key);
-      desc = '工艺算法 (46组)';
+      desc = `工艺算法 (${pushedKeys.length}组)`;
     } else if (params.mode === 'all') {
       pushedKeys = catalog.groups.map(g => g.key);
       desc = `全厂全部设备 (${pushedKeys.length}组)`;
@@ -578,11 +594,11 @@
     renderInspector();
 
     if (params.mode === 'jx') {
-      toast(`⚡ 成功向平台发布 39 组机械算法结果！已切换至机械报文与矩阵筛选`);
+      toast(`⚡ 成功向平台发布 ${pushedKeys.length} 组机械算法结果！已切换至机械报文与矩阵筛选`);
     } else if (params.mode === 'gy') {
-      toast(`⚡ 成功向平台发布 46 组工艺算法结果！已切换至工艺报文与矩阵筛选`);
+      toast(`⚡ 成功向平台发布 ${pushedKeys.length} 组工艺算法结果！已切换至工艺报文与矩阵筛选`);
     } else if (params.mode === 'all') {
-      toast(`⚡ 成功向平台发布全厂全部设备 85 组算法结果 (39 机械 + 46 工艺)！`);
+      toast(`⚡ 成功向平台发布全厂全部设备 ${pushedKeys.length} 组算法结果！`);
     } else if (params.mode === 'device') {
       toast(`⚡ 成功发布系统 [${params.deviceCode}] 下的 ${receipt.totalGroups} 组算法结果！`);
     } else if (params.mode === 'selected') {

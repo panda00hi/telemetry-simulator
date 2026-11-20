@@ -652,9 +652,9 @@
         <div style="display:flex; align-items:center; gap:8px;">
           <h2>
             <svg class="icon"><use href="#icon-cpu"></use></svg>
-            <span>全厂 85 组算法统一推流与特征仿真</span>
+            <span>全厂 86 组算法统一推流与特征仿真</span>
           </h2>
-          <span id="algoActiveBadge" class="badge-tag info">85 组算法字典已就绪</span>
+          <span id="algoActiveBadge" class="badge-tag info">86 组算法字典已就绪</span>
           <button id="algoBrokerBadge" class="badge-tag" type="button" style="cursor:pointer;" title="点击一键连接/断开 MQTT">
             <span class="status-dot"></span>
             <span id="algoBrokerText">MQTT 连接中...</span>
@@ -664,7 +664,7 @@
         <div style="display:flex; gap:6px;">
           <button id="loadAlgoBaselineBtn" class="ghost-btn sm">
             <svg class="icon sm"><use href="#icon-refresh-cw"></use></svg>
-            <span>载入 85 组基准</span>
+            <span>载入 86 组基准</span>
           </button>
           <button id="loadCatalog" class="ghost-btn sm" style="color:var(--accent); border-color:var(--accent);">
             <svg class="icon sm"><use href="#icon-server"></use></svg>
@@ -684,14 +684,14 @@
                 <span>仅推机械 (39 组)</span>
               </button>
               <button id="pushGyBtn" class="ghost-btn-strong">
-                <span>仅推工艺 (46 组)</span>
+                <span>仅推工艺 (47 组)</span>
               </button>
 
               <span class="sep" style="color:var(--border); margin:0 2px;">|</span>
 
               <label for="algoDeviceFilter" style="font-size:11px; color:var(--text-muted); font-weight:600;">按设备:</label>
               <select id="algoDeviceFilter" style="height:30px; font-size:11px; padding:0 8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main);">
-                <option value="all">全厂全部设备 (85 组)</option>
+                <option value="all">全厂全部设备 (86 组)</option>
               </select>
               <button id="pushDeviceBtn" class="ghost-btn-strong" style="height:30px;">
                 <span>⚡ 推送所选</span>
@@ -775,16 +775,16 @@
           </div>
         </div>
 
-        <!-- 3. 全厂 85 组算法矩阵与检索视图 -->
+        <!-- 3. 全厂 86 组算法矩阵与检索视图 -->
         <div class="algo-matrix-panel">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
-              <span class="deck-section-title" style="margin:0; border:none; padding:0;">全厂算法全景矩阵 <span id="algoListCount" class="count-chip">85</span></span>
+              <span class="deck-section-title" style="margin:0; border:none; padding:0;">全厂算法全景矩阵 <span id="algoListCount" class="count-chip">86</span></span>
               <span id="algoPushedSummaryBadge" class="badge-tag mono" style="display:none; font-size:10px;"></span>
               <div class="filter-pills" style="display:flex; gap:4px;">
-                <button type="button" class="active" data-algo-filter="all">全部 (85)</button>
+                <button type="button" class="active" data-algo-filter="all">全部 (86)</button>
                 <button type="button" data-algo-filter="mechanical">机械 (39)</button>
-                <button type="button" data-algo-filter="process">工艺 (46)</button>
+                <button type="button" data-algo-filter="process">工艺 (47)</button>
                 <span class="sep" style="color:var(--border);">|</span>
                 <button type="button" data-algo-filter="FEED">供料 FEED</button>
                 <button type="button" data-algo-filter="FILT">过滤 FILT</button>
@@ -1115,7 +1115,7 @@
   <div id="toast" class="notice-toast" hidden></div>
 
   <!-- 脚本 (附带版本号强防缓存) -->
-  <script src="/app.js?v=2.9.3"></script>
-  <script src="/experiments.js?v=2.9.3"></script>
+  <script src="/app.js?v=2.9.4"></script>
+  <script src="/experiments.js?v=2.9.4"></script>
 </body>
 </html>

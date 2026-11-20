@@ -286,17 +286,17 @@ class AlgorithmTest {
     }
 
     @Test
-    void defaultBaselineCatalogLoadsAll85GroupsAnd764Features() {
+    void defaultBaselineCatalogLoadsAll86GroupsAnd765Features() {
         var algorithms = new AlgorithmManager(new PlatformManager(mapper));
         var catalog = algorithms.defaultCatalog();
         assertNotNull(catalog);
-        assertEquals(85, catalog.groups().size());
+        assertEquals(86, catalog.groups().size());
         int totalFeatures = catalog.groups().stream().mapToInt(g -> g.features().size()).sum();
-        assertEquals(764, totalFeatures);
+        assertEquals(765, totalFeatures);
         long mechGroups = catalog.groups().stream().filter(g -> !"plc".equalsIgnoreCase(g.sourceType()) && !g.algorithmCode().contains("PROCESS")).count();
         long gyGroups = catalog.groups().stream().filter(g -> "plc".equalsIgnoreCase(g.sourceType()) || g.algorithmCode().contains("PROCESS")).count();
         assertEquals(39, mechGroups);
-        assertEquals(46, gyGroups);
+        assertEquals(47, gyGroups);
     }
 
     void await(BooleanSupplier condition) {
