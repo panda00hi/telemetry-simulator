@@ -67,13 +67,21 @@ for (const p of projects) {
     p.assets.collectors = p.assets.collectors.filter(c => c.code !== 'PLC_FLOOR_03');
   }
   if (p.assets?.points) {
-    p.assets.points = p.assets.points.filter(pt => pt.collectorCode !== 'PLC_FLOOR_03' && pt.collectorId !== '10');
+    p.assets.points = p.assets.points.filter(pt => pt.collectorCode !== 'PLC_FLOOR_03');
   }
   if (Array.isArray(p.selected)) {
     p.selected = p.selected.filter(code => code !== 'PLC_FLOOR_03');
   }
   if (p.configs && p.configs['PLC_FLOOR_03']) {
     delete p.configs['PLC_FLOOR_03'];
+  }
+
+  // 修复历史缓存可能误将 4 楼 PLC (PLC_FLOOR_04) 测点过滤清空的问题：若 4 楼 PLC 测点数为 0，重置资产以重新载入完整生产基线
+  if (p.assets?.collectors?.some(c => c.code === 'PLC_FLOOR_04')) {
+    const p4Points = (p.assets.points || []).filter(pt => pt.collectorCode === 'PLC_FLOOR_04' || pt.collectorId === '10');
+    if (p4Points.length === 0) {
+      p.assets = null;
+    }
   }
 
   // 仅在采集器配置缺失采样参数时补充默认规范，严格保留用户的自定义编辑（如开发调测降采样点数或低频PLC周期）
