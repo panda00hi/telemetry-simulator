@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FieldLab — 工业遥测数采与算法仿真工作台</title>
-  <link rel="stylesheet" href="/style.css?v=2.9.1">
+  <link rel="stylesheet" href="/style.css?v=2.9.8">
 </head>
 <body>
 
@@ -799,8 +799,8 @@
             </search>
           </div>
 
-          <div class="table-container" style="max-height:280px; overflow-y:auto;">
-            <table class="channel-table">
+          <div class="table-container" style="max-height:280px; overflow:auto;">
+            <table class="channel-table" style="min-width:880px;">
               <thead>
                 <tr>
                   <th style="width:36px; text-align:center;"><input type="checkbox" id="algoSelectAll" title="全选当前列表" style="cursor:pointer; width:13px; height:13px; accent-color:var(--accent);"></th>
@@ -1114,105 +1114,148 @@
   <!-- 算法部件故障注入配置对话框 -->
   <dialog id="faultDialog" class="modal-dialog">
     <form id="faultForm">
-      <div class="dialog-title">
-        <span style="display:flex; align-items:center; gap:6px;">
-          <svg class="icon"><use href="#icon-alert"></use></svg>
-          <span id="faultDialogTitle">部件算法故障注入设置</span>
-        </span>
-        <button type="button" id="closeFaultDialog" class="ghost-btn sm icon-btn" aria-label="关闭">
+      <!-- 头部：标题与关闭按钮 -->
+      <div class="dialog-title" style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="modal-icon-badge">
+            <svg class="icon sm" style="width:15px; height:15px;"><use href="#icon-alert"></use></svg>
+          </span>
+          <div>
+            <div style="font-weight:700; font-size:13px; color:var(--text-main);">算法部件故障注入配置</div>
+            <div style="font-size:10px; color:var(--text-muted);">配置部件级故障标记、健康状态降级、延迟触发与自愈时长</div>
+          </div>
+        </div>
+        <button type="button" id="closeFaultDialog" class="ghost-btn sm icon-btn" aria-label="关闭" style="height:26px; width:26px; padding:0; display:inline-flex; align-items:center; justify-content:center;">
           <svg class="icon sm"><use href="#icon-x"></use></svg>
         </button>
       </div>
 
-      <div style="display:flex; flex-direction:column; gap:10px;">
-        <!-- 部件基本信息卡片 -->
-        <div style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px; font-size:12px;">
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <!-- 1. 当前目标部件卡片 -->
+        <div style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:var(--radius-md); padding:10px 12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <div><strong id="faultCompName">供料草酸计量泵</strong> <span id="faultCompCode" class="mono" style="color:var(--text-muted); font-size:11px;">(FEED_P221)</span></div>
-            <span id="faultCompTypeBadge" class="badge-tag daq">机械 JX</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <strong id="faultCompName" style="font-size:13px; color:var(--text-main);">供料草酸计量泵</strong>
+              <span id="faultCompCode" class="mono" style="color:var(--text-muted); font-size:11px; background:var(--surface); border:1px solid var(--border); padding:1px 6px; border-radius:var(--radius-sm);">(FEED_P221)</span>
+            </div>
+            <span id="faultCompTypeBadge" class="badge-tag daq" style="font-size:10px;">机械 JX · 板卡源</span>
           </div>
-          <div style="font-size:11px; color:var(--text-muted);">
-            <span>所属设备: <strong id="faultDevName" style="color:var(--text-main);">供料系统 (FEED)</strong></span> · 
-            <span>算法模型: <span id="faultAlgoCode" class="mono">MECHANICAL_ANALYSIS_V1</span></span>
+          <div style="display:flex; gap:12px; font-size:11px; color:var(--text-muted); margin-top:4px;">
+            <span>所属系统: <strong id="faultDevName" style="color:var(--text-main);">供料系统 (FEED)</strong></span>
+            <span>算法模型: <span id="faultAlgoCode" class="mono" style="color:var(--text-main);">MECHANICAL_ANALYSIS_V1</span></span>
           </div>
         </div>
 
-        <!-- 针对工艺算法 (GY) 的合规提示条 -->
-        <div id="faultGyWarningNotice" style="display:none; background:rgba(234, 179, 8, 0.12); border:1px solid #eab308; border-radius:var(--radius-sm); padding:8px 10px; font-size:11px; color:#ca8a04; line-height:1.4;">
-          ⚠️ <strong>平台协议红线</strong>：工艺算法 (gy) 严格不允许包含 <code>healthState</code> 和 <code>faultAlarmFlag</code> 字段（wd-process 契约会拒绝整包）。故障将通过降低综合评分（如 40 分）及工艺多维特征指标异常进行模拟。
+        <!-- 针对工艺算法 (GY) 的合规警示卡片 -->
+        <div id="faultGyWarningNotice" style="display:none; background:rgba(245, 158, 11, 0.08); border:1px solid var(--warning); border-radius:var(--radius-sm); padding:8px 12px; font-size:11px; color:var(--warning); line-height:1.5;">
+          <strong>⚠️ 平台协议规范声明 (Process Protocol Rules)</strong><br>
+          工艺算法 (<code>gy</code>) 严格禁止携带 <code>healthState</code> 与 <code>faultAlarmFlag</code> 字段。模拟器将自动降权综合效能评分并驱动工艺指标超标，既满足故障模拟演练，又严格符合主系统契约。
         </div>
 
-        <!-- 故障配置表单 -->
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:4px 0;">
-          <label style="display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer;">
-            <input type="checkbox" id="faultEnableSwitch" checked style="width:15px; height:15px; accent-color:var(--negative);">
-            <span>启用部件故障注入</span>
+        <!-- 2. 启用故障模拟开关卡片 -->
+        <div style="display:flex; align-items:center; justify-content:space-between; background:var(--surface-subtle); border:1px solid var(--border); border-radius:var(--radius-md); padding:10px 12px;">
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <strong style="font-size:12px; color:var(--text-main);">启用该部件故障模拟</strong>
+            <span style="font-size:10px; color:var(--text-muted);">开启后推流与点发输出设定的故障数据；关闭则恢复基线正常</span>
+          </div>
+          <label style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="faultEnableSwitch" checked style="width:16px; height:16px; accent-color:var(--danger); cursor:pointer;">
+            <span id="faultEnableSwitchLabel" class="badge error mono" style="font-size:11px;">已启用故障</span>
           </label>
-          <span style="font-size:11px; color:var(--text-muted);">默认正常，开启后推送故障数据</span>
         </div>
 
-        <div id="faultFieldsGroup" style="display:flex; flex-direction:column; gap:10px;">
-          <!-- 故障标记 & 机械健康状态 -->
-          <div id="faultMechanicalFields" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <!-- 3. 表单核心参数区 (启用时高亮，禁用时半透明) -->
+        <div id="faultFieldsGroup" style="display:flex; flex-direction:column; gap:12px; transition:opacity var(--transition-fast);">
+          
+          <!-- 机械健康状态 & 故障标记 (机械专有) -->
+          <div id="faultMechanicalFields" style="display:flex; flex-direction:column; gap:10px;">
+            <!-- 健康状态 4 胶囊 -->
             <div class="field-block">
-              <label for="faultAlarmFlagSelect">故障标记 (faultAlarmFlag)</label>
-              <select id="faultAlarmFlagSelect" style="width:100%; height:30px; font-size:11px; padding:0 8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main);">
-                <option value="1" selected>1 · 故障报警 (产生故障记录)</option>
-                <option value="0">0 · 正常 (故障消除/正常运转)</option>
-              </select>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <label style="font-weight:600; color:var(--text-main); font-size:11px;">健康状态 (healthState)</label>
+                <span id="faultHealthLabel" class="mono" style="font-size:11px; font-weight:700; color:var(--danger);">3 · 报警 (Alarm)</span>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
+                <button type="button" class="health-pill opt-0" data-fault-health="0">0 · 正常</button>
+                <button type="button" class="health-pill opt-1" data-fault-health="1">1 · 关注</button>
+                <button type="button" class="health-pill opt-2" data-fault-health="2">2 · 预警</button>
+                <button type="button" class="health-pill opt-3 active" data-fault-health="3">3 · 报警</button>
+              </div>
+              <input type="hidden" id="faultHealthStateSelect" value="3">
             </div>
+
+            <!-- 故障标记按钮组 -->
             <div class="field-block">
-              <label for="faultHealthStateSelect">健康状态 (healthState)</label>
-              <select id="faultHealthStateSelect" style="width:100%; height:30px; font-size:11px; padding:0 8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main);">
-                <option value="3" selected>3 · 报警 (Alarm)</option>
-                <option value="2">2 · 预警 (Warning)</option>
-                <option value="1">1 · 关注 (Attention)</option>
-                <option value="0">0 · 正常 (Normal)</option>
-              </select>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <label style="font-weight:600; color:var(--text-main); font-size:11px;">故障标记 (faultAlarmFlag)</label>
+                <span style="font-size:10px; color:var(--text-muted);">1 产生故障记录；0 为正常</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <button type="button" id="faultFlagBtn1" class="ghost-btn sm active" style="height:28px; font-size:11px; font-weight:700; color:var(--danger); border-color:var(--danger); background:var(--danger-subtle);">🔴 1 · 故障报警</button>
+                <button type="button" id="faultFlagBtn0" class="ghost-btn sm" style="height:28px; font-size:11px;">🟢 0 · 正常无故障</button>
+              </div>
+              <input type="hidden" id="faultAlarmFlagSelect" value="1">
             </div>
           </div>
 
-          <!-- 延迟与持续时间 (定时生命周期状态机) -->
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <div class="field-block">
-              <label for="faultDelayInput">触发延迟 (秒)</label>
-              <input id="faultDelayInput" type="number" min="0" max="86400" step="1" value="0" placeholder="0 表示立即生效">
-              <span style="font-size:10px; color:var(--text-muted);">持续推流或点发多久后触发故障</span>
+          <!-- 延迟与持续时间 (状态机时间窗) -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="field-block" style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label for="faultDelayInput" style="font-weight:600; color:var(--text-main); font-size:11px;">触发延迟 (秒)</label>
+                <span style="font-size:9px; color:var(--text-muted);">0 为立即生效</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
+                <input id="faultDelayInput" type="number" min="0" max="86400" step="1" value="0" style="flex:1; height:28px; font-family:var(--font-mono); font-size:12px; font-weight:700; padding:0 8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main);">
+                <span style="font-size:11px; color:var(--text-muted); font-weight:600;">秒</span>
+              </div>
+              <span style="font-size:9px; color:var(--text-muted); margin-top:3px;">推流开始后延时多久触发故障</span>
             </div>
-            <div class="field-block">
-              <label for="faultDurationInput">持续时长 (秒)</label>
-              <input id="faultDurationInput" type="number" min="0" max="86400" step="1" value="0" placeholder="0 表示一直故障">
-              <span style="font-size:10px; color:var(--text-muted);">0 为一直故障；&gt;0 到期后自动恢复正常</span>
+
+            <div class="field-block" style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label for="faultDurationInput" style="font-weight:600; color:var(--text-main); font-size:11px;">持续时长 (秒)</label>
+                <span style="font-size:9px; color:var(--text-muted);">0 为永久故障</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
+                <input id="faultDurationInput" type="number" min="0" max="86400" step="1" value="0" style="flex:1; height:28px; font-family:var(--font-mono); font-size:12px; font-weight:700; padding:0 8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main);">
+                <span style="font-size:11px; color:var(--text-muted); font-weight:600;">秒</span>
+              </div>
+              <span style="font-size:9px; color:var(--text-muted); margin-top:3px;">&gt;0 时到期后自动恢复正常自愈</span>
             </div>
           </div>
 
-          <!-- 故障评分设定 -->
+          <!-- 故障评分微调 (推杆 + 数字联动) -->
           <div class="field-block">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label for="faultScoreInput">故障期间评分 (0~100)</label>
-              <span id="faultScorePreview" class="mono" style="font-size:11px; color:var(--negative); font-weight:700;">30.0 分</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label for="faultScoreRange" style="font-weight:600; color:var(--text-main); font-size:11px;">故障期间健康度/效能评分 (0~100 分)</label>
+              <span id="faultScorePreview" class="badge error mono" style="font-size:11px; font-weight:700;">28.0 分 · 报警区</span>
             </div>
-            <input id="faultScoreInput" type="number" min="0" max="100" step="0.5" value="30.0">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <input id="faultScoreRange" type="range" min="0" max="100" step="0.5" value="28.0" style="flex:1; accent-color:var(--danger); cursor:pointer;">
+              <input id="faultScoreInput" type="number" min="0" max="100" step="0.5" value="28.0" style="width:65px; height:28px; text-align:center; font-family:var(--font-mono); font-size:12px; font-weight:700; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main);">
+            </div>
           </div>
 
           <!-- 快捷一键预设方案 -->
-          <div style="margin-top:2px;">
-            <div style="font-size:10px; color:var(--text-muted); margin-bottom:4px; font-weight:600;">快捷故障预设:</div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" id="presetFaultPermanent" class="ghost-btn sm" style="font-size:10px; padding:2px 8px;">🔴 立即永久报警 (0s延迟/一直故障)</button>
-              <button type="button" id="presetFaultTransient" class="ghost-btn sm" style="font-size:10px; padding:2px 8px;">⏱ 5s后触发报警 (持续15s后恢复)</button>
-              <button type="button" id="presetFaultRecover" class="ghost-btn sm" style="font-size:10px; padding:2px 8px;">🟢 恢复正常平稳 (消除故障)</button>
+          <div style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px;">
+            <div style="font-size:10px; color:var(--text-muted); margin-bottom:6px; font-weight:600;">快捷一键预设方案:</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+              <button type="button" id="presetFaultPermanent" class="ghost-btn sm" style="font-size:10px; padding:4px 6px; text-align:center; white-space:nowrap;">🔴 立即永久报警</button>
+              <button type="button" id="presetFaultTransient" class="ghost-btn sm" style="font-size:10px; padding:4px 6px; text-align:center; white-space:nowrap;">⏱ 5s触发(持续15s)</button>
+              <button type="button" id="presetFaultRecover" class="ghost-btn sm" style="font-size:10px; padding:4px 6px; text-align:center; white-space:nowrap;">🟢 恢复正常平稳</button>
             </div>
           </div>
         </div>
 
         <input type="hidden" id="faultTargetKey" value="">
 
-        <div class="dialog-actions" style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
-          <button type="button" id="clearComponentFaultBtn" class="ghost-btn" style="color:var(--text-muted); font-size:11px;">清除该部件配置</button>
-          <div style="display:flex; gap:6px;">
-            <button type="button" id="cancelFaultDialog" class="ghost-btn">取消</button>
-            <button type="submit" id="saveFaultBtn" class="btn-primary-hero sm" style="height:32px;">保存配置</button>
+        <!-- 底部操作区 -->
+        <div class="dialog-actions" style="margin-top:6px; padding-top:12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+          <button type="button" id="clearComponentFaultBtn" class="ghost-btn danger" style="height:30px; font-size:11px; padding:0 10px;">清除配置 (恢复基准)</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="cancelFaultDialog" class="ghost-btn" style="height:30px; font-size:11px; padding:0 12px;">取消</button>
+            <button type="submit" id="saveFaultBtn" class="btn-primary-hero sm" style="height:30px; font-size:11px; padding:0 16px;">保存配置并生效</button>
           </div>
         </div>
       </div>
@@ -1223,7 +1266,7 @@
   <div id="toast" class="notice-toast" hidden></div>
 
   <!-- 脚本 (附带版本号强防缓存) -->
-  <script src="/app.js?v=2.9.5"></script>
-  <script src="/experiments.js?v=2.9.5"></script>
+  <script src="/app.js?v=2.9.8"></script>
+  <script src="/experiments.js?v=2.9.8"></script>
 </body>
 </html>

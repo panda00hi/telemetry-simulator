@@ -227,12 +227,12 @@
       if (hasFault) {
         if (isPlc) {
           score = cf.score != null ? cf.score : 52.0;
-          anomalyNote = '<span style="color:var(--negative); font-size:9px;">[设定异常]</span>';
+          anomalyNote = '<span style="color:var(--danger); font-size:9px;">[设定异常]</span>';
           healthTag = `<span class="badge error mono" style="font-size:9px; cursor:pointer;" data-fault-btn="${escapeHtml(g.key)}" title="工艺效能异常 (延时${cf.delaySeconds||0}s, 持续${cf.durationSeconds ? cf.durationSeconds+'s' : '永久'})">🔴 效能异常${cf.delaySeconds ? `(${cf.delaySeconds}s后)` : ''}</span>`;
         } else {
           health = cf.healthState != null ? cf.healthState : 3;
           score = cf.score != null ? cf.score : (health >= 3 ? 28.0 : (health === 2 ? 42.0 : 65.0));
-          anomalyNote = `<span style="color:var(--negative); font-size:9px;">[设定${health === 3 ? '报警' : '预警'}]</span>`;
+          anomalyNote = `<span style="color:var(--danger); font-size:9px;">[设定${health === 3 ? '报警' : '预警'}]</span>`;
           const hText = healthNames[health]?.split('·')[1]?.trim() || health;
           healthTag = `<span class="badge ${health >= 3 ? 'error' : (health === 2 ? 'warning' : 'info')} mono" style="font-size:9px; cursor:pointer;" data-fault-btn="${escapeHtml(g.key)}" title="故障已注入 (标记:${cf.faultAlarmFlag}, 状态:${health}, 延时${cf.delaySeconds||0}s, 持续${cf.durationSeconds ? cf.durationSeconds+'s' : '永久'})">🔴 故障[${hText}]${cf.delaySeconds ? `(${cf.delaySeconds}s后)` : ''}</span>`;
         }
@@ -241,9 +241,9 @@
         if ((currentScenario === 'pump_cavitation' || currentScenario === 'bearing_warn') && (g.deviceCode.includes('FEED') || g.key.includes('P221'))) {
           score = 42.0; health = 2; anomalyNote = '<span style="color:var(--warning); font-size:9px;">[气蚀预警]</span>';
         } else if ((currentScenario === 'vacuum_anomaly' || currentScenario === 'preheater_plug') && (g.deviceCode.includes('FILT') || g.key.includes('V116'))) {
-          score = 52.0; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[真空异常]</span>';
+          score = 52.0; anomalyNote = '<span style="color:var(--danger); font-size:9px;">[真空异常]</span>';
         } else if ((currentScenario === 'exhaust_alarm' || currentScenario === 'cooler_alarm') && (g.deviceCode.includes('FTGT') || g.key.includes('W406'))) {
-          score = 28.0; health = 3; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[风机报警]</span>';
+          score = 28.0; health = 3; anomalyNote = '<span style="color:var(--danger); font-size:9px;">[风机报警]</span>';
         }
 
         healthTag = isPlc
@@ -269,7 +269,7 @@
         <td>${healthTag}</td>
         <td style="text-align:right;">
           <div style="display:flex; align-items:center; justify-content:flex-end; gap:4px;">
-            <button class="ghost-btn" style="height:22px; font-size:10px; padding:0 6px; ${hasFault ? 'color:var(--negative); border-color:var(--negative); font-weight:700;' : ''}" data-fault-btn="${escapeHtml(g.key)}" title="点击配置部件故障注入参数">⚙️ ${hasFault ? '已设故障' : '故障'}</button>
+            <button class="ghost-btn" style="height:22px; font-size:10px; padding:0 6px; ${hasFault ? 'color:var(--danger); border-color:var(--danger); font-weight:700; background:var(--danger-subtle);' : ''}" data-fault-btn="${escapeHtml(g.key)}" title="点击配置部件故障注入参数">⚙️ ${hasFault ? '已设故障' : '故障'}</button>
             ${isPushed ? '<span class="pushed-badge">● 已推送</span>' : '<span style="font-size:10px; color:var(--text-faint); margin-right:2px;">待推</span>'}
             <button class="ghost-btn" style="height:22px; font-size:10px; padding:0 6px;" data-push-single="${escapeHtml(g.key)}">${isPushed ? '重推' : '单组'}</button>
           </div>
@@ -844,6 +844,76 @@
   // ==========================================
   // 部件算法故障注入设置面板 (Fault Injection Modal)
   // ==========================================
+  function setDialogHealthState(h) {
+    const val = Number(h);
+    if ($('faultHealthStateSelect')) $('faultHealthStateSelect').value = val;
+    document.querySelectorAll('[data-fault-health]').forEach(b => {
+      b.classList.toggle('active', b.dataset.faultHealth === String(val));
+    });
+    const label = $('faultHealthLabel');
+    if (label) {
+      label.textContent = healthNames[val] || val;
+      label.style.color = val === 0 ? 'var(--success)' : val === 1 ? 'var(--accent)' : val === 2 ? 'var(--warning)' : 'var(--danger)';
+    }
+    // 联动设置故障标记
+    if (val >= 2) {
+      setDialogFaultFlag(1);
+    } else if (val === 0) {
+      setDialogFaultFlag(0);
+    }
+  }
+
+  function setDialogFaultFlag(flag) {
+    const f = Number(flag);
+    if ($('faultAlarmFlagSelect')) $('faultAlarmFlagSelect').value = f;
+    const btn1 = $('faultFlagBtn1');
+    const btn0 = $('faultFlagBtn0');
+    if (btn1 && btn0) {
+      btn1.classList.toggle('active', f === 1);
+      btn0.classList.toggle('active', f === 0);
+      btn1.style.background = f === 1 ? 'var(--danger-subtle)' : '';
+      btn1.style.borderColor = f === 1 ? 'var(--danger)' : '';
+      btn1.style.color = f === 1 ? 'var(--danger)' : '';
+      btn0.style.background = f === 0 ? 'var(--success-subtle)' : '';
+      btn0.style.borderColor = f === 0 ? 'var(--success)' : '';
+      btn0.style.color = f === 0 ? 'var(--success)' : '';
+    }
+  }
+
+  function setDialogScore(scoreVal) {
+    const score = Math.max(0, Math.min(100, Number(scoreVal)));
+    if ($('faultScoreInput')) $('faultScoreInput').value = score.toFixed(1);
+    if ($('faultScoreRange')) $('faultScoreRange').value = score;
+    const preview = $('faultScorePreview');
+    if (preview) {
+      if (score < 60) {
+        preview.className = 'badge error mono';
+        preview.textContent = `${score.toFixed(1)} 分 · 报警区`;
+      } else if (score < 85) {
+        preview.className = 'badge warning mono';
+        preview.textContent = `${score.toFixed(1)} 分 · 预警区`;
+      } else {
+        preview.className = 'badge success mono';
+        preview.textContent = `${score.toFixed(1)} 分 · 正常区`;
+      }
+    }
+  }
+
+  function setDialogEnableSwitch(enabled) {
+    const sw = $('faultEnableSwitch');
+    if (sw) sw.checked = !!enabled;
+    const label = $('faultEnableSwitchLabel');
+    if (label) {
+      label.className = enabled ? 'badge error mono' : 'badge success mono';
+      label.textContent = enabled ? '已启用故障' : '未启用 (基线正常)';
+    }
+    const group = $('faultFieldsGroup');
+    if (group) {
+      group.style.opacity = enabled ? '1' : '0.45';
+      group.style.pointerEvents = enabled ? 'auto' : 'none';
+    }
+  }
+
   function openFaultDialog(groupKey) {
     if (!catalog) return;
     const g = catalog.groups.find(x => x.key === groupKey);
@@ -857,59 +927,84 @@
 
     const isPlc = g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS');
     $('faultCompTypeBadge').className = 'badge-tag ' + (isPlc ? 'plc' : 'daq');
-    $('faultCompTypeBadge').textContent = isPlc ? '工艺 GY' : '机械 JX';
+    $('faultCompTypeBadge').textContent = isPlc ? '工艺 GY · PLC 50ms' : '机械 JX · 板卡 1000ms';
     $('faultGyWarningNotice').style.display = isPlc ? 'block' : 'none';
-    $('faultMechanicalFields').style.display = isPlc ? 'none' : 'grid';
+    $('faultMechanicalFields').style.display = isPlc ? 'none' : 'flex';
 
     const existing = componentFaults.get(groupKey);
-    $('faultEnableSwitch').checked = existing ? !!existing.enabled : true;
-    $('faultAlarmFlagSelect').value = existing ? String(existing.faultAlarmFlag ?? 1) : '1';
-    $('faultHealthStateSelect').value = existing ? String(existing.healthState ?? 3) : '3';
+    setDialogEnableSwitch(existing ? !!existing.enabled : true);
+    setDialogFaultFlag(existing ? (existing.faultAlarmFlag ?? 1) : 1);
+    setDialogHealthState(existing ? (existing.healthState ?? 3) : 3);
     $('faultDelayInput').value = existing ? String(existing.delaySeconds ?? 0) : '0';
     $('faultDurationInput').value = existing ? String(existing.durationSeconds ?? 0) : '0';
-    $('faultScoreInput').value = existing ? String(existing.score ?? (isPlc ? 52.0 : 28.0)) : (isPlc ? 52.0 : 28.0);
-    $('faultScorePreview').textContent = Number($('faultScoreInput').value).toFixed(1) + ' 分';
+    setDialogScore(existing ? (existing.score ?? (isPlc ? 52.0 : 28.0)) : (isPlc ? 52.0 : 28.0));
 
     $('faultDialog').showModal();
   }
 
   $('closeFaultDialog').onclick = () => $('faultDialog').close();
   $('cancelFaultDialog').onclick = () => $('faultDialog').close();
+  $('faultDialog').onclick = (e) => {
+    // 点击遮罩外部关闭
+    const rect = $('faultDialog').getBoundingClientRect();
+    const isInDialog = (rect.top <= e.clientY && e.clientY <= rect.top + rect.height
+      && rect.left <= e.clientX && e.clientX <= rect.left + rect.width);
+    if (!isInDialog) {
+      $('faultDialog').close();
+    }
+  };
+
+  $('faultEnableSwitch').onchange = e => {
+    setDialogEnableSwitch(e.target.checked);
+  };
+
+  document.querySelectorAll('[data-fault-health]').forEach(btn => {
+    btn.onclick = () => {
+      setDialogHealthState(btn.dataset.faultHealth);
+    };
+  });
+
+  $('faultFlagBtn1').onclick = () => setDialogFaultFlag(1);
+  $('faultFlagBtn0').onclick = () => setDialogFaultFlag(0);
+
+  $('faultScoreRange').oninput = e => {
+    setDialogScore(e.target.value);
+  };
   $('faultScoreInput').oninput = e => {
-    $('faultScorePreview').textContent = Number(e.target.value).toFixed(1) + ' 分';
+    setDialogScore(e.target.value);
   };
 
   $('presetFaultPermanent').onclick = () => {
     const isPlc = $('faultCompTypeBadge').textContent.includes('GY');
-    $('faultEnableSwitch').checked = true;
-    $('faultAlarmFlagSelect').value = '1';
-    $('faultHealthStateSelect').value = '3';
+    setDialogEnableSwitch(true);
+    setDialogFaultFlag(1);
+    setDialogHealthState(3);
     $('faultDelayInput').value = '0';
     $('faultDurationInput').value = '0';
-    $('faultScoreInput').value = isPlc ? '52.0' : '28.0';
-    $('faultScorePreview').textContent = (isPlc ? '52.0' : '28.0') + ' 分';
+    setDialogScore(isPlc ? 52.0 : 28.0);
+    toast('已应用预设: 立即永久报警');
   };
 
   $('presetFaultTransient').onclick = () => {
     const isPlc = $('faultCompTypeBadge').textContent.includes('GY');
-    $('faultEnableSwitch').checked = true;
-    $('faultAlarmFlagSelect').value = '1';
-    $('faultHealthStateSelect').value = '3';
+    setDialogEnableSwitch(true);
+    setDialogFaultFlag(1);
+    setDialogHealthState(3);
     $('faultDelayInput').value = '5';
     $('faultDurationInput').value = '15';
-    $('faultScoreInput').value = isPlc ? '52.0' : '28.0';
-    $('faultScorePreview').textContent = (isPlc ? '52.0' : '28.0') + ' 分';
+    setDialogScore(isPlc ? 52.0 : 28.0);
+    toast('已应用预设: 5s后触发报警 (持续15s自愈)');
   };
 
   $('presetFaultRecover').onclick = () => {
     const isPlc = $('faultCompTypeBadge').textContent.includes('GY');
-    $('faultEnableSwitch').checked = false;
-    $('faultAlarmFlagSelect').value = '0';
-    $('faultHealthStateSelect').value = '0';
+    setDialogEnableSwitch(false);
+    setDialogFaultFlag(0);
+    setDialogHealthState(0);
     $('faultDelayInput').value = '0';
     $('faultDurationInput').value = '0';
-    $('faultScoreInput').value = isPlc ? '91.0' : '94.5';
-    $('faultScorePreview').textContent = (isPlc ? '91.0' : '94.5') + ' 分';
+    setDialogScore(isPlc ? 91.0 : 94.5);
+    toast('已应用预设: 恢复正常平稳');
   };
 
   $('clearComponentFaultBtn').onclick = () => {
@@ -934,9 +1029,9 @@
         enabled: true,
         faultAlarmFlag: isPlc ? 0 : Number($('faultAlarmFlagSelect').value),
         healthState: isPlc ? 0 : Number($('faultHealthStateSelect').value),
-        delaySeconds: Number($('faultDelayInput').value || 0),
-        durationSeconds: Number($('faultDurationInput').value || 0),
-        score: Number($('faultScoreInput').value || (isPlc ? 52.0 : 28.0))
+        delaySeconds: Math.max(0, Number($('faultDelayInput').value || 0)),
+        durationSeconds: Math.max(0, Number($('faultDurationInput').value || 0)),
+        score: Math.max(0, Math.min(100, Number($('faultScoreInput').value || (isPlc ? 52.0 : 28.0))))
       });
       const compName = $('faultCompName').textContent;
       toast(`已设置部件 [${compName}] 故障注入: ${isPlc ? '效能异常' : '报警'} (延时${$('faultDelayInput').value}s)`);

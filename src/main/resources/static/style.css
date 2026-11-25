@@ -41,6 +41,7 @@
   --danger: #ef4444;
   --danger-glow: rgba(239, 68, 68, 0.25);
   --danger-subtle: rgba(239, 68, 68, 0.12);
+  --negative: #ef4444;
 
   --purple: #a855f7;
   --purple-glow: rgba(168, 85, 247, 0.25);
@@ -108,6 +109,7 @@
   --danger: #dc2626;
   --danger-glow: rgba(220, 38, 38, 0.15);
   --danger-subtle: #fef2f2;
+  --negative: #dc2626;
 
   --purple: #7c3aed;
   --purple-glow: rgba(124, 58, 237, 0.15);
@@ -2005,28 +2007,35 @@ tr.row-selected {
 }
 
 /* ==========================================================================
-   Settings Modal Dialog
+   Settings & Fault Modal Dialogs
    ========================================================================== */
 dialog#settings,
 dialog#faultDialog,
 dialog.modal-dialog {
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  color: var(--text-main);
-  padding: 20px;
-  width: 520px;
-  max-width: 95vw;
-  box-shadow: var(--shadow-lg);
-  margin: auto;
-  outline: none;
+  position: fixed !important;
+  inset: 0 !important;
+  margin: auto !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: var(--radius-lg) !important;
+  background: var(--surface) !important;
+  color: var(--text-main) !important;
+  padding: 20px 24px !important;
+  width: 540px !important;
+  max-width: calc(100vw - 32px) !important;
+  height: fit-content !important;
+  max-height: calc(100vh - 48px) !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border) !important;
+  outline: none !important;
+  z-index: 9999 !important;
+  overflow-y: auto !important;
 }
 
 dialog#settings::backdrop,
 dialog#faultDialog::backdrop,
 dialog.modal-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.65) !important;
+  backdrop-filter: blur(5px) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
 }
 
 .dialog-title {
@@ -2038,6 +2047,17 @@ dialog.modal-dialog::backdrop {
   margin-bottom: 14px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--border);
+}
+
+.modal-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-subtle);
+  color: var(--danger);
 }
 
 /* Toast Notifications */
