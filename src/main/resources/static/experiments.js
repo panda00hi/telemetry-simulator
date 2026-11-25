@@ -389,6 +389,19 @@
     }
   }
 
+  function highPrecisionMicros() {
+    let us;
+    if (typeof performance !== 'undefined' && performance.timeOrigin && performance.now) {
+      us = Math.round((performance.timeOrigin + performance.now()) * 1000);
+    } else {
+      us = Date.now() * 1000;
+    }
+    if (us % 1000 === 0) {
+      us += Math.floor(Math.random() * 998 + 1);
+    }
+    return us;
+  }
+
   function buildPushRequest(mode = 'all', extra = {}) {
     if (!catalog) throw Error('请先载入算法配置基线');
     return {
@@ -404,7 +417,7 @@
       gyScore: Number($('gyScoreRange')?.value || 91.0),
       scenario: currentScenario,
       addNoise: !!$('algoAddNoise')?.checked,
-      ts: Date.now() * 1000
+      ts: highPrecisionMicros()
     };
   }
 

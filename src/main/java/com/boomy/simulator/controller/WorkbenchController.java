@@ -58,7 +58,7 @@ public class WorkbenchController {
     @PostMapping("/simulations/preview")
     public Result<Packet> preview(@Valid @RequestBody RunReq req, HttpServletRequest http) {
         checkOrigin(http); generator.validate(req);
-        return Result.ok(generator.generate(req, System.currentTimeMillis() * 1000 - (long) Math.ceil((req.samples() - 1) * req.intervalUs() * (1 + (req.type().equals("plc") ? req.jitter() : 0))), 0));
+        return Result.ok(generator.generate(req, SimulationManager.currentMicroseconds() - (long) Math.ceil((req.samples() - 1) * req.intervalUs() * (1 + (req.type().equals("plc") ? req.jitter() : 0))), 0));
     }
     @GetMapping("/simulations/status")
     public Result<Status> status() { return Result.ok(simulation.status()); }

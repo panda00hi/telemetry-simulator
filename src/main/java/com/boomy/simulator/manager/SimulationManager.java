@@ -27,12 +27,14 @@ import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.ConcurrentMap;
 
 @Component
@@ -61,6 +63,28 @@ public class SimulationManager {
     private volatile int algorithmJxIntervalMs = 1000;
     private volatile int algorithmGyIntervalMs = 50;
     private volatile String algorithmLastError = "";
+
+    public static long currentMicroseconds() {
+        Instant now = Instant.now();
+        long micros = now.getEpochSecond() * 1_000_000L + now.getNano() / 1_000L;
+        if (micros % 1000L == 0) {
+            long sub = now.getNano() % 1_000L;
+            micros += (sub != 0 ? sub : ThreadLocalRandom.current().nextLong(1, 1000));
+        }
+        return micros;
+    }
+
+    public static long resolveTimestamp(Long requestedTs) {
+        long nowUs = currentMicroseconds();
+        if (requestedTs == null || requestedTs <= 0) {
+            return nowUs;
+        }
+        if (requestedTs % 1000L == 0) {
+            long sub = nowUs % 1000L;
+            return requestedTs + (sub != 0 ? sub : ThreadLocalRandom.current().nextLong(1, 1000));
+        }
+        return requestedTs;
+    }
 
     public synchronized void connect(BrokerReq req) throws Exception {
         if (jobs.values().stream().anyMatch(j -> j.running) || !algorithmTasks.isEmpty()) throw new IllegalArgumentException("请先停止全部采集器，再切换 MQTT");
@@ -154,7 +178,7 @@ public class SimulationManager {
     }
     public synchronized PushAllReceipt pushAll(PushAllReq req) throws Exception {
         if (client == null || !client.isConnected()) throw new IllegalArgumentException("请先连接 MQTT");
-        long ts = (req.ts() != null && req.ts() > 0) ? req.ts() : System.currentTimeMillis() * 1000L;
+        long ts = resolveTimestamp(req.ts());
         List<Packet> packets = algorithms.buildAllPackets(req, ts);
         List<String> topics = new ArrayList<>();
         int totalGroups = 0, jxCount = 0, gyCount = 0;
@@ -184,7 +208,7 @@ public class SimulationManager {
     }
 
     public List<Packet> previewAll(PushAllReq req) {
-        long ts = (req.ts() != null && req.ts() > 0) ? req.ts() : System.currentTimeMillis() * 1000L;
+        long ts = resolveTimestamp(req.ts());
         return algorithms.buildAllPackets(req, ts);
     }
 
@@ -209,7 +233,7 @@ public class SimulationManager {
                         Thread.sleep(1000);
                         continue;
                     }
-                    long ts = System.currentTimeMillis() * 1000L;
+                    long ts = currentMicroseconds();
                     PushAllReq pushReq = new PushAllReq(req.catalogId(), req.producerCode(), "jx", null, null,
                             req.healthState(), req.faultAlarmFlag(), req.jxScore(), req.gyScore(),
                             req.scenario(), req.addNoise() == null || req.addNoise(), ts);
@@ -256,7 +280,7 @@ public class SimulationManager {
                         Thread.sleep(1000);
                         continue;
                     }
-                    long ts = System.currentTimeMillis() * 1000L;
+                    long ts = currentMicroseconds();
                     PushAllReq pushReq = new PushAllReq(req.catalogId(), req.producerCode(), "gy", null, null,
                             req.healthState(), req.faultAlarmFlag(), req.jxScore(), req.gyScore(),
                             req.scenario(), req.addNoise() == null || req.addNoise(), ts);
@@ -381,7 +405,7 @@ public class SimulationManager {
         void run() {
             long intervalNs = req.publishMs() * 1000000;
             long deadline = System.nanoTime();
-            long start = System.currentTimeMillis() * 1000 - (long) Math.ceil((req.samples() - 1) * req.intervalUs() * (1 + (req.type().equals("plc") ? req.jitter() : 0)));
+            long start = currentMicroseconds() - (long) Math.ceil((req.samples() - 1) * req.intervalUs() * (1 + (req.type().equals("plc") ? req.jitter() : 0)));
             long offset = 0;
             boolean paused = false;
             try {
@@ -392,7 +416,7 @@ public class SimulationManager {
                     }
                     if (paused) {
                         // Resume at current time rather than replaying an unbounded offline backlog.
-                        start = Math.max(start, System.currentTimeMillis() * 1000 - (long) Math.ceil((req.samples() - 1) * req.intervalUs() * (1 + (req.type().equals("plc") ? req.jitter() : 0))));
+                        start = Math.max(start, currentMicroseconds() - (long) Math.ceil((req.samples() - 1) * req.intervalUs() * (1 + (req.type().equals("plc") ? req.jitter() : 0))));
                         deadline = System.nanoTime(); paused = false;
                     }
                     phase = "running";

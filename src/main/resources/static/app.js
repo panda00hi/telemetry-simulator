@@ -1544,10 +1544,12 @@ if ($('toggleDockBtn')) {
 setInterval(() => {
   const liveEl = $('liveMicros');
   if (liveEl) {
-    const nowUs = Date.now() * 1000;
+    const nowUs = (typeof performance !== 'undefined' && performance.timeOrigin)
+      ? Math.round((performance.timeOrigin + performance.now()) * 1000)
+      : Date.now() * 1000;
     liveEl.textContent = nowUs.toLocaleString() + ' μs';
   }
-}, 200);
+}, 100);
 
 // 初始化：优先即时同步后台推流状态，保证刷新页面时状态绝不丢失
 (async () => {
