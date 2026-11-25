@@ -2,6 +2,7 @@ package com.boomy.simulator.manager;
 
 import com.boomy.simulator.model.AlgorithmModels.Catalog;
 import com.boomy.simulator.model.AlgorithmModels.CatalogReq;
+import com.boomy.simulator.model.AlgorithmModels.ComponentFaultConfig;
 import com.boomy.simulator.model.AlgorithmModels.Device;
 import com.boomy.simulator.model.AlgorithmModels.Feature;
 import com.boomy.simulator.model.AlgorithmModels.Group;
@@ -271,6 +272,10 @@ public class AlgorithmManager {
     }
 
     public List<Packet> buildAllPackets(PushAllReq req, long tsUs) {
+        return buildAllPackets(req, tsUs, 0L);
+    }
+
+    public List<Packet> buildAllPackets(PushAllReq req, long tsUs, long elapsedSeconds) {
         Catalog cat = catalog(req.catalogId());
         String producer = (req.producerCode() != null && !req.producerCode().isBlank()) ? req.producerCode() : "ALG_SIM_01";
         String mode = req.mode() != null ? req.mode() : "all";
@@ -300,13 +305,29 @@ public class AlgorithmManager {
                 int faultFlag = req.faultAlarmFlag() != null ? req.faultAlarmFlag() : 0;
                 double score = req.jxScore() != null ? req.jxScore() : 94.5;
 
-                // 场景注入 (支持 wd-process 工艺系统工况演练及兼容旧场景)
-                if (("pump_cavitation".equalsIgnoreCase(scenario) || "bearing_warn".equalsIgnoreCase(scenario))
-                        && (g.deviceCode().contains("FEED") || g.key().contains("P221") || g.key().contains("WHEEL") || g.key().contains("DRIVE"))) {
-                    healthState = 2; faultFlag = 1; score = 42.0;
-                } else if (("exhaust_alarm".equalsIgnoreCase(scenario) || "cooler_alarm".equalsIgnoreCase(scenario))
-                        && (g.deviceCode().contains("FTGT") || g.key().contains("W406") || g.deviceCode().contains("COOLER"))) {
-                    healthState = 3; faultFlag = 1; score = 28.0;
+                ComponentFaultConfig fc = findFaultConfig(req.faults(), g);
+                if (fc != null) {
+                    int delay = fc.delaySeconds() != null && fc.delaySeconds() > 0 ? fc.delaySeconds() : 0;
+                    int duration = fc.durationSeconds() != null && fc.durationSeconds() > 0 ? fc.durationSeconds() : 0;
+                    boolean active = (elapsedSeconds >= delay) && (duration == 0 || elapsedSeconds < (delay + duration));
+                    if (active) {
+                        healthState = fc.healthState() != null ? fc.healthState() : 3;
+                        faultFlag = fc.faultAlarmFlag() != null ? fc.faultAlarmFlag() : 1;
+                        score = fc.score() != null ? fc.score() : (healthState >= 3 ? 28.0 : (healthState == 2 ? 42.0 : 65.0));
+                    } else {
+                        healthState = 0;
+                        faultFlag = 0;
+                        score = req.jxScore() != null ? req.jxScore() : 94.5;
+                    }
+                } else {
+                    // 场景注入 (支持 wd-process 工艺系统工况演练及兼容旧场景)
+                    if (("pump_cavitation".equalsIgnoreCase(scenario) || "bearing_warn".equalsIgnoreCase(scenario))
+                            && (g.deviceCode().contains("FEED") || g.key().contains("P221") || g.key().contains("WHEEL") || g.key().contains("DRIVE"))) {
+                        healthState = 2; faultFlag = 1; score = 42.0;
+                    } else if (("exhaust_alarm".equalsIgnoreCase(scenario) || "cooler_alarm".equalsIgnoreCase(scenario))
+                            && (g.deviceCode().contains("FTGT") || g.key().contains("W406") || g.deviceCode().contains("COOLER"))) {
+                        healthState = 3; faultFlag = 1; score = 28.0;
+                    }
                 }
 
                 if (addNoise) {
@@ -350,9 +371,23 @@ public class AlgorithmManager {
                 double score = req.gyScore() != null ? req.gyScore() : 91.0;
                 boolean isAnomaly = false;
 
-                if (("vacuum_anomaly".equalsIgnoreCase(scenario) || "preheater_plug".equalsIgnoreCase(scenario))
-                        && (g.deviceCode().contains("FILT") || g.key().contains("V116") || g.deviceCode().contains("PREHEATER") || g.key().contains("CALCINER"))) {
-                    score = 52.0; isAnomaly = true;
+                ComponentFaultConfig fc = findFaultConfig(req.faults(), g);
+                if (fc != null) {
+                    int delay = fc.delaySeconds() != null && fc.delaySeconds() > 0 ? fc.delaySeconds() : 0;
+                    int duration = fc.durationSeconds() != null && fc.durationSeconds() > 0 ? fc.durationSeconds() : 0;
+                    boolean active = (elapsedSeconds >= delay) && (duration == 0 || elapsedSeconds < (delay + duration));
+                    if (active) {
+                        score = fc.score() != null ? fc.score() : 52.0;
+                        isAnomaly = true;
+                    } else {
+                        score = req.gyScore() != null ? req.gyScore() : 91.0;
+                        isAnomaly = false;
+                    }
+                } else {
+                    if (("vacuum_anomaly".equalsIgnoreCase(scenario) || "preheater_plug".equalsIgnoreCase(scenario))
+                            && (g.deviceCode().contains("FILT") || g.key().contains("V116") || g.deviceCode().contains("PREHEATER") || g.key().contains("CALCINER"))) {
+                        score = 52.0; isAnomaly = true;
+                    }
                 }
 
                 if (addNoise) {
@@ -388,6 +423,20 @@ public class AlgorithmManager {
         }
 
         return packets;
+    }
+
+    private ComponentFaultConfig findFaultConfig(Map<String, ComponentFaultConfig> faults, Group g) {
+        if (faults == null || faults.isEmpty()) return null;
+        if (faults.containsKey(g.key())) return faults.get(g.key());
+        if (g.componentCode() != null && faults.containsKey(g.componentCode())) return faults.get(g.componentCode());
+        for (var entry : faults.entrySet()) {
+            if (entry.getKey() != null && !entry.getKey().isBlank()) {
+                if (g.key().contains(entry.getKey()) || (g.componentCode() != null && g.componentCode().equalsIgnoreCase(entry.getKey()))) {
+                    return entry.getValue();
+                }
+            }
+        }
+        return null;
     }
 
     public double generateFeatureValue(Feature f, int severity, boolean addNoise) {

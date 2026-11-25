@@ -9,6 +9,23 @@
 
   const lastPushedMap = new Map(); // key -> { ts: Date.now(), mode: '...' }
   const selectedKeys = new Set();
+  const componentFaults = new Map(); // key -> { enabled: true, healthState: 3, faultAlarmFlag: 1, delaySeconds: 0, durationSeconds: 0, score: 28.0 }
+
+  function getFaultsPayload() {
+    const obj = {};
+    for (const [k, v] of componentFaults.entries()) {
+      if (v && v.enabled) {
+        obj[k] = {
+          healthState: v.healthState,
+          faultAlarmFlag: v.faultAlarmFlag,
+          delaySeconds: v.delaySeconds,
+          durationSeconds: v.durationSeconds,
+          score: v.score
+        };
+      }
+    }
+    return Object.keys(obj).length ? obj : null;
+  }
 
   const healthNames = ['0 · 正常', '1 · 关注', '2 · 预警', '3 · 报警'];
   const platform = () => {
@@ -200,14 +217,38 @@
       let score = isPlc ? gyScore : jxScore;
       let health = isPlc ? null : globalHealth;
 
-      // 工况异常高亮 (真实 wd-process 湿法冶炼系统工况)
+      // 部件故障独立配置检查
+      const cf = componentFaults.get(g.key);
+      const hasFault = cf && cf.enabled;
+
       let anomalyNote = '';
-      if ((currentScenario === 'pump_cavitation' || currentScenario === 'bearing_warn') && (g.deviceCode.includes('FEED') || g.key.includes('P221'))) {
-        score = 42.0; health = 2; anomalyNote = '<span style="color:var(--warning); font-size:9px;">[气蚀预警]</span>';
-      } else if ((currentScenario === 'vacuum_anomaly' || currentScenario === 'preheater_plug') && (g.deviceCode.includes('FILT') || g.key.includes('V116'))) {
-        score = 52.0; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[真空异常]</span>';
-      } else if ((currentScenario === 'exhaust_alarm' || currentScenario === 'cooler_alarm') && (g.deviceCode.includes('FTGT') || g.key.includes('W406'))) {
-        score = 28.0; health = 3; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[风机报警]</span>';
+      let healthTag = '';
+
+      if (hasFault) {
+        if (isPlc) {
+          score = cf.score != null ? cf.score : 52.0;
+          anomalyNote = '<span style="color:var(--negative); font-size:9px;">[设定异常]</span>';
+          healthTag = `<span class="badge error mono" style="font-size:9px; cursor:pointer;" data-fault-btn="${escapeHtml(g.key)}" title="工艺效能异常 (延时${cf.delaySeconds||0}s, 持续${cf.durationSeconds ? cf.durationSeconds+'s' : '永久'})">🔴 效能异常${cf.delaySeconds ? `(${cf.delaySeconds}s后)` : ''}</span>`;
+        } else {
+          health = cf.healthState != null ? cf.healthState : 3;
+          score = cf.score != null ? cf.score : (health >= 3 ? 28.0 : (health === 2 ? 42.0 : 65.0));
+          anomalyNote = `<span style="color:var(--negative); font-size:9px;">[设定${health === 3 ? '报警' : '预警'}]</span>`;
+          const hText = healthNames[health]?.split('·')[1]?.trim() || health;
+          healthTag = `<span class="badge ${health >= 3 ? 'error' : (health === 2 ? 'warning' : 'info')} mono" style="font-size:9px; cursor:pointer;" data-fault-btn="${escapeHtml(g.key)}" title="故障已注入 (标记:${cf.faultAlarmFlag}, 状态:${health}, 延时${cf.delaySeconds||0}s, 持续${cf.durationSeconds ? cf.durationSeconds+'s' : '永久'})">🔴 故障[${hText}]${cf.delaySeconds ? `(${cf.delaySeconds}s后)` : ''}</span>`;
+        }
+      } else {
+        // 工况异常高亮 (真实 wd-process 湿法冶炼系统工况)
+        if ((currentScenario === 'pump_cavitation' || currentScenario === 'bearing_warn') && (g.deviceCode.includes('FEED') || g.key.includes('P221'))) {
+          score = 42.0; health = 2; anomalyNote = '<span style="color:var(--warning); font-size:9px;">[气蚀预警]</span>';
+        } else if ((currentScenario === 'vacuum_anomaly' || currentScenario === 'preheater_plug') && (g.deviceCode.includes('FILT') || g.key.includes('V116'))) {
+          score = 52.0; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[真空异常]</span>';
+        } else if ((currentScenario === 'exhaust_alarm' || currentScenario === 'cooler_alarm') && (g.deviceCode.includes('FTGT') || g.key.includes('W406'))) {
+          score = 28.0; health = 3; anomalyNote = '<span style="color:var(--negative); font-size:9px;">[风机报警]</span>';
+        }
+
+        healthTag = isPlc
+          ? '<span style="color:var(--text-muted); font-size:10px;">工艺效能</span>'
+          : `<span class="badge ${health === 0 ? 'success' : health === 1 ? 'warning' : 'error'}">${healthNames[health] || health}</span>`;
       }
 
       const isPushed = lastPushedMap.has(g.key);
@@ -225,18 +266,24 @@
         <td class="mono" style="font-size:10px; color:var(--text-muted);">${escapeHtml(g.algorithmCode)}</td>
         <td class="mono" style="font-size:11px;">${g.features.length} 维</td>
         <td class="mono" style="font-weight:700; color:${isPlc ? 'var(--success)' : 'var(--accent)'}; font-size:12px;">${score.toFixed(1)}</td>
-        <td>${isPlc
-          ? '<span style="color:var(--text-muted); font-size:10px;">工艺效能</span>'
-          : `<span class="badge ${health === 0 ? 'success' : health === 1 ? 'warning' : 'error'}">${healthNames[health] || health}</span>`
-        }</td>
+        <td>${healthTag}</td>
         <td style="text-align:right;">
           <div style="display:flex; align-items:center; justify-content:flex-end; gap:4px;">
+            <button class="ghost-btn" style="height:22px; font-size:10px; padding:0 6px; ${hasFault ? 'color:var(--negative); border-color:var(--negative); font-weight:700;' : ''}" data-fault-btn="${escapeHtml(g.key)}" title="点击配置部件故障注入参数">⚙️ ${hasFault ? '已设故障' : '故障'}</button>
             ${isPushed ? '<span class="pushed-badge">● 已推送</span>' : '<span style="font-size:10px; color:var(--text-faint); margin-right:2px;">待推</span>'}
             <button class="ghost-btn" style="height:22px; font-size:10px; padding:0 6px;" data-push-single="${escapeHtml(g.key)}">${isPushed ? '重推' : '单组'}</button>
           </div>
         </td>
       </tr>`;
     }).join('') : '<tr><td colspan="10" style="text-align:center; padding:20px; color:var(--text-muted);">未搜索到匹配算法部件</td></tr>';
+
+    // 绑定故障设置按钮事件
+    tbody.querySelectorAll('[data-fault-btn]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        openFaultDialog(btn.dataset.faultBtn);
+      };
+    });
 
     // 绑定行复选框联动
     tbody.querySelectorAll('.algo-row-cb').forEach(cb => {
@@ -330,19 +377,35 @@
         $('jxScoreRange').value = 94.5; $('jxScoreVal').textContent = '94.5 分';
         $('gyScoreRange').value = 91.0; $('gyScoreVal').textContent = '91.0 分';
         setHealthState(0);
-        toast('已应用: 全系统平稳健康基线');
+        componentFaults.clear();
+        toast('已应用: 全系统平稳健康基线 (所有部件已复位正常)');
       } else if (currentScenario === 'pump_cavitation' || currentScenario === 'bearing_warn') {
         $('jxScoreRange').value = 42.0; $('jxScoreVal').textContent = '42.0 分';
         setHealthState(2);
-        toast('已注入: 供料草酸计量泵气蚀预警 (FEED P221)');
+        catalog?.groups?.forEach(g => {
+          if (g.deviceCode.includes('FEED') || g.key.includes('P221')) {
+            componentFaults.set(g.key, { enabled: true, faultAlarmFlag: 1, healthState: 2, delaySeconds: 0, durationSeconds: 0, score: 42.0 });
+          }
+        });
+        toast('已注入: 供料草酸计量泵气蚀预警 (FEED P221: healthState=2, faultAlarmFlag=1)');
       } else if (currentScenario === 'vacuum_anomaly' || currentScenario === 'preheater_plug') {
         $('gyScoreRange').value = 52.0; $('gyScoreVal').textContent = '52.0 分';
         setHealthState(0);
-        toast('已注入: 过滤系统真空缓冲罐压差异常 (FILT V116)');
+        catalog?.groups?.forEach(g => {
+          if (g.deviceCode.includes('FILT') || g.key.includes('V116')) {
+            componentFaults.set(g.key, { enabled: true, faultAlarmFlag: 0, healthState: 0, delaySeconds: 0, durationSeconds: 0, score: 52.0 });
+          }
+        });
+        toast('已注入: 过滤系统真空缓冲罐压差异常 (FILT V116: gy效能评分 52.0)');
       } else if (currentScenario === 'exhaust_alarm' || currentScenario === 'cooler_alarm') {
         $('jxScoreRange').value = 28.0; $('jxScoreVal').textContent = '28.0 分';
         setHealthState(3);
-        toast('已注入: 炉尾气处理引风机过载报警 (FTGT W406)');
+        catalog?.groups?.forEach(g => {
+          if (g.deviceCode.includes('FTGT') || g.key.includes('W406')) {
+            componentFaults.set(g.key, { enabled: true, faultAlarmFlag: 1, healthState: 3, delaySeconds: 0, durationSeconds: 0, score: 28.0 });
+          }
+        });
+        toast('已注入: 炉尾气处理引风机过载报警 (FTGT W406: healthState=3, faultAlarmFlag=1)');
       }
       renderMatrix();
     };
@@ -417,7 +480,8 @@
       gyScore: Number($('gyScoreRange')?.value || 91.0),
       scenario: currentScenario,
       addNoise: !!$('algoAddNoise')?.checked,
-      ts: highPrecisionMicros()
+      ts: highPrecisionMicros(),
+      faults: getFaultsPayload()
     };
   }
 
@@ -720,7 +784,8 @@
       jxScore: Number($('jxScoreRange')?.value || 94.5),
       gyScore: Number($('gyScoreRange')?.value || 91.0),
       scenario: currentScenario,
-      addNoise: !!$('algoAddNoise')?.checked
+      addNoise: !!$('algoAddNoise')?.checked,
+      faults: getFaultsPayload()
     };
     const status = await api('/algorithms/loop/start', req);
     syncLoopUI(status);
@@ -775,6 +840,110 @@
       await refreshStatus();
     });
   }
+
+  // ==========================================
+  // 部件算法故障注入设置面板 (Fault Injection Modal)
+  // ==========================================
+  function openFaultDialog(groupKey) {
+    if (!catalog) return;
+    const g = catalog.groups.find(x => x.key === groupKey);
+    if (!g) return;
+
+    $('faultTargetKey').value = groupKey;
+    $('faultCompName').textContent = g.componentName || '设备级组件';
+    $('faultCompCode').textContent = `(${g.componentCode || g.key})`;
+    $('faultDevName').textContent = `${g.deviceName || g.deviceCode} (${g.deviceCode})`;
+    $('faultAlgoCode').textContent = g.algorithmCode;
+
+    const isPlc = g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS');
+    $('faultCompTypeBadge').className = 'badge-tag ' + (isPlc ? 'plc' : 'daq');
+    $('faultCompTypeBadge').textContent = isPlc ? '工艺 GY' : '机械 JX';
+    $('faultGyWarningNotice').style.display = isPlc ? 'block' : 'none';
+    $('faultMechanicalFields').style.display = isPlc ? 'none' : 'grid';
+
+    const existing = componentFaults.get(groupKey);
+    $('faultEnableSwitch').checked = existing ? !!existing.enabled : true;
+    $('faultAlarmFlagSelect').value = existing ? String(existing.faultAlarmFlag ?? 1) : '1';
+    $('faultHealthStateSelect').value = existing ? String(existing.healthState ?? 3) : '3';
+    $('faultDelayInput').value = existing ? String(existing.delaySeconds ?? 0) : '0';
+    $('faultDurationInput').value = existing ? String(existing.durationSeconds ?? 0) : '0';
+    $('faultScoreInput').value = existing ? String(existing.score ?? (isPlc ? 52.0 : 28.0)) : (isPlc ? 52.0 : 28.0);
+    $('faultScorePreview').textContent = Number($('faultScoreInput').value).toFixed(1) + ' 分';
+
+    $('faultDialog').showModal();
+  }
+
+  $('closeFaultDialog').onclick = () => $('faultDialog').close();
+  $('cancelFaultDialog').onclick = () => $('faultDialog').close();
+  $('faultScoreInput').oninput = e => {
+    $('faultScorePreview').textContent = Number(e.target.value).toFixed(1) + ' 分';
+  };
+
+  $('presetFaultPermanent').onclick = () => {
+    const isPlc = $('faultCompTypeBadge').textContent.includes('GY');
+    $('faultEnableSwitch').checked = true;
+    $('faultAlarmFlagSelect').value = '1';
+    $('faultHealthStateSelect').value = '3';
+    $('faultDelayInput').value = '0';
+    $('faultDurationInput').value = '0';
+    $('faultScoreInput').value = isPlc ? '52.0' : '28.0';
+    $('faultScorePreview').textContent = (isPlc ? '52.0' : '28.0') + ' 分';
+  };
+
+  $('presetFaultTransient').onclick = () => {
+    const isPlc = $('faultCompTypeBadge').textContent.includes('GY');
+    $('faultEnableSwitch').checked = true;
+    $('faultAlarmFlagSelect').value = '1';
+    $('faultHealthStateSelect').value = '3';
+    $('faultDelayInput').value = '5';
+    $('faultDurationInput').value = '15';
+    $('faultScoreInput').value = isPlc ? '52.0' : '28.0';
+    $('faultScorePreview').textContent = (isPlc ? '52.0' : '28.0') + ' 分';
+  };
+
+  $('presetFaultRecover').onclick = () => {
+    const isPlc = $('faultCompTypeBadge').textContent.includes('GY');
+    $('faultEnableSwitch').checked = false;
+    $('faultAlarmFlagSelect').value = '0';
+    $('faultHealthStateSelect').value = '0';
+    $('faultDelayInput').value = '0';
+    $('faultDurationInput').value = '0';
+    $('faultScoreInput').value = isPlc ? '91.0' : '94.5';
+    $('faultScorePreview').textContent = (isPlc ? '91.0' : '94.5') + ' 分';
+  };
+
+  $('clearComponentFaultBtn').onclick = () => {
+    const key = $('faultTargetKey').value;
+    componentFaults.delete(key);
+    $('faultDialog').close();
+    renderMatrix();
+    toast('已清除该部件故障配置，恢复基线状态');
+  };
+
+  $('faultForm').onsubmit = (e) => {
+    e.preventDefault();
+    const key = $('faultTargetKey').value;
+    const isEnabled = $('faultEnableSwitch').checked;
+    const isPlc = $('faultCompTypeBadge').textContent.includes('GY');
+
+    if (!isEnabled) {
+      componentFaults.delete(key);
+      toast('已关闭该部件故障注入，恢复正常状态');
+    } else {
+      componentFaults.set(key, {
+        enabled: true,
+        faultAlarmFlag: isPlc ? 0 : Number($('faultAlarmFlagSelect').value),
+        healthState: isPlc ? 0 : Number($('faultHealthStateSelect').value),
+        delaySeconds: Number($('faultDelayInput').value || 0),
+        durationSeconds: Number($('faultDurationInput').value || 0),
+        score: Number($('faultScoreInput').value || (isPlc ? 52.0 : 28.0))
+      });
+      const compName = $('faultCompName').textContent;
+      toast(`已设置部件 [${compName}] 故障注入: ${isPlc ? '效能异常' : '报警'} (延时${$('faultDelayInput').value}s)`);
+    }
+    $('faultDialog').close();
+    renderMatrix();
+  };
 
   // ==========================================
   // TAB 3: SSE 实时核验 (深度对齐 wd-process 18880 最新三大流接口)

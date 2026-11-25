@@ -220,6 +220,7 @@ public class SimulationManager {
         algorithmLoopIntervalMs = req.intervalMs() > 0 ? req.intervalMs() : algorithmJxIntervalMs;
         algorithmLoopRunning.set(true);
         algorithmLastError = "";
+        final long loopStartTimeMs = System.currentTimeMillis();
 
         // 1. 机械算法推流 (基于板卡测点，默认 1000ms / 1s 一次)
         algorithmLoopThreadJx = Thread.ofVirtual().name("algo-loop-jx").unstarted(() -> {
@@ -234,10 +235,11 @@ public class SimulationManager {
                         continue;
                     }
                     long ts = currentMicroseconds();
-                    PushAllReq pushReq = new PushAllReq(req.catalogId(), req.producerCode(), "jx", null, null,
+                    long elapsedSec = (System.currentTimeMillis() - loopStartTimeMs) / 1000L;
+                    PushAllReq pushReq = new PushAllReq(req.catalogId(), req.producerCode(), "jx", null, null, null,
                             req.healthState(), req.faultAlarmFlag(), req.jxScore(), req.gyScore(),
-                            req.scenario(), req.addNoise() == null || req.addNoise(), ts);
-                    List<Packet> packets = algorithms.buildAllPackets(pushReq, ts);
+                            req.scenario(), req.addNoise() == null || req.addNoise(), ts, req.faults());
+                    List<Packet> packets = algorithms.buildAllPackets(pushReq, ts, elapsedSec);
                     int count = 0;
                     for (Packet p : packets) {
                         if (!algorithmLoopRunning.get() || Thread.currentThread().isInterrupted()) break;
@@ -281,10 +283,11 @@ public class SimulationManager {
                         continue;
                     }
                     long ts = currentMicroseconds();
-                    PushAllReq pushReq = new PushAllReq(req.catalogId(), req.producerCode(), "gy", null, null,
+                    long elapsedSec = (System.currentTimeMillis() - loopStartTimeMs) / 1000L;
+                    PushAllReq pushReq = new PushAllReq(req.catalogId(), req.producerCode(), "gy", null, null, null,
                             req.healthState(), req.faultAlarmFlag(), req.jxScore(), req.gyScore(),
-                            req.scenario(), req.addNoise() == null || req.addNoise(), ts);
-                    List<Packet> packets = algorithms.buildAllPackets(pushReq, ts);
+                            req.scenario(), req.addNoise() == null || req.addNoise(), ts, req.faults());
+                    List<Packet> packets = algorithms.buildAllPackets(pushReq, ts, elapsedSec);
                     int count = 0;
                     for (Packet p : packets) {
                         if (!algorithmLoopRunning.get() || Thread.currentThread().isInterrupted()) break;

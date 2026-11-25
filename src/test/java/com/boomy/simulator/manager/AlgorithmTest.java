@@ -299,6 +299,62 @@ class AlgorithmTest {
         assertEquals(47, gyGroups);
     }
 
+    @Test
+    void componentFaultConfigAppliesAndFollowsTimingLifecycle() throws Exception {
+        try (Fixture f = new Fixture()) {
+            var algorithms = new AlgorithmManager(new PlatformManager(mapper));
+            var catalog = algorithms.load(f.request());
+
+            var faultA = new com.boomy.simulator.model.AlgorithmModels.ComponentFaultConfig(3, 1, 5, 10, 25.0);
+            var faultB = new com.boomy.simulator.model.AlgorithmModels.ComponentFaultConfig(null, null, 0, 15, 38.0);
+
+            var req = new com.boomy.simulator.model.AlgorithmModels.PushAllReq(
+                    catalog.id(), "ALG_SIM", "all", null, null, null, 0, 0, 95.0, 90.0, "normal", false, 1793870000000000L,
+                    Map.of("COMP_A", faultA, "COMP_B", faultB)
+            );
+
+            // t = 0s: COMP_A 尚未到达 5s 延迟 -> 正常; COMP_B 立即生效 -> 异常 (严格无 healthState/faultAlarmFlag)
+            var packetsT0 = algorithms.buildAllPackets(req, 1793870000000000L, 0L);
+            for (var p : packetsT0) {
+                JsonNode root = mapper.valueToTree(p.payload());
+                if (p.topic().contains("/jx/")) {
+                    assertEquals(0, root.at("/0/components/0/healthState").asInt(), "t=0时未到5s延迟，应为正常");
+                    assertEquals(0, root.at("/0/components/0/faultAlarmFlag").asInt());
+                    assertEquals(95.0, root.at("/0/components/0/score").asDouble());
+                } else if (p.topic().contains("/gy/")) {
+                    assertTrue(root.at("/0/components/0/healthState").isMissingNode());
+                    assertTrue(root.at("/0/components/0/faultAlarmFlag").isMissingNode());
+                    assertEquals(38.0, root.at("/0/components/0/score").asDouble());
+                }
+            }
+
+            // t = 6s: COMP_A 处于触发期 (5s~15s) -> 报警 faultAlarmFlag=1, healthState=3, score=25.0
+            var packetsT6 = algorithms.buildAllPackets(req, 1793870000006000L, 6L);
+            for (var p : packetsT6) {
+                JsonNode root = mapper.valueToTree(p.payload());
+                if (p.topic().contains("/jx/")) {
+                    assertEquals(3, root.at("/0/components/0/healthState").asInt());
+                    assertEquals(1, root.at("/0/components/0/faultAlarmFlag").asInt());
+                    assertEquals(25.0, root.at("/0/components/0/score").asDouble());
+                }
+            }
+
+            // t = 20s: COMP_A (5s+10s=15s) 和 COMP_B (0s+15s=15s) 均已超过持续时间 -> 自动自愈恢复正常
+            var packetsT20 = algorithms.buildAllPackets(req, 1793870000020000L, 20L);
+            for (var p : packetsT20) {
+                JsonNode root = mapper.valueToTree(p.payload());
+                if (p.topic().contains("/jx/")) {
+                    assertEquals(0, root.at("/0/components/0/healthState").asInt(), "超过持续时间后应自愈恢复");
+                    assertEquals(0, root.at("/0/components/0/faultAlarmFlag").asInt());
+                    assertEquals(95.0, root.at("/0/components/0/score").asDouble());
+                } else if (p.topic().contains("/gy/")) {
+                    assertTrue(root.at("/0/components/0/healthState").isMissingNode());
+                    assertEquals(90.0, root.at("/0/components/0/score").asDouble());
+                }
+            }
+        }
+    }
+
     void await(BooleanSupplier condition) {
         assertTimeoutPreemptively(Duration.ofSeconds(8), () -> {
             while (!condition.getAsBoolean()) Thread.sleep(10);

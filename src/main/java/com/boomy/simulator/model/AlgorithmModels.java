@@ -67,6 +67,18 @@ public final class AlgorithmModels {
     public record LookupReq(PlatformReq platform, @NotNull @Positive Long pointId,
                             @NotNull @PositiveOrZero Long ts) {}
 
+    public record ComponentFaultConfig(
+            Integer healthState,
+            Integer faultAlarmFlag,
+            Integer delaySeconds,
+            Integer durationSeconds,
+            Double score
+    ) {
+        public ComponentFaultConfig(Integer healthState, Integer faultAlarmFlag, Integer delaySeconds, Integer durationSeconds) {
+            this(healthState, faultAlarmFlag, delaySeconds, durationSeconds, null);
+        }
+    }
+
     public record PushAllReq(
             String catalogId,
             String producerCode,
@@ -80,12 +92,19 @@ public final class AlgorithmModels {
             Double gyScore,
             String scenario,
             Boolean addNoise,
-            Long ts
+            Long ts,
+            java.util.Map<String, ComponentFaultConfig> faults
     ) {
         public PushAllReq(String catalogId, String producerCode, String mode, String deviceCode, String groupKey,
                           Integer healthState, Integer faultAlarmFlag, Double jxScore, Double gyScore,
                           String scenario, Boolean addNoise, Long ts) {
-            this(catalogId, producerCode, mode, deviceCode, groupKey, null, healthState, faultAlarmFlag, jxScore, gyScore, scenario, addNoise, ts);
+            this(catalogId, producerCode, mode, deviceCode, groupKey, null, healthState, faultAlarmFlag, jxScore, gyScore, scenario, addNoise, ts, null);
+        }
+
+        public PushAllReq(String catalogId, String producerCode, String mode, String deviceCode, String groupKey,
+                          List<String> groupKeys, Integer healthState, Integer faultAlarmFlag, Double jxScore, Double gyScore,
+                          String scenario, Boolean addNoise, Long ts) {
+            this(catalogId, producerCode, mode, deviceCode, groupKey, groupKeys, healthState, faultAlarmFlag, jxScore, gyScore, scenario, addNoise, ts, null);
         }
     }
 
@@ -111,14 +130,19 @@ public final class AlgorithmModels {
             Double jxScore,
             Double gyScore,
             String scenario,
-            Boolean addNoise
+            Boolean addNoise,
+            java.util.Map<String, ComponentFaultConfig> faults
     ) {
         public LoopReq(String catalogId, String producerCode, int intervalMs, Integer healthState, Integer faultAlarmFlag, Double jxScore, Double gyScore, String scenario, Boolean addNoise) {
-            this(catalogId, producerCode, intervalMs, 1000, 50, healthState, faultAlarmFlag, jxScore, gyScore, scenario, addNoise);
+            this(catalogId, producerCode, intervalMs, 1000, 50, healthState, faultAlarmFlag, jxScore, gyScore, scenario, addNoise, null);
+        }
+
+        public LoopReq(String catalogId, String producerCode, int intervalMs, Integer jxIntervalMs, Integer gyIntervalMs, Integer healthState, Integer faultAlarmFlag, Double jxScore, Double gyScore, String scenario, Boolean addNoise) {
+            this(catalogId, producerCode, intervalMs, jxIntervalMs, gyIntervalMs, healthState, faultAlarmFlag, jxScore, gyScore, scenario, addNoise, null);
         }
 
         public PushAllReq pushAllReq(String mode) {
-            return new PushAllReq(catalogId, producerCode, mode, null, null, healthState, faultAlarmFlag, jxScore, gyScore, scenario, addNoise, null);
+            return new PushAllReq(catalogId, producerCode, mode, null, null, null, healthState, faultAlarmFlag, jxScore, gyScore, scenario, addNoise, null, faults);
         }
 
         public PushAllReq pushAllReq() {
