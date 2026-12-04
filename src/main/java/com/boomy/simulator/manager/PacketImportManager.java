@@ -71,6 +71,7 @@ public class PacketImportManager {
     private static final int MAX_CONCURRENT_LOOPS = 16;
     private static final int MAX_TRACKED_LOOPS = 32;
     private static final int MAX_RETAINED_PAYLOAD_BYTES = 262_144;
+    private static final double CORRELATION_TOLERANCE = 1e-4 + 1e-9;
 
     private final AlgorithmManager algorithms;
     private final SimulationManager simulation;
@@ -1082,6 +1083,18 @@ public class PacketImportManager {
                     requireIntRange(compVal.get("health_state"), 0, 3, compCode + ".health_state");
                     requireIntRange(compVal.get("fault_alarm_flag"), 0, 1, compCode + ".fault_alarm_flag");
                 }
+                if (compVal.hasNonNull("jx_score")) {
+                    requireRangeNumber(compVal.get("jx_score"), 0.0, 100.0, compCode + ".jx_score");
+                }
+                if (compVal.hasNonNull("dq_score")) {
+                    requireRangeNumber(compVal.get("dq_score"), 0.0, 100.0, compCode + ".dq_score");
+                }
+                if (compVal.hasNonNull("data_len")) {
+                    JsonNode dataLenNode = compVal.get("data_len");
+                    if (!dataLenNode.isIntegralNumber() || dataLenNode.asLong() < 0) {
+                        throw new IllegalArgumentException(compCode + ".data_len 必须为非负整数");
+                    }
+                }
 
                 for (String field : JX_FEATURE_FIELDS) {
                     if (compVal.has(field)) {
@@ -1094,36 +1107,87 @@ public class PacketImportManager {
                     }
                 }
 
-                boolean hasCorr = compVal.has("correlate_v2v");
-                boolean hasTop10 = compVal.has("top10_v2v");
-                boolean hasCorrNames = compVal.has("correlate_v2v_name_lst");
-                if (hasCorr || hasTop10 || hasCorrNames) {
+                if (compVal.has("correlate_v2v") || compVal.has("top10_v2v") || compVal.has("correlate_v2v_name_lst")) {
                     JsonNode names = compVal.get("correlate_v2v_name_lst");
                     JsonNode matrix = compVal.get("correlate_v2v");
                     JsonNode top10 = compVal.get("top10_v2v");
-                    if (names == null || !names.isArray() || matrix == null || !matrix.isArray() || top10 == null || !top10.isArray()) {
-                        throw new IllegalArgumentException("correlate_v2v / top10_v2v / correlate_v2v_name_lst 必须同时为数组: " + compCode);
+                    if (matrix != null && !matrix.isNull() && !matrix.isArray()) {
+                        throw new IllegalArgumentException("correlate_v2v 必须为数组: " + compCode);
                     }
-                    if (names.size() > 64) {
-                        throw new IllegalArgumentException("correlate_v2v_name_lst 长度不能超过 64: " + compCode);
+                    if (top10 != null && !top10.isNull() && !top10.isArray()) {
+                        throw new IllegalArgumentException("top10_v2v 必须为数组: " + compCode);
                     }
-                    if (top10.size() > 10) {
+                    if (names != null && !names.isNull()) {
+                        if (!names.isArray()) {
+                            throw new IllegalArgumentException("correlate_v2v_name_lst 必须为数组: " + compCode);
+                        }
+                        if (names.size() > 64) {
+                            throw new IllegalArgumentException("correlate_v2v_name_lst 长度不能超过 64: " + compCode);
+                        }
+                    }
+                    if (top10 != null && top10.isArray() && top10.size() > 10) {
                         throw new IllegalArgumentException("top10_v2v 长度不能超过 10: " + compCode);
                     }
-                    if (matrix.isEmpty() && !top10.isEmpty()) {
+                    boolean matrixEmpty = isAbsentOrEmptyArray(matrix);
+                    boolean topEmpty = isAbsentOrEmptyArray(top10);
+                    if (matrixEmpty && !topEmpty) {
                         throw new IllegalArgumentException("correlate_v2v 为空时 top10_v2v 也必须为空: " + compCode);
                     }
-                    if (!matrix.isEmpty()) {
+                    if (!matrixEmpty) {
+                        if (names == null || !names.isArray() || names.isEmpty()) {
+                            throw new IllegalArgumentException("correlate_v2v 非空时 correlate_v2v_name_lst 必须为非空数组: " + compCode);
+                        }
                         int n = names.size();
+                        for (int i = 0; i < n; i++) {
+                            JsonNode axisNode = names.get(i);
+                            if (axisNode == null || !axisNode.isTextual() || axisNode.asText().isBlank()) {
+                                throw new IllegalArgumentException("correlate_v2v_name_lst[" + i + "] 必须为非空字符串: " + compCode);
+                            }
+                        }
                         if (matrix.size() != n) {
                             throw new IllegalArgumentException("correlate_v2v 矩阵行数与 correlate_v2v_name_lst 长度不一致: " + compCode);
                         }
-                        for (int r = 0; r < matrix.size(); r++) {
+                        double[][] rows = new double[n][n];
+                        for (int r = 0; r < n; r++) {
                             JsonNode row = matrix.get(r);
                             if (!row.isArray() || row.size() != n) {
                                 throw new IllegalArgumentException("correlate_v2v 必须为 N×N 方阵: " + compCode);
                             }
-                            requireFiniteNumberArray(row, compCode + ".correlate_v2v[" + r + "]", false);
+                            for (int c = 0; c < n; c++) {
+                                rows[r][c] = requireRangeNumber(row.get(c), -1.0, 1.0, compCode + ".correlate_v2v[" + r + "][" + c + "]");
+                            }
+                        }
+                        for (int i = 0; i < n; i++) {
+                            if (Math.abs(rows[i][i] - 1.0) > CORRELATION_TOLERANCE) {
+                                throw new IllegalArgumentException("correlate_v2v 对角线必须为 1: " + compCode);
+                            }
+                            for (int j = i + 1; j < n; j++) {
+                                if (Math.abs(rows[i][j] - rows[j][i]) > CORRELATION_TOLERANCE) {
+                                    throw new IllegalArgumentException("correlate_v2v 矩阵必须对称: " + compCode);
+                                }
+                            }
+                        }
+                        if (!topEmpty) {
+                            for (int k = 0; k < top10.size(); k++) {
+                                JsonNode pair = top10.get(k);
+                                if (!pair.isArray() || pair.size() != 3) {
+                                    throw new IllegalArgumentException("top10_v2v[" + k + "] 必须为 [i, j, r] 三元组: " + compCode);
+                                }
+                                JsonNode iNode = pair.get(0);
+                                JsonNode jNode = pair.get(1);
+                                if (iNode == null || !iNode.isIntegralNumber() || jNode == null || !jNode.isIntegralNumber()) {
+                                    throw new IllegalArgumentException("top10_v2v[" + k + "] 下标必须为整数: " + compCode);
+                                }
+                                int iIdx = iNode.asInt();
+                                int jIdx = jNode.asInt();
+                                if (iIdx < 0 || iIdx >= n || jIdx < 0 || jIdx >= n) {
+                                    throw new IllegalArgumentException("top10_v2v[" + k + "] 下标越界: " + compCode);
+                                }
+                                double coeff = requireRangeNumber(pair.get(2), -1.0, 1.0, compCode + ".top10_v2v[" + k + "][2]");
+                                if (Math.abs(coeff - rows[iIdx][jIdx]) > CORRELATION_TOLERANCE) {
+                                    throw new IllegalArgumentException("top10_v2v 相关系数与矩阵值不一致: " + compCode);
+                                }
+                            }
                         }
                     }
                 }
@@ -1183,6 +1247,18 @@ public class PacketImportManager {
         int featureGroupCount = 0;
         Set<String> presentSubsystems = new LinkedHashSet<>();
 
+        Catalog baseline = resolveCatalog(catalogId);
+        Set<String> baselinePlcSubs = new LinkedHashSet<>();
+        Map<String, Group> baselinePlcByComp = new LinkedHashMap<>();
+        if (baseline != null) {
+            for (Group g : baseline.groups()) {
+                if (!AlgorithmManager.isPlcGroup(g)) continue;
+                baselinePlcSubs.add(g.effectiveSubsystemCode());
+                String expectedCompKey = (g.componentCode() != null && !g.componentCode().isBlank()) ? g.componentCode() : g.deviceCode();
+                baselinePlcByComp.put(g.effectiveSubsystemCode() + "/" + expectedCompKey, g);
+            }
+        }
+
         Iterator<Map.Entry<String, JsonNode>> subIt = root.fields();
         while (subIt.hasNext()) {
             Map.Entry<String, JsonNode> subEntry = subIt.next();
@@ -1212,12 +1288,23 @@ public class PacketImportManager {
                 if (val.has("health_state") || val.has("fault_alarm_flag")) {
                     throw new IllegalArgumentException("gy 工艺算法报文严禁包含 health_state 或 fault_alarm_flag: " + subCode + "." + key);
                 }
+                Group expectedGroup = baselinePlcByComp.get(subCode + "/" + key);
+                if (val.hasNonNull("gy_score")) {
+                    requireRangeNumber(val.get("gy_score"), 0.0, 100.0, subCode + "." + key + ".gy_score");
+                    if (expectedGroup != null && (expectedGroup.scoreMetric() == null || expectedGroup.scoreMetric().isBlank())) {
+                        throw new IllegalArgumentException("部件未配置工艺评分目标，不能发送非空 gy_score: " + subCode + "." + key);
+                    }
+                }
                 if (val.has("gy_feature")) {
                     JsonNode gyFeat = val.get("gy_feature");
                     if (!gyFeat.isArray()) {
                         throw new IllegalArgumentException(key + ".gy_feature 必须为数组");
                     }
                     requireFiniteNumberArray(gyFeat, key + ".gy_feature", true);
+                    if (expectedGroup != null && gyFeat.size() != expectedGroup.features().size()) {
+                        warningsOut.add("部件 " + key + " 的 gy_feature 长度为 "
+                                + gyFeat.size() + "（基线配置为 " + expectedGroup.features().size() + "）");
+                    }
                     featureGroupCount++;
                 }
             }
@@ -1238,8 +1325,10 @@ public class PacketImportManager {
                     throw new IllegalArgumentException(subCode + ".feature_importance 长度不能超过 512");
                 }
                 requireFiniteNumberArray(weights, subCode + ".feature_importance.feature_importance_lst", false);
-                if (!importanceNode.has("timestamp") && !names.isEmpty() && compTimestamps.size() > 1) {
-                    warningsOut.add(subCode + ".feature_importance 省略了 timestamp 且同子系统部件时间戳不一致");
+                if (importanceNode.hasNonNull("timestamp")) {
+                    requireValidTimestamp(importanceNode, subCode + ".feature_importance");
+                } else if (!names.isEmpty() && compTimestamps.isEmpty()) {
+                    throw new IllegalArgumentException(subCode + ".feature_importance 缺少 timestamp 且同子系统无部件时间戳");
                 }
             }
         }
@@ -1248,15 +1337,8 @@ public class PacketImportManager {
         }
         subsystemsOut.addAll(presentSubsystems);
 
-        Catalog baseline = resolveCatalog(catalogId);
         if (baseline != null) {
-            Set<String> baselinePlcSubs = new LinkedHashSet<>();
-            int baselinePlcComps = 0;
-            for (Group g : baseline.groups()) {
-                if (!AlgorithmManager.isPlcGroup(g)) continue;
-                baselinePlcComps++;
-                baselinePlcSubs.add(g.effectiveSubsystemCode());
-            }
+            int baselinePlcComps = baselinePlcByComp.size();
             if (presentSubsystems.size() < baselinePlcSubs.size() || componentCount < baselinePlcComps) {
                 warningsOut.add("局部工艺报文（按原包保留不补齐）：当前包含 " + presentSubsystems.size() + "/" + baselinePlcSubs.size()
                         + " 个子系统 (" + String.join(", ", presentSubsystems) + ")，" + componentCount + "/" + baselinePlcComps + " 个 PLC 部件");
@@ -1304,7 +1386,7 @@ public class PacketImportManager {
         if (!nameSet.equals(REQUIRED_CONTROL_NAMES)) {
             throw new IllegalArgumentException("control 报文 ctrl_para_name 必须包含全部 4 个规定控制点");
         }
-        if (ftgt.has("ctrl_para_template_sample_weight")) {
+        if (ftgt.hasNonNull("ctrl_para_template_sample_weight")) {
             JsonNode weights = ftgt.get("ctrl_para_template_sample_weight");
             if (!weights.isArray() || weights.size() > 10000) {
                 throw new IllegalArgumentException("ctrl_para_template_sample_weight 必须为长度 <= 10000 的数组");
@@ -1435,6 +1517,21 @@ public class PacketImportManager {
             throw new IllegalArgumentException("缺少有效的非负微秒 timestamp: " + path);
         }
         return ts.asLong();
+    }
+
+    private static boolean isAbsentOrEmptyArray(JsonNode node) {
+        return node == null || node.isNull() || (node.isArray() && node.isEmpty());
+    }
+
+    private static double requireRangeNumber(JsonNode node, double min, double max, String path) {
+        if (node == null || !node.isNumber() || !Double.isFinite(node.asDouble())) {
+            throw new IllegalArgumentException(path + " 必须为有限数字");
+        }
+        double val = node.asDouble();
+        if (val < min || val > max) {
+            throw new IllegalArgumentException(path + " 超出有效范围 [" + min + ", " + max + "]");
+        }
+        return val;
     }
 
     private static int requireIntRange(JsonNode node, int min, int max, String path) {

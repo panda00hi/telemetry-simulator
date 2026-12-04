@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FieldLab — 工业遥测数采与算法仿真工作台</title>
-  <link rel="stylesheet" href="/style.css?v=3.5.0">
+  <link rel="stylesheet" href="/style.css?v=3.6.0">
 </head>
 <body>
 
@@ -1236,7 +1236,7 @@
             <span style="font-size:11px; font-weight:700; color:var(--text-muted);">订阅流通道:</span>
             <div class="filter-pills" style="display:flex; gap:4px; flex-wrap:wrap;">
               <button type="button" class="active" data-sse-channel="points">🌊 PLC 点值流 (/points)</button>
-              <button type="button" data-sse-channel="daq-points">📈 DAQ 波形流 (/daq-points)</button>
+              <button type="button" data-sse-channel="hf/points">📈 高频波形流 (/hf/points)</button>
               <button type="button" data-sse-channel="features">⚡ 算法特征流 (/features)</button>
               <button type="button" data-sse-channel="overview">📊 全厂总览快照 (/overview)</button>
             </div>
@@ -1312,7 +1312,7 @@
           </div>
         </div>
 
-        <!-- 5. 动态视图区域：波形与特征趋势 (points / daq-points / features 模式) -->
+        <!-- 5. 动态视图区域：波形与特征趋势 (points / hf/points / features 模式) -->
         <div id="sseWaveContainer" class="sse-wave-grid" style="margin-bottom:12px;">
           <div id="sseRawCard" class="dso-bezel" style="height:230px; display:flex; flex-direction:column;">
             <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:var(--surface-raised); border-bottom:1px solid var(--border);">
@@ -1643,7 +1643,7 @@
   <div id="toast" class="notice-toast" hidden></div>
 
   <!-- 脚本 (附带版本号强防缓存) -->
-  <script src="/app.js?v=3.5.0"></script>
-  <script src="/experiments.js?v=3.5.0"></script>
+  <script src="/app.js?v=3.6.0"></script>
+  <script src="/experiments.js?v=3.6.0"></script>
 </body>
 </html>

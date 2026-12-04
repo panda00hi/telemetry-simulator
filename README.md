@@ -83,7 +83,7 @@ scripts/dev_peer.py          仅本机的开发测试端
 
 工作台有“01 采集推流 / 02 算法仿真 / 03 SSE 实时接收核验”三个页签，算法通道全面使用 **1128 新版报文协议**（详见 [接入契约](docs/INTEGRATION.md)）：
 
-1. **算法字典（86 组 · 9 工艺子系统 · 765 特征）**：离线基线已包含 9 个子系统（`CNFS`/`OAFS`/`RSFS`/`ACFS`/`WSFS`/`FILT`/`FTGT`/`CAS`/`NPCS`）及特征物理类别（`vib`/`current`/`voltage`/`ae`/`pressure`/`noise`/`temp`/`process`），也可点击“同步主系统字典 (18880)”实时拉取。
+1. **算法字典（86 组 · 9 工艺子系统 · 765 特征 · 128 条 PLC 输入绑定）**：离线基线已包含 9 个子系统（`CNFS`/`OAFS`/`RSFS`/`ACFS`/`WSFS`/`FILT`/`FTGT`/`CAS`/`NPCS`）及特征物理类别（板卡 `vib`/`current`/`voltage`/`ae`/`pressure`/`noise`/`temp`，PLC 统一 `process`；六台戽斗 `gy_feature` 为勺轮流量偏差/驱动转速/转速偏差率，F323 编码已对齐 `F323_VIB_RMS`），也可点击“同步主系统字典 (18880)”实时拉取（缺省 `seq` 时按基线精确回填组内位置）。
 2. **三通道算法推送与持续循环**（`producerCode` 禁止为 `"PLATFORM"`，单包上限 1 MiB，线协议不含 `*_code_lst`）：
    - `jx`（状态表征）：按物理类别输出 `vib_feature`/`current_feature`/`voltage_feature`/`noise_feature`/`ae_feature`/`pressure_feature`/`temp_feature`、`jx_score`、`dq_score`、`health_state`、`fault_alarm_flag`、`data_len` 及可选相关性矩阵（`correlate_v2v`、`top10_v2v`、`correlate_v2v_name_lst`）；
    - `gy`（关键控制参数）：输出 `gy_feature`、`gy_score` 及子系统级 `feature_importance`（PLC 测点贡献度），严禁携带 `health_state` / `fault_alarm_flag`；
@@ -92,7 +92,7 @@ scripts/dev_peer.py          仅本机的开发测试端
    - 支持一次选择或拖拽多个本地 `.json` 文件（如 `wd-process/inputs/1128/` 下的 `jx`/`gy`/`control` 真实样例）、新建空白粘贴任务或一键**“载入 1128 样例包”**（直接从内置预览引擎生成 `jx`/`gy`/`control` 三类回放任务），自动调用 `POST /api/v1/packets/inspect` 识别类型、解析 Topic、默认分配 `producerCode=JSON_REPLAY`（与合成引擎隔离）与按类型智能间隔（`jx`/`control`/`raw_*` 1000ms，`gy` 500ms），并保留局部报文非阻塞提示；
    - 支持按任务独立或批量**单次发送**、**启动/停止基准微调持续发送**（`POST /api/v1/packets/loop/start`、`POST /api/v1/packets/loop/stop`、`POST /api/v1/packets/loops/stop-all`、`GET /api/v1/packets/loops/status?includePayload=false`、`GET /api/v1/packets/loop/status?taskId=`），支持任务复制、基准 JSON 实时语法状态提示 + `Cmd/Ctrl+Enter` 快捷应用校验、格式化/下载/未保存提醒，以及轻量轮询下按需拉取并保留滚动位置刷新最新微调报文；全局顶部“全部停止”与运行警示横幅同步覆盖 JSON 回放池。
 4. **Tab 1 原始包联动与工作台效率**：支持测点关键字/数据类型/启用状态快速过滤、`PLC_MAIN` 410 点就地切换不重建列表、测点波形调谐 200ms 实时联动右侧示波器、底部监控台折叠态错误计数徽标与日志过滤、以及一键跳转 Tab 3 SSE 核验；工作台自动持久化当前页签/视图状态（不含敏感凭据），支持 `Alt+1/2/3` 切页、`/` 聚焦搜索、`Esc` 清空搜索；原始包联动算法同样统一输出 1128 子系统对象结构，保留来源原始包的微秒 `ts` 作为 `timestamp`。
-5. **Tab 3 SSE 实时核验**：支持 `/api/v1/stream/points`（PLC `POINT_VALUES`）、`/api/v1/stream/daq-points`（DAQ `RAW_DATA`）、`/api/v1/stream/features`（`FEATURE_VALUES`）与 `/api/v1/stream/overview`（`OVERVIEW_SNAPSHOT`）四条通道，单图表模式自动铺满视口，支持 Bearer Token、自动重连、动态追加新到达测点/特征 ID 与原始帧日志暂停/继续。
+5. **Tab 3 SSE 实时核验**：支持 `/api/v1/stream/points`（PLC `POINT_VALUES`）、`/api/v1/stream/hf/points`（高频板卡 `RAW_DATA`，同频限流：`≤10kHz` 最多 6 个、`>10kHz` 如 200kHz 仅限 1 个）、`/api/v1/stream/features`（`FEATURE_VALUES`）与 `/api/v1/stream/overview`（`OVERVIEW_SNAPSHOT`）四条通道，单图表模式自动铺满视口，支持 Bearer Token、自动重连、动态追加新到达测点/特征 ID 与原始帧日志暂停/继续。
 
 SSE经本地服务中转，支持同一平台Bearer认证，使用POST+fetch流接收具名事件；Token不写URL。前端可关闭自动重连；默认断线3秒后重连并保留筛选，重连不回放历史实时数据。切换项目或平台配置会关闭旧订阅、清空接收视图。清空视图仅影响本地观察，不修改平台数据。
 

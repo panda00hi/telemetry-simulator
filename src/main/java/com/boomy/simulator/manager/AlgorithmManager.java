@@ -129,6 +129,13 @@ public class AlgorithmManager {
             pointsById.put(pt.id(), pt);
         }
         Map<String, List<String>> subsystemPlcPoints = new LinkedHashMap<>();
+        Map<String, String> compSubsystem = new HashMap<>();
+        for (JsonNode compNode : components.values()) {
+            String cid = field(compNode, mapping, "componentId", "/id", true);
+            String sub = field(compNode, mapping, "componentSubsystemCode", "/subsystemCode", false);
+            if (!cid.isBlank() && !sub.isBlank()) compSubsystem.put(cid, sub);
+        }
+        Map<String, Integer> baselineSeqs = baselineSeqByFeatureKey();
 
         List<Group> out = new ArrayList<>();
         Set<String> featureIds = new HashSet<>();
@@ -158,19 +165,8 @@ public class AlgorithmManager {
             if (subsystemName.isBlank()) subsystemName = device.name();
 
             List<Feature> features = new ArrayList<>();
-            int fallbackSeq = 0;
+            Map<String, Integer> fallbackSeqByBucket = new HashMap<>();
             for (JsonNode n : entry.getValue()) {
-                JsonNode seqNode = n.at(mapping.getOrDefault("featureSeq", "/seq"));
-                int seq;
-                if (seqNode.isMissingNode() || seqNode.isNull()) {
-                    seq = fallbackSeq++;
-                } else {
-                    if (!seqNode.isIntegralNumber() || !seqNode.canConvertToInt() || seqNode.intValue() < 0) {
-                        throw new IllegalArgumentException("Invalid platform feature seq");
-                    }
-                    seq = seqNode.intValue();
-                    fallbackSeq = Math.max(fallbackSeq, seq + 1);
-                }
                 String id = field(n, mapping, "featureId", "/id", true);
                 if (!featureIds.add(id)) throw new IllegalArgumentException("Duplicate feature ID");
                 JsonNode source = n.at(mapping.getOrDefault("featurePoints", "/points"));
@@ -199,10 +195,33 @@ public class AlgorithmManager {
                 if (featureType.isBlank()) {
                     featureType = inferFeatureType(featureCode, isPlcGroup);
                 }
+                String bucket = isPlcGroup ? "gy" : daqTypeToField(featureType);
+                int bucketNext = fallbackSeqByBucket.getOrDefault(bucket, 0);
+                JsonNode seqNode = n.at(mapping.getOrDefault("featureSeq", "/seq"));
+                int seq;
+                if (seqNode.isMissingNode() || seqNode.isNull()) {
+                    String lookupKey = featureSeqKey(device.code(), compCode, isPlcGroup ? "plc" : "daq", featureCode);
+                    Integer knownSeq = baselineSeqs.get(lookupKey);
+                    if (knownSeq != null) {
+                        seq = knownSeq;
+                        fallbackSeqByBucket.put(bucket, Math.max(bucketNext, seq + 1));
+                    } else {
+                        seq = bucketNext;
+                        fallbackSeqByBucket.put(bucket, bucketNext + 1);
+                    }
+                } else {
+                    if (!seqNode.isIntegralNumber() || !seqNode.canConvertToInt() || seqNode.intValue() < 0) {
+                        throw new IllegalArgumentException("Invalid platform feature seq");
+                    }
+                    seq = seqNode.intValue();
+                    fallbackSeqByBucket.put(bucket, Math.max(bucketNext, seq + 1));
+                }
                 String featureUnit = field(n, mapping, "featureUnit", "/unit", false);
                 features.add(new Feature(id, featureCode, featureName, seq, featureType, featureUnit, List.copyOf(points)));
             }
-            features.sort(Comparator.comparingInt(Feature::seq).thenComparing(Feature::id));
+            features.sort(Comparator.comparing((Feature f) -> isPlcGroup ? "" : daqTypeToField(f.type()))
+                    .thenComparingInt(Feature::seq)
+                    .thenComparing(Feature::id));
 
             String effectiveComp = (compCode != null && !compCode.isBlank()) ? compCode : device.code();
             String scoreMetric = "CALCINER".equalsIgnoreCase(compCode)
@@ -210,6 +229,22 @@ public class AlgorithmManager {
                     : (device.code() + "_" + effectiveComp + "_" + (isPlcGroup ? "PROCESS" : "MECHANICAL"));
             out.add(new Group(entry.getKey(), device.code(), device.name(), subsystemCode, subsystemName,
                     compCode, compName, algoCode, sourceType, scoreMetric, List.copyOf(features)));
+        }
+
+        // Fallback: ensure subsystems without explicit feature bindings still have PLC candidate points from loaded assets
+        if (p.pointsPath() != null && !p.pointsPath().contains("{collectorId}")) {
+            for (JsonNode ptNode : platform.readList(p, p.pointsPath(), mapping.getOrDefault("pointsRoot", "/data"))) {
+                String cid = field(ptNode, mapping, "pointCollectorId", "/collectorId", false);
+                Collector col = collectorsById.get(cid);
+                if (col == null || !"plc".equalsIgnoreCase(col.type())) continue;
+                String compId = field(ptNode, mapping, "pointComponentId", "/componentId", false);
+                String sub = compSubsystem.get(compId);
+                String ptCode = field(ptNode, mapping, "pointCode", "/code", false);
+                if (sub != null && !sub.isBlank() && !ptCode.isBlank()) {
+                    List<String> plcList = subsystemPlcPoints.computeIfAbsent(sub, k -> new ArrayList<>());
+                    if (!plcList.contains(ptCode)) plcList.add(ptCode);
+                }
+            }
         }
 
         Catalog catalog = new Catalog(UUID.randomUUID().toString(), p.baseUrl(),
@@ -960,6 +995,10 @@ public class AlgorithmManager {
             base = severity == 0 ? -1200.0 : -3500.0;
         } else if (name.contains("CURRENT") || name.contains("CUR") || name.contains("电流") || name.contains(" A")) {
             base = severity == 0 ? 12.1 : 24.5;
+        } else if (name.contains("DEV_RATE") || name.contains("偏差率")) {
+            base = severity == 0 ? 0.85 : severity == 1 ? 2.4 : severity == 2 ? 5.2 : 11.5;
+        } else if (name.contains("_DEV") || name.contains("偏差")) {
+            base = severity == 0 ? 1.8 : severity == 1 ? 4.5 : severity == 2 ? 8.8 : 16.5;
         } else if (name.contains("SPEED") || name.contains("SPD") || name.contains("转速") || name.contains("RPM") || name.contains("R/MIN")) {
             base = 960.0;
         } else if (name.contains("FLOW") || name.contains("FLW") || name.contains("流量")) {
@@ -1031,6 +1070,28 @@ public class AlgorithmManager {
             out.put(e.getKey(), List.copyOf(e.getValue()));
         }
         return Map.copyOf(out);
+    }
+
+    private Map<String, Integer> baselineSeqByFeatureKey() {
+        Catalog baseline = defaultCatalog();
+        if (baseline == null || baseline.groups() == null) {
+            return Map.of();
+        }
+        Map<String, Integer> seqMap = new HashMap<>();
+        for (Group g : baseline.groups()) {
+            String src = isPlcGroup(g) ? "plc" : "daq";
+            for (Feature f : g.features()) {
+                seqMap.put(featureSeqKey(g.deviceCode(), g.componentCode(), src, f.code()), f.seq());
+            }
+        }
+        return seqMap;
+    }
+
+    private static String featureSeqKey(String deviceCode, String componentCode, String sourceType, String featureCode) {
+        return (deviceCode == null ? "" : deviceCode)
+                + "|" + (componentCode == null ? "" : componentCode)
+                + "|" + (sourceType == null ? "" : sourceType)
+                + "|" + (featureCode == null ? "" : featureCode);
     }
 
     private String field(JsonNode node, Map<String, String> mapping, String key, String fallback, boolean required) {

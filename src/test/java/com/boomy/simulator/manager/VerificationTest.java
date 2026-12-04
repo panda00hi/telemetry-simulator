@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
@@ -91,9 +92,9 @@ class VerificationTest {
                 e.getResponseBody().write(bytes);
                 e.close();
             });
-            f.server.createContext("/api/v1/stream/daq-points", e -> {
+            f.server.createContext("/api/v1/stream/hf/points", e -> {
                 assertTrue(e.getRequestURI().getQuery().contains("ids=1%2C2") || e.getRequestURI().getQuery().contains("ids=1,2"));
-                assertTrue(e.getRequestURI().getQuery().contains("clientId=test-daq"));
+                assertTrue(e.getRequestURI().getQuery().contains("clientId=test-hf"));
                 byte[] bytes = "event: RAW_DATA\ndata: {\"event\":\"RAW_DATA\",\"data\":{\"ts\":1791600000000003}}\n\n".getBytes(StandardCharsets.UTF_8);
                 e.getResponseHeaders().add("Content-Type", "text/event-stream");
                 e.sendResponseHeaders(200, bytes.length);
@@ -156,16 +157,36 @@ class VerificationTest {
             resOvw.getAsyncResult(5000);
             mvc.perform(asyncDispatch(resOvw)).andExpect(content().string(containsString("event:OVERVIEW_SNAPSHOT"))).andExpect(content().string(containsString("95.0")));
 
-            // 4. DAQ points stream
-            String daqBody = mapper.writeValueAsString(Map.of(
+            // 4. Unified HF points stream (/api/v1/stream/hf/points)
+            String hfBody = mapper.writeValueAsString(Map.of(
+                    "platform", Map.of("baseUrl", f.platform().baseUrl(), "collectorsPath", "/collectors", "pointsPath", "/points", "mapping", Map.of()),
+                    "channel", "hf/points",
+                    "ids", List.of(1, 2),
+                    "clientId", "test-hf"
+            ));
+            MvcResult resHf = mvc.perform(post("/api/v1/verification/subscribe").header("Host", "localhost").contentType(MediaType.APPLICATION_JSON).content(hfBody)).andExpect(request().asyncStarted()).andReturn();
+            resHf.getAsyncResult(5000);
+            mvc.perform(asyncDispatch(resHf)).andExpect(content().string(containsString("event:RAW_DATA"))).andExpect(content().string(containsString("1791600000000003")));
+
+            // 5. Removed legacy channel name rejected with HTTP 400 JSON
+            String legacyBody = mapper.writeValueAsString(Map.of(
                     "platform", Map.of("baseUrl", f.platform().baseUrl(), "collectorsPath", "/collectors", "pointsPath", "/points", "mapping", Map.of()),
                     "channel", "daq-points",
-                    "ids", java.util.List.of(1, 2),
-                    "clientId", "test-daq"
+                    "ids", List.of(1, 2),
+                    "clientId", "test-legacy"
             ));
-            MvcResult resDaq = mvc.perform(post("/api/v1/verification/subscribe").header("Host", "localhost").contentType(MediaType.APPLICATION_JSON).content(daqBody)).andExpect(request().asyncStarted()).andReturn();
-            resDaq.getAsyncResult(5000);
-            mvc.perform(asyncDispatch(resDaq)).andExpect(content().string(containsString("event:RAW_DATA"))).andExpect(content().string(containsString("1791600000000003")));
+            mvc.perform(post("/api/v1/verification/subscribe").header("Host", "localhost").accept(MediaType.TEXT_EVENT_STREAM).contentType(MediaType.APPLICATION_JSON).content(legacyBody))
+                    .andExpect(status().isBadRequest()).andExpect(content().contentType(MediaType.APPLICATION_JSON)).andExpect(jsonPath("$.code").value(400));
+
+            // 6. Duplicate HF IDs rejected with HTTP 400 JSON
+            String dupBody = mapper.writeValueAsString(Map.of(
+                    "platform", Map.of("baseUrl", f.platform().baseUrl(), "collectorsPath", "/collectors", "pointsPath", "/points", "mapping", Map.of()),
+                    "channel", "hf/points",
+                    "ids", List.of(1, 1),
+                    "clientId", "test-dup"
+            ));
+            mvc.perform(post("/api/v1/verification/subscribe").header("Host", "localhost").accept(MediaType.TEXT_EVENT_STREAM).contentType(MediaType.APPLICATION_JSON).content(dupBody))
+                    .andExpect(status().isBadRequest()).andExpect(content().contentType(MediaType.APPLICATION_JSON)).andExpect(jsonPath("$.code").value(400));
         }
     }
 }

@@ -124,3 +124,14 @@ java -jar target/telemetry-simulator-1.0.0.jar
 SSE disconnect cleanup: normal async stream closure no longer attempts to serialize a JSON Result into text/event-stream. Invalid subscription requests return explicit application/json HTTP400; regression test added. Final suite: 22 tests passed.
 
 Final cleanup verification: final JAR restarted successfully; status HTTP200 with no jobs/pending algorithms. Invalid SSE target returned HTTP400 application/json. UI reconnected to PHM and retained 3 raw + 3 feature frames; status count became 5 due to the reconnect initial snapshot. MQTT is disconnected after the final service restart. Raw source cache/catalog IDs were reset, so reload platform feature configuration before the next linked run.
+
+## 2026-12-05 wd-process 1117/1128 字典纠偏、`/hf/points` 高频 SSE 与接入校验同步
+
+- **范围**：针对 `wd-process` 分支 `codex/algorithm-1128`（截至 commit `9f92c24`）的配置字典、高频 SSE 路由收敛及协议适配校验变更，同步升级 `telemetry-simulator`（未改动 `wd-process` 任何文件）。
+- **实际修改**：
+  1. **离线 86 组 / 765 特征字典同步 (`baseline_algorithms.json`)**：版本升级至 `1128-v4`；`FTGT/F323` `seq=1` 修正为 `F323_VIB_RMS`（`id=20283`）；六台戽斗 `H202..H212` `gy_feature` 移除 `H2xx_CUR`，调整为 `[H2xx_FLW_DEV, H2xx_SPD, H2xx_SPD_DEV_RATE]`（`seq=0..2`，新增 `20277..20282` 与 4 测点显式绑定，全量 PLC 绑定恢复为 128 条）；104 项 PLC 特征 `type` 统一为 `process`。
+  2. **在线字典同步与模拟值规则 (`AlgorithmManager`)**：平台 `/api/v1/features/list` 不返回 `seq` 时按 `(device, component, sourceType, featureCode)` 查找基线 `seq` 并按 DAQ 物理分组/`gy` 分桶递增，避免新 ID（`20263..20283`）排在老 ID 之后打乱位置；`generateFeatureValue` 为 `DEV_RATE`/`_DEV` 提供合理小值域，防止 `H2xx_SPD_DEV_RATE` 误匹配转速 `960.0`。
+  3. **高频 SSE 收口 (`/api/v1/stream/hf/points`)**：`VerificationManager` 与前端 Tab 3（`index.html`、`experiments.js`）统一切换至 `/api/v1/stream/hf/points`，严格仅接受 `points` / `hf/points` / `features` / `overview` 四条通道并校验 ID 不重复，前端按点频率预检同频约束与 `>10kHz`（200kHz）限 1 点 / `≤10kHz` 限 6 点。资源缓存版本号升级至 `v=3.6.0`。
+  4. **1128 JSON 导入与校验加固 (`PacketImportManager`)**：`jx` 补齐相关性矩阵对角线 `1.0`、对称性与 `top10_v2v` 一致性（容差 `1e-4`）校验，并容错未触发相关性时 `correlate_v2v_name_lst` 缺失/`null`；`gy` 校验 `CALCINER` 等无评分目标部件仅允许 `gy_score: null`/省略并补充长度告警、`feature_importance` 缺少 `timestamp` 时要求子系统内存在部件时间戳；`control` 显式允许 `ctrl_para_template_sample_weight: null`。
+- **实际验证**：运行 `node --check src/main/resources/static/app.js`、`node --check src/main/resources/static/experiments.js`、`mvn test` 与 `mvn package -DskipTests` 全部通过；核对 `wd-process` Git 工作区保持完全干净无修改。
+- **已知边界**：实机 EMQX 与 `wd-process` 18880 进程未在本轮单独拉起联调，SSE 同频与 1128 报文回归均通过本地 Mock HTTP/Broker 测试验证。

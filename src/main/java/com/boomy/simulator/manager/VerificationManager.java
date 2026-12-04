@@ -24,6 +24,7 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,7 +47,7 @@ public class VerificationManager {
             throw new IllegalArgumentException("clientId 不能为空且不能超过 128 字符");
         }
         if (req.channel() == null || req.channel().isBlank()) {
-            throw new IllegalArgumentException("订阅通道不能为空，支持: points, daq-points, features, overview");
+            throw new IllegalArgumentException("订阅通道不能为空，支持: points, hf/points, features, overview");
         }
 
         String ch = req.channel().trim().toLowerCase(Locale.ROOT);
@@ -54,13 +55,15 @@ public class VerificationManager {
         if ("overview".equals(ch)) {
             String query = "clientId=" + encode(req.clientId());
             request = request(req.platform(), "/api/v1/stream/overview?" + query).header("Accept", "text/event-stream").build();
-        } else if ("daq-points".equals(ch)) {
-            if (req.ids() == null || req.ids().isEmpty() || req.ids().size() > 6 || req.ids().stream().anyMatch(x -> x == null || x <= 0)) {
-                throw new IllegalArgumentException("daq-points 通道需要提供 1～6 个有效 DAQ 测点 ID");
+        } else if ("hf/points".equals(ch)) {
+            if (req.ids() == null || req.ids().isEmpty() || req.ids().size() > 6
+                    || req.ids().stream().anyMatch(x -> x == null || x <= 0)
+                    || new HashSet<>(req.ids()).size() != req.ids().size()) {
+                throw new IllegalArgumentException("hf/points 通道需要提供 1～6 个不重复的有效高频测点 ID");
             }
             String q = "clientId=" + encode(req.clientId())
                     + "&ids=" + encode(String.join(",", req.ids().stream().map(String::valueOf).toList()));
-            request = request(req.platform(), "/api/v1/stream/daq-points?" + q).header("Accept", "text/event-stream").build();
+            request = request(req.platform(), "/api/v1/stream/hf/points?" + q).header("Accept", "text/event-stream").build();
         } else if ("points".equals(ch) || "features".equals(ch)) {
             StringBuilder q = new StringBuilder("clientId=").append(encode(req.clientId()));
             Long compId = req.componentId();
@@ -81,7 +84,7 @@ public class VerificationManager {
             }
             request = request(req.platform(), "/api/v1/stream/" + ch + "?" + q).header("Accept", "text/event-stream").build();
         } else {
-            throw new IllegalArgumentException("订阅通道无效: " + req.channel() + "，支持: points, daq-points, features, overview");
+            throw new IllegalArgumentException("订阅通道无效: " + req.channel() + "，支持: points, hf/points, features, overview");
         }
 
         SseEmitter emitter = new SseEmitter(31 * 60 * 1000L);

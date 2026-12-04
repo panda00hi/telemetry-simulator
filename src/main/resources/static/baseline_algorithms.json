@@ -1,6 +1,6 @@
 {
-  "version": "1128-v3",
-  "updatedAt": 1796310755066,
+  "version": "1128-v4",
+  "updatedAt": 1796407132501,
   "groups": [
     {
       "key": "FEED|H202|MECHANICAL_ANALYSIS_V1",
@@ -6997,8 +6997,8 @@
           ]
         },
         {
-          "id": "20249",
-          "code": "P323_VIB_RMS",
+          "id": "20283",
+          "code": "F323_VIB_RMS",
           "name": "振动有效值",
           "seq": 1,
           "type": "vib",
@@ -10832,25 +10832,10 @@
       "length": 3,
       "features": [
         {
-          "id": "20001",
-          "code": "H202_CUR",
-          "name": "电流",
-          "seq": 0,
-          "type": "current",
-          "unit": "A",
-          "points": [
-            {
-              "id": 1007,
-              "code": "PLC_FEED_MOT_CUR_1",
-              "name": "戽斗当前电机电流1"
-            }
-          ]
-        },
-        {
           "id": "20019",
           "code": "H202_FLW_DEV",
           "name": "勺轮流量偏差",
-          "seq": 1,
+          "seq": 0,
           "type": "process",
           "unit": "%",
           "points": [
@@ -10870,7 +10855,7 @@
           "id": "20020",
           "code": "H202_SPD",
           "name": "驱动转速",
-          "seq": 2,
+          "seq": 1,
           "type": "process",
           "unit": "r/min",
           "points": [
@@ -10878,6 +10863,36 @@
               "id": 1001,
               "code": "PLC_FEED_MOT_SPD_1",
               "name": "H202戽斗当前电机速度1"
+            }
+          ]
+        },
+        {
+          "id": "20277",
+          "code": "H202_SPD_DEV_RATE",
+          "name": "转速偏差率",
+          "seq": 2,
+          "type": "process",
+          "unit": "",
+          "points": [
+            {
+              "id": 1001,
+              "code": "PLC_FEED_MOT_SPD_1",
+              "name": "H202戽斗当前电机速度1"
+            },
+            {
+              "id": 1007,
+              "code": "PLC_FEED_MOT_CUR_1",
+              "name": "戽斗当前电机电流1"
+            },
+            {
+              "id": 1013,
+              "code": "PLC_FEED_FLOW_FB_1",
+              "name": "勺轮流量反馈1"
+            },
+            {
+              "id": 1019,
+              "code": "PLC_FEED_MOT_SPD_SET_1",
+              "name": "电机转速设置1"
             }
           ]
         }
@@ -10898,25 +10913,10 @@
       "length": 3,
       "features": [
         {
-          "id": "20004",
-          "code": "H204_CUR",
-          "name": "电流",
-          "seq": 0,
-          "type": "current",
-          "unit": "A",
-          "points": [
-            {
-              "id": 1008,
-              "code": "PLC_FEED_MOT_CUR_2",
-              "name": "戽斗当前电机电流2"
-            }
-          ]
-        },
-        {
           "id": "20024",
           "code": "H204_FLW_DEV",
           "name": "勺轮流量偏差",
-          "seq": 1,
+          "seq": 0,
           "type": "process",
           "unit": "%",
           "points": [
@@ -10936,7 +10936,7 @@
           "id": "20025",
           "code": "H204_SPD",
           "name": "驱动转速",
-          "seq": 2,
+          "seq": 1,
           "type": "process",
           "unit": "r/min",
           "points": [
@@ -10944,6 +10944,36 @@
               "id": 1002,
               "code": "PLC_FEED_MOT_SPD_2",
               "name": "H204戽斗当前电机速度2"
+            }
+          ]
+        },
+        {
+          "id": "20278",
+          "code": "H204_SPD_DEV_RATE",
+          "name": "转速偏差率",
+          "seq": 2,
+          "type": "process",
+          "unit": "",
+          "points": [
+            {
+              "id": 1002,
+              "code": "PLC_FEED_MOT_SPD_2",
+              "name": "H204戽斗当前电机速度2"
+            },
+            {
+              "id": 1008,
+              "code": "PLC_FEED_MOT_CUR_2",
+              "name": "戽斗当前电机电流2"
+            },
+            {
+              "id": 1014,
+              "code": "PLC_FEED_FLOW_FB_2",
+              "name": "勺轮流量反馈2"
+            },
+            {
+              "id": 1020,
+              "code": "PLC_FEED_MOT_SPD_SET_2",
+              "name": "电机转速设置2"
             }
           ]
         }
@@ -10964,25 +10994,10 @@
       "length": 3,
       "features": [
         {
-          "id": "20007",
-          "code": "H206_CUR",
-          "name": "电流",
-          "seq": 0,
-          "type": "current",
-          "unit": "A",
-          "points": [
-            {
-              "id": 1009,
-              "code": "PLC_FEED_MOT_CUR_3",
-              "name": "戽斗当前电机电流3"
-            }
-          ]
-        },
-        {
           "id": "20029",
           "code": "H206_FLW_DEV",
           "name": "勺轮流量偏差",
-          "seq": 1,
+          "seq": 0,
           "type": "process",
           "unit": "%",
           "points": [
@@ -11002,7 +11017,7 @@
           "id": "20030",
           "code": "H206_SPD",
           "name": "驱动转速",
-          "seq": 2,
+          "seq": 1,
           "type": "process",
           "unit": "r/min",
           "points": [
@@ -11010,6 +11025,36 @@
               "id": 1003,
               "code": "PLC_FEED_MOT_SPD_3",
               "name": "H206戽斗当前电机速度3"
+            }
+          ]
+        },
+        {
+          "id": "20279",
+          "code": "H206_SPD_DEV_RATE",
+          "name": "转速偏差率",
+          "seq": 2,
+          "type": "process",
+          "unit": "",
+          "points": [
+            {
+              "id": 1003,
+              "code": "PLC_FEED_MOT_SPD_3",
+              "name": "H206戽斗当前电机速度3"
+            },
+            {
+              "id": 1009,
+              "code": "PLC_FEED_MOT_CUR_3",
+              "name": "戽斗当前电机电流3"
+            },
+            {
+              "id": 1015,
+              "code": "PLC_FEED_FLOW_FB_3",
+              "name": "勺轮流量反馈3"
+            },
+            {
+              "id": 1021,
+              "code": "PLC_FEED_MOT_SPD_SET_3",
+              "name": "电机转速设置3"
             }
           ]
         }
@@ -11030,25 +11075,10 @@
       "length": 3,
       "features": [
         {
-          "id": "20010",
-          "code": "H208_CUR",
-          "name": "电流",
-          "seq": 0,
-          "type": "current",
-          "unit": "A",
-          "points": [
-            {
-              "id": 1010,
-              "code": "PLC_FEED_MOT_CUR_4",
-              "name": "戽斗当前电机电流4"
-            }
-          ]
-        },
-        {
           "id": "20034",
           "code": "H208_FLW_DEV",
           "name": "勺轮流量偏差",
-          "seq": 1,
+          "seq": 0,
           "type": "process",
           "unit": "%",
           "points": [
@@ -11068,7 +11098,7 @@
           "id": "20035",
           "code": "H208_SPD",
           "name": "驱动转速",
-          "seq": 2,
+          "seq": 1,
           "type": "process",
           "unit": "r/min",
           "points": [
@@ -11076,6 +11106,36 @@
               "id": 1004,
               "code": "PLC_FEED_MOT_SPD_4",
               "name": "H208戽斗当前电机速度4"
+            }
+          ]
+        },
+        {
+          "id": "20280",
+          "code": "H208_SPD_DEV_RATE",
+          "name": "转速偏差率",
+          "seq": 2,
+          "type": "process",
+          "unit": "",
+          "points": [
+            {
+              "id": 1004,
+              "code": "PLC_FEED_MOT_SPD_4",
+              "name": "H208戽斗当前电机速度4"
+            },
+            {
+              "id": 1010,
+              "code": "PLC_FEED_MOT_CUR_4",
+              "name": "戽斗当前电机电流4"
+            },
+            {
+              "id": 1016,
+              "code": "PLC_FEED_FLOW_FB_4",
+              "name": "勺轮流量反馈4"
+            },
+            {
+              "id": 1022,
+              "code": "PLC_FEED_MOT_SPD_SET_4",
+              "name": "电机转速设置4"
             }
           ]
         }
@@ -11096,25 +11156,10 @@
       "length": 3,
       "features": [
         {
-          "id": "20013",
-          "code": "H210_CUR",
-          "name": "电流",
-          "seq": 0,
-          "type": "current",
-          "unit": "A",
-          "points": [
-            {
-              "id": 1011,
-              "code": "PLC_FEED_MOT_CUR_5",
-              "name": "戽斗当前电机电流5"
-            }
-          ]
-        },
-        {
           "id": "20039",
           "code": "H210_FLW_DEV",
           "name": "勺轮流量偏差",
-          "seq": 1,
+          "seq": 0,
           "type": "process",
           "unit": "%",
           "points": [
@@ -11134,7 +11179,7 @@
           "id": "20040",
           "code": "H210_SPD",
           "name": "驱动转速",
-          "seq": 2,
+          "seq": 1,
           "type": "process",
           "unit": "r/min",
           "points": [
@@ -11142,6 +11187,36 @@
               "id": 1005,
               "code": "PLC_FEED_MOT_SPD_5",
               "name": "H210H戽斗当前电机速度5"
+            }
+          ]
+        },
+        {
+          "id": "20281",
+          "code": "H210_SPD_DEV_RATE",
+          "name": "转速偏差率",
+          "seq": 2,
+          "type": "process",
+          "unit": "",
+          "points": [
+            {
+              "id": 1005,
+              "code": "PLC_FEED_MOT_SPD_5",
+              "name": "H210H戽斗当前电机速度5"
+            },
+            {
+              "id": 1011,
+              "code": "PLC_FEED_MOT_CUR_5",
+              "name": "戽斗当前电机电流5"
+            },
+            {
+              "id": 1017,
+              "code": "PLC_FEED_FLOW_FB_5",
+              "name": "勺轮流量反馈5"
+            },
+            {
+              "id": 1023,
+              "code": "PLC_FEED_MOT_SPD_SET_5",
+              "name": "电机转速设置5"
             }
           ]
         }
@@ -11162,25 +11237,10 @@
       "length": 3,
       "features": [
         {
-          "id": "20016",
-          "code": "H212_CUR",
-          "name": "电流",
-          "seq": 0,
-          "type": "current",
-          "unit": "A",
-          "points": [
-            {
-              "id": 1012,
-              "code": "PLC_FEED_MOT_CUR_6",
-              "name": "戽斗当前电机电流6"
-            }
-          ]
-        },
-        {
           "id": "20044",
           "code": "H212_FLW_DEV",
           "name": "勺轮流量偏差",
-          "seq": 1,
+          "seq": 0,
           "type": "process",
           "unit": "%",
           "points": [
@@ -11200,7 +11260,7 @@
           "id": "20045",
           "code": "H212_SPD",
           "name": "驱动转速",
-          "seq": 2,
+          "seq": 1,
           "type": "process",
           "unit": "r/min",
           "points": [
@@ -11208,6 +11268,36 @@
               "id": 1006,
               "code": "PLC_FEED_MOT_SPD_6",
               "name": "H212戽斗当前电机速度6"
+            }
+          ]
+        },
+        {
+          "id": "20282",
+          "code": "H212_SPD_DEV_RATE",
+          "name": "转速偏差率",
+          "seq": 2,
+          "type": "process",
+          "unit": "",
+          "points": [
+            {
+              "id": 1006,
+              "code": "PLC_FEED_MOT_SPD_6",
+              "name": "H212戽斗当前电机速度6"
+            },
+            {
+              "id": 1012,
+              "code": "PLC_FEED_MOT_CUR_6",
+              "name": "戽斗当前电机电流6"
+            },
+            {
+              "id": 1018,
+              "code": "PLC_FEED_FLOW_FB_6",
+              "name": "勺轮流量反馈6"
+            },
+            {
+              "id": 1024,
+              "code": "PLC_FEED_MOT_SPD_SET_6",
+              "name": "电机转速设置6"
             }
           ]
         }
@@ -11540,7 +11630,7 @@
           "code": "V103_TMP",
           "name": "温度",
           "seq": 1,
-          "type": "temperature",
+          "type": "process",
           "unit": "℃",
           "points": [
             {
@@ -11845,7 +11935,7 @@
           "code": "V104_TMP",
           "name": "温度",
           "seq": 1,
-          "type": "temperature",
+          "type": "process",
           "unit": "℃",
           "points": [
             {
@@ -11953,7 +12043,7 @@
           "code": "V109_TMP",
           "name": "温度",
           "seq": 1,
-          "type": "temperature",
+          "type": "process",
           "unit": "",
           "points": [
             {
@@ -12566,7 +12656,7 @@
           "code": "E321_IN_TMP",
           "name": "入口温度",
           "seq": 1,
-          "type": "temperature",
+          "type": "process",
           "unit": "℃",
           "points": [
             {
@@ -12642,7 +12732,7 @@
           "code": "F322_IN_TMP",
           "name": "入口温度",
           "seq": 1,
-          "type": "temperature",
+          "type": "process",
           "unit": "℃",
           "points": [
             {
@@ -13085,7 +13175,7 @@
           "code": "V127_TMP",
           "name": "温度",
           "seq": 1,
-          "type": "temperature",
+          "type": "process",
           "unit": "",
           "points": [
             {

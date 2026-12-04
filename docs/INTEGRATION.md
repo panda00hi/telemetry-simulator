@@ -109,15 +109,15 @@ RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）�
 
 2. **状态表征（`jx`）与关键控制参数（`gy`）Payload 结构（JSON 对象）**：
    - 根键为工艺子系统编码（共 9 个：`RSFS`, `OAFS`, `ACFS`, `WSFS`, `CNFS`, `FILT`, `FTGT`, `CAS`, `NPCS`），子键为部件编码（如 `H202`、`V101`）；`gy` 在子系统对象内另含同级 `feature_importance` 对象。
-   - 全厂共 **86 组算法、765 项特征**（39 组机械 `jx` / 661 特征 + 47 组工艺 `gy` / 104 特征）。**1128 线协议不再输出 `*_code_lst` 字段**，平台按 MySQL `feature.seq`（`0..N-1` 连续顺序）严格配对特征数组长度，单项允许 `null`。
+   - 全厂共 **86 组算法、765 项特征**（39 组机械 `jx` / 661 特征 + 47 组工艺 `gy` / 104 特征，128 条 PLC 显式输入绑定）。**1128 线协议不再输出 `*_code_lst` 字段**，平台按 MySQL `feature.seq`（`0..N-1` 连续顺序）严格配对特征数组长度，单项允许 `null`。六台戽斗 `gy_feature` 顺序为 `H2xx_FLW_DEV`（勺轮流量偏差）、`H2xx_SPD`（驱动转速）、`H2xx_SPD_DEV_RATE`（转速偏差率）；`F323` 第 2 项振动特征编码为 `F323_VIB_RMS`；104 项 PLC 特征 `type` 统一为 `process`。
    - **状态表征（`jx`）部件字段**：
      - 必填 `timestamp`（严格微秒）、`health_state`（0～3）与 `fault_alarm_flag`（0/1，二者必须成对出现）、可选 `data_len`（如 `10000`/`200000`）；
      - 特征按物理类型分组上报（无 `*_code_lst`）：`vib_feature`、`current_feature`、`voltage_feature`、`noise_feature`、`ae_feature`、`pressure_feature`、`temp_feature`；
-     - 评分：`jx_score`（仅配置了机械评分指标的部件上报）、`dq_score`（电气评分，0～100）；
-     - 相关性：`correlate_v2v_name_lst`、`correlate_v2v`（对称方阵，对角为 `1.0`，最大 64 轴）、`top10_v2v`（`[i, j, r]` 最多 10 项）；三者同现，未触发计算时 `correlate_v2v` 与 `top10_v2v` 均为空数组 `[]`。
+     - 评分：`jx_score`（仅配置了机械评分指标的部件上报）、`dq_score`（电气评分，0～100 或 `null`）；
+     - 相关性：`correlate_v2v_name_lst`、`correlate_v2v`（对称方阵，对角为 `1.0`，范围 `[-1, 1]`，最大 64 轴，容差 `1e-4`）、`top10_v2v`（`[i, j, r]` 最多 10 项，须与矩阵 `[i][j]` 在 `1e-4` 内一致）；未触发计算时 `correlate_v2v` 与 `top10_v2v` 均为空（或缺失/`null`），此时 `correlate_v2v_name_lst` 可省略、`null` 或为空数组 `[]`。
    - **关键控制参数（`gy`）部件与子系统字段**：
-     - 部件字段：`timestamp`（微秒）、`gy_feature`（无 `gy_feature_code_lst`）、可选 `gy_score`（如 `CALCINER` 无评分叶子则不上报）；**严禁携带 `health_state` 或 `fault_alarm_flag`**；
-     - 子系统同级 `feature_importance`：`timestamp`、`feature_name_lst`（PLC 测点编码）、`feature_importance_lst`（权重）；无重要度输出时两数组均为空 `[]`。
+     - 部件字段：`timestamp`（微秒）、`gy_feature`（无 `gy_feature_code_lst`）、可选 `gy_score`（如 `CALCINER` 无评分目标时允许省略或 `null`，发送非空数值将拒绝）；**严禁携带 `health_state` 或 `fault_alarm_flag`**；
+     - 子系统同级 `feature_importance`：可选 `timestamp`（缺省时主系统取同包子系统部件最大业务微秒时间）、`feature_name_lst`（任意已配置的合法 PLC 测点编码，允许跨子系统）和 `feature_importance_lst`（权重）；无重要度输出时两数组均为空 `[]`。
 
 ```json
 {
@@ -163,7 +163,7 @@ RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）�
 
 5. **主系统 SSE 实时流校验规范 (wd-process 18880)**：
    - **PLC 实时点值流 (`GET /api/v1/stream/points`)**：参数 `clientId`、`componentId`、`ids`，事件：`CONNECTED`、`POINT_VALUES`；
-   - **DAQ 高频波形流 (`GET /api/v1/stream/daq-points`)**：参数 `clientId`、`ids`（必填，1～6 个 DAQ 测点 ID），事件：`CONNECTED`、`RAW_DATA`；
+   - **高频波形流 (`GET /api/v1/stream/hf/points`)**：参数 `clientId`、`ids`（必填，1～6 个不重复同频 DAQ 测点 ID；`≤10kHz` 最多 6 个，`>10kHz` 如 200kHz 超高频仅限 1 个），事件：`CONNECTED`、`RAW_DATA`；
    - **算法特征流 (`GET /api/v1/stream/features`)**：参数 `clientId`、`componentId`、`ids`、`sourceType`（`daq`/`plc`），事件：`CONNECTED`、`FEATURE_VALUES`；
    - **全厂总览快照 (`GET /api/v1/stream/overview`)**：参数 `clientId`，事件：`CONNECTED`、`OVERVIEW_SNAPSHOT`。
 
@@ -178,7 +178,7 @@ RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）�
 | POST | `/api/v1/algorithms/loop/start` | 同 push-all 参数 + `jxIntervalMs` + `gyIntervalMs` + `controlIntervalMs` + `includeControl` → 启动持续推送 |
 | POST | `/api/v1/algorithms/loop/stop` | 仅 POST，无参数 → 停止算法周期推送 |
 | GET | `/api/v1/algorithms/loop/status` | 无参数 → LoopStatus |
-| POST | `/api/v1/verification/subscribe` | platform、channel(`points`/`daq-points`/`features`/`overview`)、componentId?、sourceType?、ids?、clientId → text/event-stream |
+| POST | `/api/v1/verification/subscribe` | platform、channel(`points`/`hf/points`/`features`/`overview`)、componentId?、sourceType?、ids?、clientId → text/event-stream |
 | POST | `/api/v1/verification/packet` | platform、pointId、ts → PHM 单测点原始包 |
 | POST | `/api/v1/packets/inspect` | kind(`auto`/`jx`/`gy`/`control`/`raw_daq`/`raw_plc`/`custom`)、topic?、producerCode?、collectorCode?、topicTemplate?、rewriteTimestamp、fileName?、catalogId?、payload → 解析预览（不发送） |
 | POST | `/api/v1/packets/publish` | 同 `/api/v1/packets/inspect` → 经当前 MQTT 连接按 QoS 1 / `retain=false` 发送并返回回执 |

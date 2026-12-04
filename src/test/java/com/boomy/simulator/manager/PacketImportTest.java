@@ -922,4 +922,88 @@ class PacketImportTest {
                 "gy", null, "ALGO_SIM", null, null, false, null, badGyWeights
         )));
     }
+
+    @Test
+    void enforcesWdProcessSiteIntegrationEdgeCasesAndCorrelationInvariants() throws Exception {
+        var algorithms = new AlgorithmManager(new PlatformManager(mapper), mapper);
+        var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
+        var importer = new PacketImportManager(algorithms, simulation, mapper);
+
+        // 1. jx untriggered correlation with null correlate_v2v_name_lst is accepted
+        JsonNode untriggeredNullNames = mapper.readTree("""
+                {"CNFS":{"H202":{
+                  "timestamp":1795757470245420,
+                  "correlate_v2v":[],
+                  "top10_v2v":[],
+                  "correlate_v2v_name_lst":null,
+                  "jx_score":95.0
+                }}}""");
+        assertEquals("jx", importer.inspect(new CustomPacketReq(
+                "jx", null, "ALGO_SIM", null, null, false, null, untriggeredNullNames
+        )).detectedKind());
+
+        // 2. jx correlation rejects asymmetric matrix, diagonal != 1, out-of-range coeff, and mismatched top10_v2v
+        for (String badCorrBody : List.of(
+                """
+                {"CNFS":{"H202":{"timestamp":1795757470245420,"correlate_v2v_name_lst":["H202_VIB_SEV","H202_VIB_RMS"],
+                  "correlate_v2v":[[1.0,1.5],[1.5,1.0]],"top10_v2v":[[0,1,1.5]]}}}
+                """,
+                """
+                {"CNFS":{"H202":{"timestamp":1795757470245420,"correlate_v2v_name_lst":["H202_VIB_SEV","H202_VIB_RMS"],
+                  "correlate_v2v":[[1.0,0.2],[-0.2,1.0]],"top10_v2v":[[0,1,0.2]]}}}
+                """,
+                """
+                {"CNFS":{"H202":{"timestamp":1795757470245420,"correlate_v2v_name_lst":["H202_VIB_SEV","H202_VIB_RMS"],
+                  "correlate_v2v":[[0.5,0.2],[0.2,1.0]],"top10_v2v":[[0,1,0.2]]}}}
+                """,
+                """
+                {"CNFS":{"H202":{"timestamp":1795757470245420,"correlate_v2v_name_lst":["H202_VIB_SEV","H202_VIB_RMS"],
+                  "correlate_v2v":[[1.0,0.2],[0.2,1.0]],"top10_v2v":[[0,1,0.5]]}}}
+                """
+        )) {
+            JsonNode badNode = mapper.readTree(badCorrBody);
+            assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                    "jx", null, "ALGO_SIM", null, null, false, null, badNode
+            )), badCorrBody);
+        }
+
+        // 3. gy CALCINER allows gy_score: null and rejects non-null gy_score
+        JsonNode calcinerNullScore = mapper.readTree("""
+                {"FTGT":{"CALCINER":{"timestamp":1795763148546158,"gy_feature":[12.3],"gy_score":null}}}
+                """);
+        assertEquals("gy", importer.inspect(new CustomPacketReq(
+                "gy", null, "ALGO_SIM", null, null, false, null, calcinerNullScore
+        )).detectedKind());
+
+        JsonNode calcinerNonNullScore = mapper.readTree("""
+                {"FTGT":{"CALCINER":{"timestamp":1795763148546158,"gy_feature":[12.3],"gy_score":90.0}}}
+                """);
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "gy", null, "ALGO_SIM", null, null, false, null, calcinerNonNullScore
+        )));
+
+        // 4. gy feature_importance without timestamp is rejected when subsystem has no component timestamps
+        JsonNode orphanImportance = mapper.readTree("""
+                {"CNFS":{"feature_importance":{"feature_name_lst":["PLC_FEED_MOT_SPD_3"],"feature_importance_lst":[1.0]}}}
+                """);
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "gy", null, "ALGO_SIM", null, null, false, null, orphanImportance
+        )));
+
+        // 5. control allows ctrl_para_template_sample_weight: null
+        JsonNode ctrlNullWeights = mapper.readTree("""
+                {"process_ctrl":{"FTGT_process":{
+                  "timestamp":1795745921829503,
+                  "ctrl_para_state":0,
+                  "ctrl_para_name":["PLC_FTGT_AIR_FLOW_SET_1","PLC_FTGT_SCR_SPD_SET_1","PLC_FTGT_OPEN_PCT_1","PLC_FTGT_OPEN_PCT_3"],
+                  "ctrl_para_present":[0.9,0.9,30.0,30.0],
+                  "ctrl_para_lower":[0.81,0.88,29.0,29.0],
+                  "ctrl_para_upper":[0.99,0.92,31.0,31.0],
+                  "ctrl_para_template_sample_weight":null
+                }}}
+                """);
+        assertEquals("control", importer.inspect(new CustomPacketReq(
+                "control", null, "ALGO_SIM", null, null, false, null, ctrlNullWeights
+        )).detectedKind());
+    }
 }

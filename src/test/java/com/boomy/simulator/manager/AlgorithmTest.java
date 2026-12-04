@@ -3,6 +3,7 @@ package com.boomy.simulator.manager;
 import com.boomy.simulator.model.AlgorithmModels.CatalogReq;
 import com.boomy.simulator.model.AlgorithmModels.ComponentFaultConfig;
 import com.boomy.simulator.model.AlgorithmModels.ControlConfig;
+import com.boomy.simulator.model.AlgorithmModels.Feature;
 import com.boomy.simulator.model.AlgorithmModels.LoopReq;
 import com.boomy.simulator.model.AlgorithmModels.Plan;
 import com.boomy.simulator.model.AlgorithmModels.PushAllReq;
@@ -14,15 +15,19 @@ import com.boomy.simulator.model.Models.RunReq;
 import com.boomy.simulator.model.Models.Signal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -480,7 +485,7 @@ class AlgorithmTest {
             var group = loaded.groups().stream().filter(g -> g.algorithmCode().equals("ALG_A")).findFirst().orElseThrow();
             Plan badFlag = new Plan(loaded.id(), group.key(), "ALG_SIM", 0, true, true, 0, 2,
                     List.of(new Rule("20", "peak", "1", 0.0), new Rule("10", "rms", "1", 0.0)), 95.0);
-            assertThrows(IllegalArgumentException.class, () -> algorithms.validate(badFlag, "DAQ_A", java.util.Set.of("P")));
+            assertThrows(IllegalArgumentException.class, () -> algorithms.validate(badFlag, "DAQ_A", Set.of("P")));
         }
 
         // Baseline assets JSON integrity: 9 collectors (8 DAQ + 1 PLC_MAIN), 507 points (410 PLC_MAIN)
@@ -509,16 +514,21 @@ class AlgorithmTest {
         }
 
         // Baseline algorithms seq ordering integrity: 0-based contiguous per (component, type) for DAQ and per component for PLC
+        int totalFeatures = 0;
         for (var g : catalog.groups()) {
+            totalFeatures += g.features().size();
             if (AlgorithmManager.isPlcGroup(g)) {
-                List<Integer> seqs = g.features().stream().map(f -> f.seq()).sorted().toList();
+                List<Integer> seqs = g.features().stream().map(Feature::seq).sorted().toList();
                 for (int i = 0; i < seqs.size(); i++) {
                     assertEquals(i, seqs.get(i), "PLC group " + g.key() + " seq must be contiguous 0..N-1");
+                }
+                for (var f : g.features()) {
+                    assertEquals("process", f.type(), "PLC feature " + f.code() + " must use unified type=process");
                 }
             } else {
                 Map<String, List<Integer>> byType = new HashMap<>();
                 for (var f : g.features()) {
-                    byType.computeIfAbsent(f.type(), k -> new java.util.ArrayList<>()).add(f.seq());
+                    byType.computeIfAbsent(f.type(), k -> new ArrayList<>()).add(f.seq());
                 }
                 for (var e : byType.entrySet()) {
                     List<Integer> seqs = e.getValue().stream().sorted().toList();
@@ -527,6 +537,62 @@ class AlgorithmTest {
                     }
                 }
             }
+        }
+        assertEquals(86, catalog.groups().size());
+        assertEquals(765, totalFeatures);
+        try (var algIn = getClass().getResourceAsStream("/static/baseline_algorithms.json")) {
+            assertNotNull(algIn);
+            JsonNode algRoot = mapper.readTree(algIn);
+            int plcBindings = 0;
+            for (JsonNode gNode : algRoot.path("groups")) {
+                if ("plc".equals(gNode.path("sourceType").asText())) {
+                    for (JsonNode fNode : gNode.path("features")) {
+                        plcBindings += fNode.path("points").size();
+                    }
+                }
+            }
+            assertEquals(128, plcBindings);
+        }
+
+        var f323Group = catalog.groups().stream().filter(g -> "FTGT|F323|MECHANICAL_ANALYSIS_V1".equals(g.key())).findFirst().orElseThrow();
+        assertTrue(f323Group.features().stream().anyMatch(f -> "F323_VIB_RMS".equals(f.code()) && f.seq() == 1));
+        assertTrue(f323Group.features().stream().noneMatch(f -> "P323_VIB_RMS".equals(f.code())));
+
+        for (String bucket : List.of("H202", "H204", "H206", "H208", "H210", "H212")) {
+            var bucketGroup = catalog.groups().stream()
+                    .filter(g -> ("FEED|" + bucket + "|PROCESS_ANALYSIS_V1").equals(g.key()))
+                    .findFirst().orElseThrow();
+            assertEquals(List.of(bucket + "_FLW_DEV", bucket + "_SPD", bucket + "_SPD_DEV_RATE"),
+                    bucketGroup.features().stream().map(Feature::code).toList());
+            double flwDevVal = algorithms.generateFeatureValue(bucketGroup.features().get(0), 0, false);
+            double spdVal = algorithms.generateFeatureValue(bucketGroup.features().get(1), 0, false);
+            double devRateVal = algorithms.generateFeatureValue(bucketGroup.features().get(2), 0, false);
+            assertTrue(flwDevVal < 10.0, bucket + "_FLW_DEV normal value should be realistic deviation, got " + flwDevVal);
+            assertEquals(960.0, spdVal, 1e-6);
+            assertTrue(devRateVal < 10.0, bucket + "_SPD_DEV_RATE normal value should not match 960 rpm, got " + devRateVal);
+        }
+
+        // Live sync without /seq in FeatureVO preserves 1128 seq order even when new IDs (20283) sort after old IDs (4502)
+        HttpServer seqServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        try {
+            seqServer.createContext("/collectors", e -> writeJson(e, "[{\"id\":1,\"code\":\"CAB03_R01_10K\",\"type\":\"daq\"}]"));
+            seqServer.createContext("/points", e -> writeJson(e, "[{\"id\":70,\"collectorId\":1,\"code\":\"F323_FILTER_ACC\"}]"));
+            seqServer.createContext("/devices", e -> writeJson(e, "[{\"id\":3,\"code\":\"FTGT\",\"name\":\"炉尾气处理系统\"}]"));
+            seqServer.createContext("/components", e -> writeJson(e, "[{\"id\":45,\"deviceId\":3,\"code\":\"F323\",\"subsystemCode\":\"FTGT\",\"subsystemName\":\"炉尾气处理系统\"}]"));
+            seqServer.createContext("/features", e -> writeJson(e, "["
+                    + "{\"id\":4501,\"deviceId\":3,\"componentId\":45,\"sourceType\":\"daq\",\"type\":\"vib\",\"code\":\"F323_VIB_SEV\",\"name\":\"振动烈度\",\"points\":[]},"
+                    + "{\"id\":4502,\"deviceId\":3,\"componentId\":45,\"sourceType\":\"daq\",\"type\":\"vib\",\"code\":\"F323_VIB_PK_F\",\"name\":\"振动峰值因子\",\"points\":[]},"
+                    + "{\"id\":20283,\"deviceId\":3,\"componentId\":45,\"sourceType\":\"daq\",\"type\":\"vib\",\"code\":\"F323_VIB_RMS\",\"name\":\"振动有效值\",\"points\":[]}"
+                    + "]"));
+            seqServer.start();
+            var livePlatform = new PlatformReq("http://127.0.0.1:" + seqServer.getAddress().getPort(), null, "/collectors", "/points", Map.of());
+            var loadedF323 = algorithms.load(new CatalogReq(livePlatform, "/devices", "/components", "/features"));
+            var f323Live = loadedF323.groups().getFirst();
+            assertEquals(List.of("F323_VIB_SEV", "F323_VIB_RMS", "F323_VIB_PK_F"),
+                    f323Live.features().stream().map(Feature::code).toList());
+            assertEquals(List.of(0, 1, 2), f323Live.features().stream().map(Feature::seq).toList());
+        } finally {
+            seqServer.stop(0);
         }
     }
 
@@ -614,6 +680,13 @@ class AlgorithmTest {
                 manager.disconnect();
             }
         }
+    }
+
+    private static void writeJson(HttpExchange e, String json) throws IOException {
+        byte[] bytes = ("{\"code\":200,\"data\":" + json + "}").getBytes(StandardCharsets.UTF_8);
+        e.sendResponseHeaders(200, bytes.length);
+        e.getResponseBody().write(bytes);
+        e.close();
     }
 
     void await(BooleanSupplier condition) {

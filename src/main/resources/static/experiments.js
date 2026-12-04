@@ -2812,8 +2812,10 @@
   // ==========================================
   // TAB 3: SSE 实时核验 (深度对齐 wd-process 18880 四大流接口)
   // ==========================================
-  let selectedSseChannel = 'points'; // 'points', 'daq-points', 'features', 'overview'
+  let selectedSseChannel = 'points'; // 'points', 'hf/points', 'features', 'overview'
   let allComponents = [];
+  let baselineCollectors = [];
+  let baselinePoints = [];
   let lastSseFrame = null;
   let sseFrameFrozen = false;
   let pointTrends = new Map();
@@ -2825,12 +2827,33 @@
       if (res.ok) {
         const data = await res.json();
         allComponents = data.components || [];
+        baselineCollectors = data.collectors || [];
+        baselinePoints = data.points || [];
         renderComponentOptions();
       }
     } catch (e) {
       console.warn('载入部件基线失败:', e);
     }
     return allComponents;
+  }
+
+  function resolvePointMeta(pointId) {
+    const targetId = String(pointId);
+    const livePts = (typeof project !== 'undefined' && project?.assets?.points) ? project.assets.points : [];
+    const liveCols = (typeof project !== 'undefined' && project?.assets?.collectors) ? project.assets.collectors : [];
+    const findIn = (pts, cols) => {
+      const pt = pts.find(p => String(p.id) === targetId);
+      if (!pt) return null;
+      const col = cols.find(c => String(c.id) === String(pt.collectorId) || (pt.collectorCode && c.code === pt.collectorCode));
+      const baseCol = baselineCollectors.find(c => (pt.collectorCode && c.code === pt.collectorCode) || String(c.id) === String(pt.collectorId));
+      const effCol = col || baseCol;
+      const type = effCol?.type || (pt.collectorCode === 'PLC_MAIN' ? 'plc' : 'daq');
+      const frequencyHz = type === 'daq'
+        ? (effCol?.frequency || (effCol?.code?.endsWith('_200K') ? 200000 : 10000))
+        : null;
+      return { id: pt.id, code: pt.code, type, frequencyHz };
+    };
+    return findIn(livePts, liveCols) || findIn(baselinePoints, baselineCollectors);
   }
 
   function renderComponentOptions() {
@@ -2889,9 +2912,9 @@
       if (trendCard) trendCard.hidden = false;
       if (ovCont) ovCont.hidden = true;
       if ($('trendChannelLabel')) $('trendChannelLabel').textContent = 'PLC 点值趋势通道 (POINT_VALUES)';
-    } else if (channel === 'daq-points') {
-      if (badge) badge.textContent = 'GET /api/v1/stream/daq-points';
-      if (hint) hint.textContent = 'DAQ 高频波形流：需在 ID 过滤栏填入 1～6 个 DAQ 测点 ID（如 1,2），持续接收原始波形 (RAW_DATA)';
+    } else if (channel === 'hf/points') {
+      if (badge) badge.textContent = 'GET /api/v1/stream/hf/points';
+      if (hint) hint.textContent = '高频板卡波形流：在 ID 过滤栏填入同频 DAQ 测点 ID（≤10kHz 最多 6 个，>10kHz 超高频如 200kHz 仅限 1 个），持续接收原始波形 (RAW_DATA)';
       if (compBlock) compBlock.style.opacity = '0.35';
       if (srcBlock) srcBlock.style.opacity = '0.35';
       if (idsBlock) idsBlock.style.opacity = '1';
@@ -2905,7 +2928,7 @@
       if (rawCard) rawCard.hidden = false;
       if (trendCard) trendCard.hidden = true;
       if (ovCont) ovCont.hidden = true;
-      if ($('waveChannelLabel')) $('waveChannelLabel').textContent = 'DAQ 原始波形通道 (RAW_DATA)';
+      if ($('waveChannelLabel')) $('waveChannelLabel').textContent = '高频原始波形通道 (RAW_DATA · /hf/points)';
     } else if (channel === 'features') {
       if (badge) badge.textContent = 'GET /api/v1/stream/features';
       if (hint) hint.textContent = '算法特征流：持续接收各部件 1128 特征值、报警等级与来源类型 (FEATURE_VALUES)';
@@ -3018,9 +3041,31 @@
       const compVal = $('sseComponent')?.value || (allComponents[0]?.id ? String(allComponents[0].id) : '1');
       const srcVal = $('sseSourceType')?.value;
       const idsVal = $('sseIds')?.value.trim();
-      const ids = idsVal ? idsVal.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n) && n > 0) : null;
-      if (channel === 'daq-points' && (!ids || !ids.length || ids.length > 6)) {
-        throw Error('daq-points 通道需要填写 1～6 个有效 DAQ 测点 ID');
+      const rawTokens = idsVal ? idsVal.split(',').map(s => s.trim()).filter(Boolean) : [];
+      const ids = rawTokens.length ? rawTokens.map(s => Number(s)) : null;
+      if (ids && ids.some(n => !Number.isInteger(n) || n <= 0)) {
+        throw Error('ID 过滤栏只能包含正整数测点/特征 ID（英文逗号分隔）');
+      }
+      if (channel === 'hf/points') {
+        if (!ids || !ids.length || ids.length > 6 || new Set(ids).size !== ids.length) {
+          throw Error('hf/points 通道需要填写 1～6 个不重复的有效 DAQ 测点 ID');
+        }
+        const freqs = new Set();
+        for (const id of ids) {
+          const meta = resolvePointMeta(id);
+          if (meta) {
+            if (meta.type === 'plc') {
+              throw Error(`测点 #${id} (${meta.code}) 为 PLC 测点，请切换至 /points 通道或填写 DAQ 高频测点 ID`);
+            }
+            if (meta.frequencyHz) freqs.add(meta.frequencyHz);
+          }
+        }
+        if (freqs.size > 1) {
+          throw Error('订阅的高频测点采样频率必须一致（不能混订 10kHz 与 200kHz 测点）');
+        }
+        if (freqs.size === 1 && Array.from(freqs)[0] > 10000 && ids.length > 1) {
+          throw Error('超过 10kHz 的超高频测点（200kHz）每次仅允许订阅 1 个');
+        }
       }
 
       const req = {
@@ -3239,7 +3284,7 @@
         $('ovAssets').textContent = `${s.assets.deviceCount || 5} 系统 · ${s.assets.componentCount || 140} 部件`;
       }
       if (s.collection && $('ovCollection')) {
-        $('ovCollection').textContent = `${((s.collection.rate || 0) / 1000).toFixed(0)}k Sps · ${s.collection.pointCount || 560} 测点`;
+        $('ovCollection').textContent = `${((s.collection.rate || 0) / 1000).toFixed(0)}k Sps · ${s.collection.pointCount || 507} 测点`;
       }
       if (s.control && $('ovControl')) {
         const eff = s.control.effectiveness != null ? (s.control.effectiveness * 100).toFixed(0) + '%' : '100%';
@@ -3334,7 +3379,7 @@
   }
 
   function redrawCanvases() {
-    if (selectedSseChannel === 'daq-points') {
+    if (selectedSseChannel === 'hf/points') {
       if (lastRaw?.points?.length) renderRaw();
       else plot('receivedWave', []);
     } else if (selectedSseChannel === 'points') {
@@ -3350,7 +3395,7 @@
     if (opts.channel) {
       switchSseChannel(opts.channel);
     } else if (opts.collector?.type === 'daq') {
-      switchSseChannel('daq-points');
+      switchSseChannel('hf/points');
       const ps = (project.assets?.points || []).filter(p => p.collectorId === opts.collector.id || p.collectorCode === opts.collector.code);
       const matchPt = ps.find(p => p.code === opts.point) || ps[0];
       if (matchPt?.id && $('sseIds')) {
