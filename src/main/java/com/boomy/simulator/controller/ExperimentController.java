@@ -27,18 +27,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
-import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 
 import java.util.List;
 
@@ -76,7 +72,7 @@ public class ExperimentController {
     public Result<LoopStatus> startLoop(@Valid @RequestBody LoopReq req, HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(simulation.startLoop(req));
     }
-    @RequestMapping(value = "/algorithms/loop/stop", method = {RequestMethod.POST, RequestMethod.GET})
+    @PostMapping("/algorithms/loop/stop")
     public Result<LoopStatus> stopLoop(HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(simulation.stopLoop());
     }
@@ -85,15 +81,15 @@ public class ExperimentController {
         return Result.ok(simulation.loopStatus());
     }
     @PostMapping("/packets/inspect")
-    public Result<CustomPacketInspection> inspectPacket(@RequestBody CustomPacketReq req, HttpServletRequest http) throws Exception {
+    public Result<CustomPacketInspection> inspectPacket(@Valid @RequestBody CustomPacketReq req, HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(packetImport.inspect(req));
     }
     @PostMapping("/packets/publish")
-    public Result<CustomPacketReceipt> publishPacket(@RequestBody CustomPacketReq req, HttpServletRequest http) throws Exception {
+    public Result<CustomPacketReceipt> publishPacket(@Valid @RequestBody CustomPacketReq req, HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(packetImport.publish(req));
     }
     @PostMapping("/packets/loop/start")
-    public Result<CustomPacketLoopStatus> startPacketLoop(@RequestBody CustomPacketLoopReq req, HttpServletRequest http) throws Exception {
+    public Result<CustomPacketLoopStatus> startPacketLoop(@Valid @RequestBody CustomPacketLoopReq req, HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(packetImport.startLoop(req));
     }
     @PostMapping("/packets/loop/stop")
@@ -107,12 +103,12 @@ public class ExperimentController {
         WorkbenchController.checkOrigin(http);return Result.ok(packetImport.stopAllLoops());
     }
     @GetMapping("/packets/loop/status")
-    public Result<CustomPacketLoopStatus> packetLoopStatus() {
-        return Result.ok(packetImport.loopStatus());
+    public Result<CustomPacketLoopStatus> packetLoopStatus(@RequestParam(required = false) String taskId) {
+        return Result.ok(taskId != null && !taskId.isBlank() ? packetImport.loopStatus(taskId) : packetImport.loopStatus());
     }
     @GetMapping("/packets/loops/status")
-    public Result<CustomPacketLoopsStatus> packetLoopsStatus() {
-        return Result.ok(packetImport.loopsStatus());
+    public Result<CustomPacketLoopsStatus> packetLoopsStatus(@RequestParam(defaultValue = "false") boolean includePayload) {
+        return Result.ok(packetImport.loopsStatus(includePayload));
     }
     @PostMapping(value="/verification/subscribe",produces=MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter subscribe(@Valid @RequestBody SubscribeReq req,HttpServletRequest http) {
@@ -121,14 +117,5 @@ public class ExperimentController {
     @PostMapping("/verification/packet")
     public Result<JsonNode> packet(@Valid @RequestBody LookupReq req,HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(verification.lookup(req));
-    }
-    @ExceptionHandler({AsyncRequestNotUsableException.class, AsyncRequestTimeoutException.class})
-    public void streamClosed() {
-        // The response stream has ended; writing a JSON envelope here is invalid.
-    }
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Result<Void>> error(Exception ex) {
-        String message=ex instanceof IllegalArgumentException?ex.getMessage():"请求失败，请检查平台配置、参数和运行状态";
-        return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON).body(new Result<>(400,message,null,System.currentTimeMillis()));
     }
 }

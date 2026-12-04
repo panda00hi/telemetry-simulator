@@ -1,5 +1,6 @@
 package com.boomy.simulator.manager;
 
+import com.boomy.simulator.controller.ApiExceptionHandler;
 import com.boomy.simulator.controller.ExperimentController;
 import com.boomy.simulator.model.AlgorithmModels.CustomPacketInspection;
 import com.boomy.simulator.model.AlgorithmModels.CustomPacketLoopReq;
@@ -12,6 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,8 +21,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,20 +38,113 @@ class PacketImportTest {
     private static final Path DEMO_DIR = Path.of("/Users/pandahi/IdeaProjects/boomy/wd-process/inputs/1128");
     private final ObjectMapper mapper = new ObjectMapper();
 
-    private JsonNode readDemoOrFail(String fileName) throws Exception {
-        Path p = DEMO_DIR.resolve(fileName);
-        assertTrue(Files.exists(p), "Demo fixture should exist (read-only): " + p);
-        return mapper.readTree(Files.readString(p));
+    private ObjectNode buildJxFixture(boolean withCorrelation) {
+        ObjectNode root = mapper.createObjectNode();
+        ObjectNode cnfs = root.putObject("CNFS");
+        String[] comps = {"H202", "H204", "H206", "H208", "H210", "H212"};
+        for (int idx = 0; idx < comps.length; idx++) {
+            ObjectNode c = cnfs.putObject(comps[idx]);
+            c.put("timestamp", 1795757470245420L);
+            ArrayNode vib = c.putArray("vib_feature");
+            for (int i = 0; i < 6; i++) vib.add(1.2 + i * 0.3 + idx * 0.1);
+            if (idx < 2) {
+                ArrayNode vol = c.putArray("voltage_feature");
+                vol.add(375.1).add(376.2).add(374.8);
+            }
+            c.put("jx_score", 94.5 - idx);
+            c.put("dq_score", 0.0);
+            c.put("health_state", 0);
+            c.put("fault_alarm_flag", 0);
+            c.put("data_len", 10000);
+            ArrayNode names = c.putArray("correlate_v2v_name_lst");
+            ArrayNode matrix = c.putArray("correlate_v2v");
+            ArrayNode top10 = c.putArray("top10_v2v");
+            if (withCorrelation && idx == 0) {
+                int n = 19;
+                for (int i = 0; i < n; i++) names.add("F_" + i);
+                double[][] m = new double[n][n];
+                record Pair(int i, int j, double r) {}
+                List<Pair> pairs = new ArrayList<>();
+                for (int i = 0; i < n; i++) {
+                    m[i][i] = 1.0;
+                    for (int j = i + 1; j < n; j++) {
+                        double r = Math.rint(Math.cos((i + 1) * 0.7 - (j + 1) * 0.4) * 0.85 * 10000.0) / 10000.0;
+                        m[i][j] = r;
+                        m[j][i] = r;
+                        pairs.add(new Pair(i, j, r));
+                    }
+                }
+                for (int i = 0; i < n; i++) {
+                    ArrayNode row = matrix.addArray();
+                    for (int j = 0; j < n; j++) row.add(m[i][j]);
+                }
+                pairs.sort((a, b) -> Double.compare(Math.abs(b.r()), Math.abs(a.r())));
+                for (int k = 0; k < 10; k++) {
+                    Pair p = pairs.get(k);
+                    top10.addArray().add(p.i()).add(p.j()).add(p.r());
+                }
+            }
+        }
+        return root;
+    }
+
+    private ObjectNode buildGyFixture(boolean withImportance) {
+        ObjectNode root = mapper.createObjectNode();
+        ObjectNode cnfs = root.putObject("CNFS");
+        String[] comps = {"H202", "H204", "H206", "H208", "H210", "H212", "H214", "H216"};
+        for (int idx = 0; idx < comps.length; idx++) {
+            ObjectNode c = cnfs.putObject(comps[idx]);
+            c.put("timestamp", 1795763148546158L);
+            c.putArray("gy_feature").add(72.5 + idx).add(18.5 + idx * 0.2);
+            c.put("gy_score", 91.0 - idx * 0.5);
+        }
+        ObjectNode fi = cnfs.putObject("feature_importance");
+        ArrayNode names = fi.putArray("feature_name_lst");
+        ArrayNode weights = fi.putArray("feature_importance_lst");
+        if (withImportance) {
+            int n = 23;
+            double sum = 0.0;
+            double[] raw = new double[n];
+            for (int i = 0; i < n; i++) {
+                names.add("PLC_CNFS_PT_" + i);
+                raw[i] = Math.exp(-0.15 * i);
+                sum += raw[i];
+            }
+            for (int i = 0; i < n; i++) {
+                weights.add(Math.rint((raw[i] / sum) * 1_000_000.0) / 1_000_000.0);
+            }
+        }
+        return root;
+    }
+
+    private ObjectNode buildControlFixture() {
+        ObjectNode root = mapper.createObjectNode();
+        ObjectNode ftgt = root.putObject("process_ctrl").putObject("FTGT_process");
+        ftgt.put("timestamp", 1795745921829503L);
+        ftgt.put("ctrl_para_state", 1);
+        ftgt.putArray("ctrl_para_name")
+                .add("PLC_FTGT_AIR_FLOW_SET_1")
+                .add("PLC_FTGT_SCR_SPD_SET_1")
+                .add("PLC_FTGT_OPEN_PCT_1")
+                .add("PLC_FTGT_OPEN_PCT_3");
+        ftgt.putArray("ctrl_para_present").add(0.9).add(0.9).add(30.0).add(30.0);
+        ftgt.putArray("ctrl_para_lower").add(0.81).add(0.88).add(29.0).add(29.0);
+        ftgt.putArray("ctrl_para_upper").add(0.99).add(0.92).add(31.0).add(31.0);
+        ArrayNode weights = ftgt.putArray("ctrl_para_template_sample_weight");
+        for (int i = 0; i < 2000; i++) {
+            weights.add(Math.rint(0.0004 * Math.exp(-3.0 * i / 2000.0) * 1_000_000.0) / 1_000_000.0);
+        }
+        return root;
     }
 
     @Test
-    void inspectsAllFiveReal1128DemosPreservingPartialStructureAndTimestampSemantics() throws Exception {
+    void inspectsAllFive1128FamiliesPreservingPartialStructureAndTimestampSemantics() throws Exception {
         var algorithms = new AlgorithmManager(new PlatformManager(mapper), mapper);
         var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
         var importer = new PacketImportManager(algorithms, simulation, mapper);
 
-        // 1. Partial Board/DAQ jx demo (with correlation): CNFS H202..H212, H206..H212 omit voltage_feature
-        JsonNode jxCorr = readDemoOrFail("状态表征算法输出demo1795757470245420.json");
+        // 1. Partial Board/DAQ jx fixture (with correlation): CNFS H202..H212, H206..H212 omit voltage_feature
+        JsonNode jxCorr = buildJxFixture(true);
         long origJxTs = jxCorr.at("/CNFS/H202/timestamp").asLong();
 
         CustomPacketInspection jxRefreshed = importer.inspect(new CustomPacketReq(
@@ -79,8 +178,8 @@ class PacketImportTest {
         assertEquals("process/v1/algorithm/BOARD_01/jx/result/up", jxVerbatim.topic());
         assertEquals(jxCorr, jxVerbatim.payload());
 
-        // 2. Partial Board/DAQ jx demo (untriggered correlation)
-        JsonNode jxNoCorr = readDemoOrFail("状态表征算法输出demo1795757469004913（未触发相关系数计算）.json");
+        // 2. Partial Board/DAQ jx fixture (untriggered correlation)
+        JsonNode jxNoCorr = buildJxFixture(false);
         CustomPacketInspection jxNoCorrIns = importer.inspect(new CustomPacketReq(
                 "auto", null, null, null, null, true, "jx_nocorr.json", jxNoCorr
         ));
@@ -89,8 +188,8 @@ class PacketImportTest {
         assertEquals(0, jxNoCorrIns.payload().at("/CNFS/H202/top10_v2v").size());
         assertTrue(jxNoCorrIns.payload().at("/CNFS/H206/voltage_feature").isMissingNode());
 
-        // 3. PLC gy demo (with feature_importance, which omits timestamp)
-        JsonNode gyImp = readDemoOrFail("关键控制参数监测及重要度评估算法输出demo1795763148546158.json");
+        // 3. PLC gy fixture (with feature_importance, which omits timestamp)
+        JsonNode gyImp = buildGyFixture(true);
         CustomPacketInspection gyImpIns = importer.inspect(new CustomPacketReq(
                 "auto", null, null, null, null, true, "gy_imp.json", gyImp
         ));
@@ -105,8 +204,8 @@ class PacketImportTest {
         assertEquals(23, gyImpIns.payload().at("/CNFS/feature_importance/feature_name_lst").size());
         assertTrue(gyImpIns.warnings().stream().anyMatch(w -> w.contains("8/47")));
 
-        // 4. PLC gy demo (empty feature_importance)
-        JsonNode gyEmpty = readDemoOrFail("关键控制参数监测及重要度评估算法输出demo1795763151247787(无重要度输出).json");
+        // 4. PLC gy fixture (empty feature_importance)
+        JsonNode gyEmpty = buildGyFixture(false);
         CustomPacketInspection gyEmptyIns = importer.inspect(new CustomPacketReq(
                 "auto", null, null, null, null, true, "gy_empty.json", gyEmpty
         ));
@@ -114,8 +213,8 @@ class PacketImportTest {
         assertEquals(0, gyEmptyIns.payload().at("/CNFS/feature_importance/feature_name_lst").size());
         assertTrue(gyEmptyIns.payload().at("/CNFS/feature_importance/timestamp").isMissingNode());
 
-        // 5. Intelligent control demo
-        JsonNode ctrl = readDemoOrFail("智能调控模块算法输出demo1795745921829503.json");
+        // 5. Intelligent control fixture
+        JsonNode ctrl = buildControlFixture();
         long origCtrlTs = ctrl.at("/process_ctrl/FTGT_process/timestamp").asLong();
         CustomPacketInspection ctrlIns = importer.inspect(new CustomPacketReq(
                 "auto", null, null, null, null, true, "control.json", ctrl
@@ -127,6 +226,23 @@ class PacketImportTest {
         assertTrue(ctrlIns.rewrittenTimestamp());
         assertNotEquals(origCtrlTs, ctrlIns.payload().at("/process_ctrl/FTGT_process/timestamp").asLong());
         assertEquals(2000, ctrlIns.payload().at("/process_ctrl/FTGT_process/ctrl_para_template_sample_weight").size());
+    }
+
+    @Test
+    void optionalExternal1128DirectoryPassesInspectWhenPresent() throws Exception {
+        Assumptions.assumeTrue(Files.isDirectory(DEMO_DIR), "Optional external 1128 demo dir not present");
+        var algorithms = new AlgorithmManager(new PlatformManager(mapper), mapper);
+        var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
+        var importer = new PacketImportManager(algorithms, simulation, mapper);
+        try (var stream = Files.list(DEMO_DIR)) {
+            List<Path> jsonFiles = stream.filter(p -> p.toString().endsWith(".json")).toList();
+            for (Path p : jsonFiles) {
+                JsonNode node = mapper.readTree(Files.readString(p));
+                assertDoesNotThrow(() -> importer.inspect(new CustomPacketReq(
+                        "auto", null, null, null, null, true, p.getFileName().toString(), node
+                )), "Failed inspecting external demo: " + p.getFileName());
+            }
+        }
     }
 
     @Test
@@ -209,6 +325,40 @@ class PacketImportTest {
         assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
                 "jx", null, "ALGO_SIM", null, null, false, null, hugeJx
         )));
+
+        // gy with forbidden health_state / fault_alarm_flag rejected BOTH in explicit gy AND auto detectKind!
+        JsonNode gyWithHealth = mapper.readTree("""
+                {"CNFS":{
+                  "H202":{"timestamp":1795763148546158,"gy_score":90.0,"health_state":1,"fault_alarm_flag":1}
+                }}""");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "gy", null, "ALGO_SIM", null, null, false, null, gyWithHealth
+        )));
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "auto", null, "ALGO_SIM", null, null, false, null, gyWithHealth
+        )));
+
+        // jx empty correlate_v2v with non-empty top10_v2v rejected
+        JsonNode badCorr = mapper.readTree("""
+                {"CNFS":{"H202":{
+                  "timestamp":1795757470245420,
+                  "correlate_v2v":[],
+                  "correlate_v2v_name_lst":["A","B"],
+                  "top10_v2v":[[0,1,0.9]]
+                }}}""");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "jx", null, "ALGO_SIM", null, null, false, null, badCorr
+        )));
+
+        // raw_daq duplicate fields & non-positive interval rejected
+        JsonNode dupDaq = mapper.readTree("{\"interval\":5,\"tsMode\":-1,\"fields\":[\"A\",\"A\"],\"values\":[[1],[2]]}");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "raw_daq", null, null, "DAQ_1", null, false, null, dupDaq
+        )));
+        JsonNode badIntervalDaq = mapper.readTree("{\"interval\":0,\"tsMode\":-1,\"fields\":[\"A\"],\"values\":[[1]]}");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "raw_daq", null, null, "DAQ_1", null, false, null, badIntervalDaq
+        )));
     }
 
     @Test
@@ -218,11 +368,11 @@ class PacketImportTest {
         var importer = new PacketImportManager(algorithms, simulation, mapper);
         MockMvc mvc = MockMvcBuilders.standaloneSetup(
                 new ExperimentController(algorithms, simulation, new VerificationManager(mapper), importer)
-        ).build();
+        ).setControllerAdvice(new ApiExceptionHandler()).build();
 
-        JsonNode jxCorr = readDemoOrFail("状态表征算法输出demo1795757470245420.json");
-        JsonNode gyImp = readDemoOrFail("关键控制参数监测及重要度评估算法输出demo1795763148546158.json");
-        JsonNode ctrl = readDemoOrFail("智能调控模块算法输出demo1795745921829503.json");
+        JsonNode jxCorr = buildJxFixture(true);
+        JsonNode gyImp = buildGyFixture(true);
+        JsonNode ctrl = buildControlFixture();
 
         // HTTP inspect without MQTT broker
         String inspectBody = mapper.writeValueAsString(Map.of(
@@ -290,8 +440,8 @@ class PacketImportTest {
         var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
         var importer = new PacketImportManager(algorithms, simulation, mapper);
 
-        // 1. jx demo with correlate_v2v & top10_v2v + partial board + null element preservation
-        ObjectNode jxBase = (ObjectNode) readDemoOrFail("状态表征算法输出demo1795757470245420.json");
+        // 1. jx fixture with correlate_v2v & top10_v2v + partial board + null element preservation
+        ObjectNode jxBase = buildJxFixture(true);
         ((ArrayNode) jxBase.at("/CNFS/H202/vib_feature")).set(1, mapper.nullNode());
         ObjectNode jxCopy = jxBase.deepCopy();
         importer.perturbPayload("jx", jxCopy, 5.0);
@@ -326,33 +476,43 @@ class PacketImportTest {
         JsonNode top10 = jxCopy.at("/CNFS/H202/top10_v2v");
         JsonNode origTop10 = jxBase.at("/CNFS/H202/top10_v2v");
         assertEquals(origTop10.size(), top10.size());
+        Set<String> origPairs = new HashSet<>();
+        Set<String> newPairs = new HashSet<>();
+        double prevAbs = Double.POSITIVE_INFINITY;
         for (int k = 0; k < top10.size(); k++) {
+            origPairs.add(origTop10.get(k).get(0).asInt() + ":" + origTop10.get(k).get(1).asInt());
             int r = top10.get(k).get(0).asInt();
             int c = top10.get(k).get(1).asInt();
-            assertEquals(origTop10.get(k).get(0).asInt(), r);
-            assertEquals(origTop10.get(k).get(1).asInt(), c);
-            assertEquals(matrix.get(r).get(c).asDouble(), top10.get(k).get(2).asDouble(), 1e-9);
+            newPairs.add(r + ":" + c);
+            double v = top10.get(k).get(2).asDouble();
+            assertEquals(matrix.get(r).get(c).asDouble(), v, 1e-9);
+            assertTrue(Math.abs(v) <= prevAbs + 1e-9, "top10_v2v must be sorted by |r| descending");
+            prevAbs = Math.abs(v);
         }
+        assertEquals(origPairs, newPairs);
         // Perturbed payload still passes inspect validation
         assertDoesNotThrow(() -> importer.inspect(new CustomPacketReq("jx", null, "ALGO_SIM", null, null, true, "jx.json", jxCopy)));
 
-        // 2. gy demo with omitted feature_importance.timestamp
-        ObjectNode gyBase = (ObjectNode) readDemoOrFail("关键控制参数监测及重要度评估算法输出demo1795763148546158.json");
+        // 2. gy fixture with omitted feature_importance.timestamp and sum ~1.0 renormalization
+        ObjectNode gyBase = buildGyFixture(true);
         ObjectNode gyCopy = gyBase.deepCopy();
         importer.perturbPayload("gy", gyCopy, 5.0);
         assertTrue(gyCopy.at("/CNFS/feature_importance/timestamp").isMissingNode());
         assertEquals(gyBase.at("/CNFS/feature_importance/feature_name_lst"), gyCopy.at("/CNFS/feature_importance/feature_name_lst"));
         JsonNode fiWeights = gyCopy.at("/CNFS/feature_importance/feature_importance_lst");
         assertEquals(gyBase.at("/CNFS/feature_importance/feature_importance_lst").size(), fiWeights.size());
+        double fiSum = 0.0;
         for (JsonNode w : fiWeights) {
             assertTrue(w.asDouble() >= 0.0, "Non-negative baseline feature_importance must remain >= 0");
+            fiSum += w.asDouble();
         }
+        assertEquals(1.0, fiSum, 1e-4, "Renormalized feature_importance_lst should sum to ~1.0");
         double gyScore = gyCopy.at("/CNFS/H202/gy_score").asDouble();
         assertTrue(gyScore >= 0.0 && gyScore <= 100.0);
         assertDoesNotThrow(() -> importer.inspect(new CustomPacketReq("gy", null, "ALGO_SIM", null, null, true, "gy.json", gyCopy)));
 
-        // 3. control demo with high jitter (50%) -> present strictly clamped inside [lower, upper]
-        ObjectNode ctrlBase = (ObjectNode) readDemoOrFail("智能调控模块算法输出demo1795745921829503.json");
+        // 3. control fixture with high jitter (50%) -> present strictly clamped inside [lower, upper]
+        ObjectNode ctrlBase = buildControlFixture();
         ObjectNode ctrlCopy = ctrlBase.deepCopy();
         importer.perturbPayload("control", ctrlCopy, 50.0);
         JsonNode ftgtBase = ctrlBase.at("/process_ctrl/FTGT_process");
@@ -374,10 +534,16 @@ class PacketImportTest {
         }
         assertDoesNotThrow(() -> importer.inspect(new CustomPacketReq("control", null, "ALGO_SIM", null, null, true, "ctrl.json", ctrlCopy)));
 
-        // 4. raw_daq: binary 0/1 channel kept intact, analog channel perturbed
-        ObjectNode rawDaq = (ObjectNode) mapper.readTree("{\"interval\":5,\"tsMode\":-1,\"fields\":[\"BOOL_1\",\"ANA_1\"],\"values\":[[0,1,0,1],[10.0,20.0,30.0,40.0]]}");
+        // 4. raw_daq: binary 0/1 (int AND 0.0/1.0 double) channels kept intact, integer channel stays integer, analog channel perturbed
+        ObjectNode rawDaq = (ObjectNode) mapper.readTree(
+                "{\"interval\":5,\"tsMode\":-1,\"fields\":[\"BOOL_INT\",\"BOOL_DBL\",\"INT_CH\",\"ANA_1\"],"
+                        + "\"values\":[[0,1,0,1],[0.0,1.0,0.0,1.0],[100,200,300,400],[10.25,20.5,30.75,40.125]]}");
         importer.perturbPayload("raw_daq", rawDaq, 10.0);
         assertEquals(mapper.readTree("[0,1,0,1]"), rawDaq.get("values").get(0));
+        assertEquals(mapper.readTree("[0.0,1.0,0.0,1.0]"), rawDaq.get("values").get(1));
+        for (JsonNode el : rawDaq.get("values").get(2)) {
+            assertTrue(el.isIntegralNumber(), "Integer channel must remain integral");
+        }
         assertEquals(5, rawDaq.get("interval").asInt());
         assertEquals(-1, rawDaq.get("tsMode").asInt());
 
@@ -398,9 +564,9 @@ class PacketImportTest {
         var importer = new PacketImportManager(algorithms, simulation, mapper);
         MockMvc mvc = MockMvcBuilders.standaloneSetup(
                 new ExperimentController(algorithms, simulation, new VerificationManager(mapper), importer)
-        ).build();
+        ).setControllerAdvice(new ApiExceptionHandler()).build();
 
-        JsonNode jxCorr = readDemoOrFail("状态表征算法输出demo1795757470245420.json");
+        JsonNode jxCorr = buildJxFixture(true);
 
         // Rejects startLoop when MQTT is not connected or params out of range
         assertThrows(IllegalArgumentException.class, () -> importer.startLoop(new CustomPacketLoopReq(
@@ -522,11 +688,11 @@ class PacketImportTest {
         var importer = new PacketImportManager(algorithms, simulation, mapper);
         MockMvc mvc = MockMvcBuilders.standaloneSetup(
                 new ExperimentController(algorithms, simulation, new VerificationManager(mapper), importer)
-        ).build();
+        ).setControllerAdvice(new ApiExceptionHandler()).build();
 
-        JsonNode jxCorr = readDemoOrFail("状态表征算法输出demo1795757470245420.json");
-        JsonNode gyImp = readDemoOrFail("关键控制参数监测及重要度评估算法输出demo1795763148546158.json");
-        JsonNode ctrl = readDemoOrFail("智能调控模块算法输出demo1795745921829503.json");
+        JsonNode jxCorr = buildJxFixture(true);
+        JsonNode gyImp = buildGyFixture(true);
+        JsonNode ctrl = buildControlFixture();
 
         try (WorkbenchTest.FakeBroker broker = new WorkbenchTest.FakeBroker()) {
             try {
@@ -610,8 +776,19 @@ class PacketImportTest {
                         .andExpect(jsonPath("$.data.runningCount").value(3))
                         .andExpect(jsonPath("$.data.tasks.length()").value(3))
                         .andExpect(jsonPath("$.data.tasks[0].taskId").value("task-jx"))
+                        .andExpect(jsonPath("$.data.tasks[0].lastPayload").doesNotExist())
                         .andExpect(jsonPath("$.data.tasks[1].taskId").value("task-gy"))
                         .andExpect(jsonPath("$.data.tasks[2].taskId").value("task-ctrl"));
+
+                // Targeted ?taskId= detail endpoint includes lastPayload
+                mvc.perform(get("/api/v1/packets/loop/status").param("taskId", "task-gy"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.data.taskId").value("task-gy"))
+                        .andExpect(jsonPath("$.data.lastPayload.CNFS.H202.gy_score").isNumber());
+
+                // Global /simulations/status exposes packetLoopRunningCount=3 and does not pollute algoLoop.packetsSent
+                assertEquals(3, simulation.status().packetLoopRunningCount());
+                assertEquals(0, simulation.loopStatus().packetsSent(), "Custom packet replay must not mutate synthetic algoLoop.packetsSent");
 
                 assertTrue(importer.loopStatus("task-jx").sentCount() >= 2);
                 assertTrue(importer.loopStatus("task-gy").sentCount() >= 2);
@@ -685,10 +862,64 @@ class PacketImportTest {
                 assertEquals(2, beforeDc.runningCount());
                 simulation.disconnect();
                 assertEquals(0, importer.loopsStatus().runningCount(), "MQTT disconnect must stop all concurrent packet loops");
+                assertNull(importer.loopStatus("task-jx").lastPayload(), "Stopped slot must clear retained lastPayload");
             } finally {
                 importer.stopAllLoops();
                 simulation.disconnect();
             }
         }
+    }
+
+    @Test
+    void validatesTimestampsBeforeRewriteAndRejectsInvalidElementsAndJxFeatureImportance() throws Exception {
+        var algorithms = new AlgorithmManager(new PlatformManager(mapper), mapper);
+        var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
+        var importer = new PacketImportManager(algorithms, simulation, mapper);
+
+        // P0 #2: Invalid/null/negative timestamps must be rejected EVEN when rewriteTimestamp = true
+        JsonNode negTsJx = mapper.readTree("{\"CNFS\":{\"H202\":{\"timestamp\":-100,\"jx_score\":90.0}}}");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "jx", null, "ALGO_SIM", null, null, true, null, negTsJx
+        )));
+        JsonNode nullTsJx = mapper.readTree("{\"CNFS\":{\"H202\":{\"timestamp\":null,\"jx_score\":90.0}}}");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "jx", null, "ALGO_SIM", null, null, true, null, nullTsJx
+        )));
+        JsonNode negPlc = mapper.readTree("{\"timestamps\":[-100,-50],\"fields\":[\"P1\"],\"values\":[[1,2]]}");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "raw_plc", null, null, "PLC_MAIN", null, true, null, negPlc
+        )));
+
+        // P1 #10: Reject feature_importance inside jx
+        JsonNode jxWithFi = mapper.readTree("""
+                {"CNFS":{
+                  "H202":{"timestamp":1795757470245420,"jx_score":95.0},
+                  "feature_importance":{"feature_name_lst":["A"],"feature_importance_lst":[1.0]}
+                }}""");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "jx", null, "ALGO_SIM", null, null, false, null, jxWithFi
+        )));
+
+        // P1 #10: Reject non-numeric elements in raw_daq/raw_plc values, feature arrays, correlate_v2v, weights
+        JsonNode badDaqValues = mapper.readTree("{\"interval\":5,\"tsMode\":-1,\"fields\":[\"A\"],\"values\":[[\"bad\"]]}");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "raw_daq", null, null, "DAQ_1", null, false, null, badDaqValues
+        )));
+        JsonNode badPlcValues = mapper.readTree("{\"timestamps\":[100,200],\"fields\":[\"A\"],\"values\":[[1,null]]}");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "raw_plc", null, null, "PLC_1", null, false, null, badPlcValues
+        )));
+        JsonNode badJxFeat = mapper.readTree("{\"CNFS\":{\"H202\":{\"timestamp\":1795757470245420,\"vib_feature\":[1.0,\"bad\"]}}}");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "jx", null, "ALGO_SIM", null, null, false, null, badJxFeat
+        )));
+        JsonNode badGyWeights = mapper.readTree("""
+                {"CNFS":{
+                  "H202":{"timestamp":1795763148546158,"gy_score":90.0},
+                  "feature_importance":{"feature_name_lst":["A"],"feature_importance_lst":["oops"]}
+                }}""");
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "gy", null, "ALGO_SIM", null, null, false, null, badGyWeights
+        )));
     }
 }

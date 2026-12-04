@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -69,6 +70,7 @@ public class PacketImportManager {
     private static final String DEFAULT_TASK_ID = "default";
     private static final int MAX_CONCURRENT_LOOPS = 16;
     private static final int MAX_TRACKED_LOOPS = 32;
+    private static final int MAX_RETAINED_PAYLOAD_BYTES = 262_144;
 
     private final AlgorithmManager algorithms;
     private final SimulationManager simulation;
@@ -78,6 +80,22 @@ public class PacketImportManager {
     private final ConcurrentHashMap<String, LoopSlot> loopSlots = new ConcurrentHashMap<>();
     private final AtomicLong slotSequence = new AtomicLong(0);
     private final Object loopLifecycleLock = new Object();
+
+    @PostConstruct
+    void initHooks() {
+        ensureHooksRegistered();
+    }
+
+    private void ensureHooksRegistered() {
+        if (hooksRegistered.compareAndSet(false, true)) {
+            simulation.setPacketLoopRunningCountSupplier(this::runningLoopCount);
+            simulation.addStopAllHook(this::stopAllLoops);
+        }
+    }
+
+    public int runningLoopCount() {
+        return (int) loopSlots.values().stream().filter(s -> s.running.get()).count();
+    }
 
     public CustomPacketInspection inspect(CustomPacketReq req) throws Exception {
         if (req == null || req.payload() == null || req.payload().isNull()) {
@@ -101,19 +119,24 @@ public class PacketImportManager {
                 ? SimulationManager.MAX_ALGORITHM_BYTES
                 : SimulationManager.MAX_RAW_BYTES;
 
+        byte[] initialEncoded = mapper.writeValueAsBytes(working);
+        if (initialEncoded.length > maxBytes) {
+            throw new IllegalArgumentException("报文超过大小限制 (" + initialEncoded.length + " / " + maxBytes + " bytes)");
+        }
+
+        List<String> subsystems = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+        int[] counts = validateAndAnalyze(detectedKind, working, subsystems, warnings, req.catalogId());
+
         boolean rewrite = req.rewriteTimestamp() == null || req.rewriteTimestamp();
         long nowUs = SimulationManager.currentMicroseconds();
         boolean rewritten = rewrite && refreshTimestamps(detectedKind, working, nowUs);
         Long timestampUs = extractTimestamp(detectedKind, working);
 
-        byte[] encoded = mapper.writeValueAsBytes(working);
+        byte[] encoded = rewritten ? mapper.writeValueAsBytes(working) : initialEncoded;
         if (encoded.length > maxBytes) {
             throw new IllegalArgumentException("报文超过大小限制 (" + encoded.length + " / " + maxBytes + " bytes)");
         }
-
-        List<String> subsystems = new ArrayList<>();
-        List<String> warnings = new ArrayList<>();
-        int[] counts = validateAndAnalyze(detectedKind, working, subsystems, warnings);
 
         return new CustomPacketInspection(
                 detectedKind,
@@ -180,13 +203,11 @@ public class PacketImportManager {
                 req.topicTemplate(),
                 req.rewriteTimestamp(),
                 req.fileName(),
-                req.payload()
+                req.payload(),
+                req.catalogId()
         ));
 
-        if (hooksRegistered.compareAndSet(false, true)) {
-            simulation.addDisconnectHook(this::stopAllLoops);
-            simulation.addStopAllHook(this::stopAllLoops);
-        }
+        ensureHooksRegistered();
 
         final ObjectNode baseline = (ObjectNode) req.payload().deepCopy();
         final String detectedKind = inspected.detectedKind();
@@ -195,14 +216,15 @@ public class PacketImportManager {
         final boolean rewrite = req.rewriteTimestamp() == null || req.rewriteTimestamp();
         final String fileName = req.fileName() != null ? req.fileName() : "";
 
-        LoopSlot existing = loopSlots.get(taskId);
-        if (existing != null) {
-            stopSlot(existing);
-        }
-
         LoopSlot slot;
         synchronized (loopLifecycleLock) {
+            if (!simulation.isConnected()) {
+                throw new IllegalArgumentException("请先连接 MQTT");
+            }
             LoopSlot current = loopSlots.get(taskId);
+            if (current != null) {
+                stopSlot(current);
+            }
             long otherRunning = loopSlots.values().stream()
                     .filter(s -> s != current && s.running.get())
                     .count();
@@ -229,6 +251,9 @@ public class PacketImportManager {
                 final LoopSlot activeSlot = slot;
                 final Thread worker = Thread.ofVirtual().name("custom-packet-loop-" + taskId).unstarted(() -> {
                     long lastTs = 0L;
+                    String lastLoggedError = "";
+                    long intervalNs = intervalMs * 1_000_000L;
+                    long deadline = System.nanoTime();
                     try {
                         while (activeSlot.running.get() && !Thread.currentThread().isInterrupted()) {
                             if (maxCount != null && activeSlot.sentCount.get() >= maxCount) {
@@ -236,9 +261,13 @@ public class PacketImportManager {
                             }
                             try {
                                 if (!simulation.isConnected()) {
-                                    activeSlot.failedCount.incrementAndGet();
                                     activeSlot.lastError = "MQTT 已断开";
+                                    if (!activeSlot.lastError.equals(lastLoggedError)) {
+                                        simulation.logEvent(detectedKind, "warn", "JSON 持续回放 [" + taskId + "] 等待 MQTT 重连");
+                                        lastLoggedError = activeSlot.lastError;
+                                    }
                                     Thread.sleep(Math.min(intervalMs, 1000));
+                                    deadline = System.nanoTime();
                                     continue;
                                 }
                                 ObjectNode tickPayload = baseline.deepCopy();
@@ -254,13 +283,14 @@ public class PacketImportManager {
                                     refreshTimestamps(detectedKind, tickPayload, nowUs);
                                 }
                                 Long tsUs = extractTimestamp(detectedKind, tickPayload);
-                                int bytes = simulation.publishRawJson(topic, tickPayload, maxBytes, detectedKind);
+                                int bytes = simulation.publishRawJson(topic, tickPayload, maxBytes, detectedKind, true);
                                 long sent = activeSlot.sentCount.incrementAndGet();
                                 activeSlot.lastSentAt = System.currentTimeMillis();
                                 activeSlot.lastTimestampUs = tsUs;
                                 activeSlot.lastBytes = bytes;
                                 activeSlot.lastError = "";
-                                activeSlot.lastPayload = tickPayload;
+                                lastLoggedError = "";
+                                activeSlot.lastPayload = bytes <= MAX_RETAINED_PAYLOAD_BYTES ? tickPayload : null;
                                 if (maxCount != null && sent >= maxCount) {
                                     break;
                                 }
@@ -273,11 +303,21 @@ public class PacketImportManager {
                                 }
                                 activeSlot.failedCount.incrementAndGet();
                                 activeSlot.lastError = ex.getMessage() != null ? ex.getMessage() : "持续发送异常";
+                                if (!activeSlot.lastError.equals(lastLoggedError)) {
+                                    simulation.logEvent(detectedKind, "error", "JSON 持续回放 [" + taskId + "] 失败: " + activeSlot.lastError);
+                                    lastLoggedError = activeSlot.lastError;
+                                }
                             }
                             if (!activeSlot.running.get() || Thread.currentThread().isInterrupted()) {
                                 break;
                             }
-                            Thread.sleep(intervalMs);
+                            deadline += intervalNs;
+                            long waitNs = deadline - System.nanoTime();
+                            if (waitNs > 0) {
+                                Thread.sleep(waitNs / 1_000_000L, (int) (waitNs % 1_000_000L));
+                            } else {
+                                deadline = System.nanoTime();
+                            }
                         }
                     } catch (InterruptedException ie) {
                         Thread.currentThread().interrupt();
@@ -286,16 +326,19 @@ public class PacketImportManager {
                             if (activeSlot.thread == Thread.currentThread()) {
                                 activeSlot.running.set(false);
                                 activeSlot.thread = null;
+                                activeSlot.lastPayload = null;
                             }
                         }
+                        simulation.logEvent(detectedKind, "info", "JSON 持续回放 [" + taskId + "] 已停止，累计发送 " + activeSlot.sentCount.get() + " 包");
                     }
                 });
                 slot.thread = worker;
                 worker.start();
+                simulation.logEvent(detectedKind, "info", "启动 JSON 持续回放 [" + taskId + "] -> " + topic + " (" + intervalMs + "ms)");
             }
             pruneStoppedSlots();
         }
-        return slot.snapshot();
+        return slot.snapshot(true);
     }
 
     public CustomPacketLoopStatus stopLoop() {
@@ -319,24 +362,27 @@ public class PacketImportManager {
     @PreDestroy
     public CustomPacketLoopsStatus stopAllLoops() {
         List<Thread> toJoin = new ArrayList<>();
-        for (LoopSlot slot : loopSlots.values()) {
-            Thread t;
-            synchronized (slot) {
-                slot.running.set(false);
-                t = slot.thread;
-                slot.thread = null;
+        synchronized (loopLifecycleLock) {
+            for (LoopSlot slot : loopSlots.values()) {
+                Thread t;
+                synchronized (slot) {
+                    slot.running.set(false);
+                    slot.lastPayload = null;
+                    t = slot.thread;
+                    slot.thread = null;
+                }
+                if (t != null) {
+                    t.interrupt();
+                    toJoin.add(t);
+                }
             }
-            if (t != null) {
-                t.interrupt();
-                toJoin.add(t);
-            }
-        }
-        for (Thread t : toJoin) {
-            if (t != Thread.currentThread()) {
-                try {
-                    t.join(1500);
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
+            for (Thread t : toJoin) {
+                if (t != Thread.currentThread()) {
+                    try {
+                        t.join(1500);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                    }
                 }
             }
         }
@@ -368,10 +414,14 @@ public class PacketImportManager {
     }
 
     public CustomPacketLoopsStatus loopsStatus() {
+        return loopsStatus(false);
+    }
+
+    public CustomPacketLoopsStatus loopsStatus(boolean includePayload) {
         List<CustomPacketLoopStatus> tasks = loopSlots.values().stream()
                 .sorted(Comparator.comparingLong(s -> s.order))
                 .limit(MAX_TRACKED_LOOPS)
-                .map(LoopSlot::snapshot)
+                .map(s -> s.snapshot(includePayload))
                 .toList();
         int runningCount = (int) tasks.stream().filter(CustomPacketLoopStatus::running).count();
         return new CustomPacketLoopsStatus(runningCount, tasks);
@@ -381,6 +431,7 @@ public class PacketImportManager {
         Thread t;
         synchronized (slot) {
             slot.running.set(false);
+            slot.lastPayload = null;
             t = slot.thread;
             slot.thread = null;
         }
@@ -455,6 +506,10 @@ public class PacketImportManager {
         }
 
         CustomPacketLoopStatus snapshot() {
+            return snapshot(true);
+        }
+
+        CustomPacketLoopStatus snapshot(boolean includePayload) {
             return new CustomPacketLoopStatus(
                     taskId,
                     running.get(),
@@ -470,7 +525,7 @@ public class PacketImportManager {
                     lastTimestampUs,
                     lastBytes,
                     lastError,
-                    lastPayload
+                    includePayload ? lastPayload : null
             );
         }
     }
@@ -554,8 +609,10 @@ public class PacketImportManager {
                 }
                 JsonNode top10Node = compObj.get("top10_v2v");
                 if (top10Node instanceof ArrayNode top10) {
+                    List<JsonNode> updatedEntries = new ArrayList<>(top10.size());
                     for (int k = 0; k < top10.size(); k++) {
-                        if (top10.get(k) instanceof ArrayNode entry && entry.size() >= 3
+                        JsonNode item = top10.get(k);
+                        if (item instanceof ArrayNode entry && entry.size() >= 3
                                 && entry.get(0).isIntegralNumber() && entry.get(1).isIntegralNumber()) {
                             int r = entry.get(0).asInt();
                             int c = entry.get(1).asInt();
@@ -566,6 +623,18 @@ public class PacketImportManager {
                                 }
                             }
                         }
+                        updatedEntries.add(item);
+                    }
+                    updatedEntries.sort((a, b) -> {
+                        double va = (a instanceof ArrayNode ea && ea.size() >= 3 && ea.get(2).isNumber())
+                                ? Math.abs(ea.get(2).asDouble()) : -1.0;
+                        double vb = (b instanceof ArrayNode eb && eb.size() >= 3 && eb.get(2).isNumber())
+                                ? Math.abs(eb.get(2).asDouble()) : -1.0;
+                        return Double.compare(vb, va);
+                    });
+                    top10.removeAll();
+                    for (JsonNode entry : updatedEntries) {
+                        top10.add(entry);
                     }
                 }
             }
@@ -574,7 +643,22 @@ public class PacketImportManager {
 
     private void perturbFeatureImportance(ObjectNode fiObj, double p) {
         JsonNode weightsNode = fiObj.get("feature_importance_lst");
-        if (!(weightsNode instanceof ArrayNode weights)) return;
+        if (!(weightsNode instanceof ArrayNode weights) || weights.isEmpty()) return;
+        double baselineSum = 0.0;
+        boolean allNonNegative = true;
+        int numericCount = 0;
+        for (int i = 0; i < weights.size(); i++) {
+            JsonNode el = weights.get(i);
+            if (el != null && el.isNumber()) {
+                double v = el.asDouble();
+                baselineSum += v;
+                if (v < 0.0) allNonNegative = false;
+                numericCount++;
+            }
+        }
+        double[] perturbed = new double[weights.size()];
+        boolean[] isNum = new boolean[weights.size()];
+        double perturbedSum = 0.0;
         for (int i = 0; i < weights.size(); i++) {
             JsonNode el = weights.get(i);
             if (el != null && el.isNumber()) {
@@ -584,7 +668,41 @@ public class PacketImportManager {
                 if (base >= 0.0) {
                     next = Math.max(0.0, next);
                 }
-                weights.set(i, round6(next));
+                perturbed[i] = next;
+                isNum[i] = true;
+                perturbedSum += next;
+            }
+        }
+        if (allNonNegative && numericCount > 0 && baselineSum >= 0.95 && baselineSum <= 1.05 && perturbedSum > 0.0) {
+            double roundedSum = 0.0;
+            int maxIdx = -1;
+            double maxVal = -1.0;
+            for (int i = 0; i < weights.size(); i++) {
+                if (!isNum[i]) continue;
+                double scaled = round6(perturbed[i] / perturbedSum);
+                perturbed[i] = scaled;
+                roundedSum += scaled;
+                if (scaled > maxVal) {
+                    maxVal = scaled;
+                    maxIdx = i;
+                }
+            }
+            if (maxIdx >= 0) {
+                double adjusted = round6(perturbed[maxIdx] + (1.0 - roundedSum));
+                if (adjusted >= 0.0) {
+                    perturbed[maxIdx] = adjusted;
+                }
+            }
+            for (int i = 0; i < weights.size(); i++) {
+                if (isNum[i]) {
+                    weights.set(i, perturbed[i]);
+                }
+            }
+        } else {
+            for (int i = 0; i < weights.size(); i++) {
+                if (isNum[i]) {
+                    weights.set(i, round6(perturbed[i]));
+                }
             }
         }
     }
@@ -629,18 +747,42 @@ public class PacketImportManager {
         if (!(valuesNode instanceof ArrayNode values)) return;
         for (JsonNode rowNode : values) {
             if (!(rowNode instanceof ArrayNode row) || row.isEmpty()) continue;
-            boolean allBinaryInt = true;
+            boolean allBinary = true;
+            boolean allInteger = true;
             for (JsonNode el : row) {
-                if (el == null || !el.isIntegralNumber() || (el.asLong() != 0L && el.asLong() != 1L)) {
-                    allBinaryInt = false;
+                if (el == null || !el.isNumber()) {
+                    allBinary = false;
+                    allInteger = false;
                     break;
                 }
+                double v = el.asDouble();
+                if (!Double.isFinite(v)) {
+                    allBinary = false;
+                    allInteger = false;
+                    break;
+                }
+                if (v != 0.0 && v != 1.0) {
+                    allBinary = false;
+                }
+                if (!el.isIntegralNumber()) {
+                    allInteger = false;
+                }
             }
-            if (allBinaryInt) continue;
+            if (allBinary) continue;
             for (int i = 0; i < row.size(); i++) {
                 JsonNode el = row.get(i);
                 if (el != null && el.isNumber()) {
-                    row.set(i, perturbScalar4(el.asDouble(), p));
+                    double next = perturbScalar4(el.asDouble(), p);
+                    if (allInteger) {
+                        long rounded = Math.round(next);
+                        if (el.isIntegralNumber()) {
+                            row.set(i, rounded);
+                        } else {
+                            row.set(i, (double) rounded);
+                        }
+                    } else {
+                        row.set(i, next);
+                    }
                 }
             }
         }
@@ -741,9 +883,8 @@ public class PacketImportManager {
                 }
             }
         }
-        if (looksGy && !looksJx) return "gy";
-        if (looksJx) return "jx";
         if (looksGy) return "gy";
+        if (looksJx) return "jx";
         throw new IllegalArgumentException("无法自动识别报文类型，请手动选择 kind (jx/gy/control/raw_daq/raw_plc/custom)");
     }
 
@@ -884,10 +1025,10 @@ public class PacketImportManager {
         };
     }
 
-    private int[] validateAndAnalyze(String kind, ObjectNode root, List<String> subsystemsOut, List<String> warningsOut) {
+    private int[] validateAndAnalyze(String kind, ObjectNode root, List<String> subsystemsOut, List<String> warningsOut, String catalogId) {
         return switch (kind) {
-            case "jx" -> validateJx(root, subsystemsOut, warningsOut);
-            case "gy" -> validateGy(root, subsystemsOut, warningsOut);
+            case "jx" -> validateJx(root, subsystemsOut, warningsOut, catalogId);
+            case "gy" -> validateGy(root, subsystemsOut, warningsOut, catalogId);
             case "control" -> validateControl(root, subsystemsOut);
             case "raw_daq" -> validateRawDaq(root);
             case "raw_plc" -> validateRawPlc(root);
@@ -895,7 +1036,14 @@ public class PacketImportManager {
         };
     }
 
-    private int[] validateJx(ObjectNode root, List<String> subsystemsOut, List<String> warningsOut) {
+    private Catalog resolveCatalog(String catalogId) {
+        if (catalogId != null && !catalogId.isBlank()) {
+            return algorithms.catalog(catalogId);
+        }
+        return algorithms.defaultCatalog();
+    }
+
+    private int[] validateJx(ObjectNode root, List<String> subsystemsOut, List<String> warningsOut, String catalogId) {
         int componentCount = 0;
         int featureGroupCount = 0;
         Set<String> presentSubsystems = new LinkedHashSet<>();
@@ -915,6 +1063,9 @@ public class PacketImportManager {
                 Map.Entry<String, JsonNode> compEntry = compIt.next();
                 String compCode = compEntry.getKey();
                 JsonNode compVal = compEntry.getValue();
+                if ("feature_importance".equals(compCode)) {
+                    throw new IllegalArgumentException("jx 机械算法报文不能包含 feature_importance: " + subCode);
+                }
                 if (!compVal.isObject()) {
                     throw new IllegalArgumentException("jx 部件节点必须为对象: " + subCode + "." + compCode);
                 }
@@ -928,9 +1079,8 @@ public class PacketImportManager {
                     throw new IllegalArgumentException("jx 报文 health_state 与 fault_alarm_flag 必须成对出现: " + compCode);
                 }
                 if (hasHealth) {
-                    int hs = requireIntRange(compVal.get("health_state"), 0, 3, compCode + ".health_state");
+                    requireIntRange(compVal.get("health_state"), 0, 3, compCode + ".health_state");
                     requireIntRange(compVal.get("fault_alarm_flag"), 0, 1, compCode + ".fault_alarm_flag");
-                    if (hs < 0) throw new IllegalArgumentException("health_state 无效");
                 }
 
                 for (String field : JX_FEATURE_FIELDS) {
@@ -939,28 +1089,41 @@ public class PacketImportManager {
                         if (!arr.isArray()) {
                             throw new IllegalArgumentException(compCode + "." + field + " 必须为数组");
                         }
+                        requireFiniteNumberArray(arr, compCode + "." + field, true);
                         featureGroupCount++;
                     }
                 }
 
                 boolean hasCorr = compVal.has("correlate_v2v");
                 boolean hasTop10 = compVal.has("top10_v2v");
-                if (hasCorr || hasTop10) {
+                boolean hasCorrNames = compVal.has("correlate_v2v_name_lst");
+                if (hasCorr || hasTop10 || hasCorrNames) {
                     JsonNode names = compVal.get("correlate_v2v_name_lst");
                     JsonNode matrix = compVal.get("correlate_v2v");
                     JsonNode top10 = compVal.get("top10_v2v");
                     if (names == null || !names.isArray() || matrix == null || !matrix.isArray() || top10 == null || !top10.isArray()) {
                         throw new IllegalArgumentException("correlate_v2v / top10_v2v / correlate_v2v_name_lst 必须同时为数组: " + compCode);
                     }
+                    if (names.size() > 64) {
+                        throw new IllegalArgumentException("correlate_v2v_name_lst 长度不能超过 64: " + compCode);
+                    }
+                    if (top10.size() > 10) {
+                        throw new IllegalArgumentException("top10_v2v 长度不能超过 10: " + compCode);
+                    }
+                    if (matrix.isEmpty() && !top10.isEmpty()) {
+                        throw new IllegalArgumentException("correlate_v2v 为空时 top10_v2v 也必须为空: " + compCode);
+                    }
                     if (!matrix.isEmpty()) {
                         int n = names.size();
                         if (matrix.size() != n) {
                             throw new IllegalArgumentException("correlate_v2v 矩阵行数与 correlate_v2v_name_lst 长度不一致: " + compCode);
                         }
-                        for (JsonNode row : matrix) {
+                        for (int r = 0; r < matrix.size(); r++) {
+                            JsonNode row = matrix.get(r);
                             if (!row.isArray() || row.size() != n) {
                                 throw new IllegalArgumentException("correlate_v2v 必须为 N×N 方阵: " + compCode);
                             }
+                            requireFiniteNumberArray(row, compCode + ".correlate_v2v[" + r + "]", false);
                         }
                     }
                 }
@@ -971,8 +1134,8 @@ public class PacketImportManager {
         }
         subsystemsOut.addAll(presentSubsystems);
 
-        // Non-blocking partial-packet comparison against baseline catalog
-        Catalog baseline = algorithms.defaultCatalog();
+        // Non-blocking partial-packet comparison against catalog
+        Catalog baseline = resolveCatalog(catalogId);
         if (baseline != null) {
             Set<String> baselineDaqSubs = new LinkedHashSet<>();
             Map<String, Map<String, Integer>> expectedFieldsByComp = new HashMap<>();
@@ -986,7 +1149,8 @@ public class PacketImportManager {
                     String field = AlgorithmManager.daqTypeToField(f.type());
                     fieldCounts.merge(field, 1, Integer::sum);
                 }
-                expectedFieldsByComp.put(g.effectiveSubsystemCode() + "/" + g.componentCode(), fieldCounts);
+                String expectedCompKey = (g.componentCode() != null && !g.componentCode().isBlank()) ? g.componentCode() : g.deviceCode();
+                expectedFieldsByComp.put(g.effectiveSubsystemCode() + "/" + expectedCompKey, fieldCounts);
             }
             if (presentSubsystems.size() < baselineDaqSubs.size() || componentCount < baselineDaqComps) {
                 warningsOut.add("局部板卡报文（按原包保留不补齐）：当前包含 " + presentSubsystems.size() + "/" + baselineDaqSubs.size()
@@ -1014,7 +1178,7 @@ public class PacketImportManager {
         return new int[]{componentCount, featureGroupCount};
     }
 
-    private int[] validateGy(ObjectNode root, List<String> subsystemsOut, List<String> warningsOut) {
+    private int[] validateGy(ObjectNode root, List<String> subsystemsOut, List<String> warningsOut, String catalogId) {
         int componentCount = 0;
         int featureGroupCount = 0;
         Set<String> presentSubsystems = new LinkedHashSet<>();
@@ -1045,10 +1209,15 @@ public class PacketImportManager {
                 }
                 componentCount++;
                 compTimestamps.add(requireValidTimestamp(val, subCode + "." + key));
+                if (val.has("health_state") || val.has("fault_alarm_flag")) {
+                    throw new IllegalArgumentException("gy 工艺算法报文严禁包含 health_state 或 fault_alarm_flag: " + subCode + "." + key);
+                }
                 if (val.has("gy_feature")) {
-                    if (!val.get("gy_feature").isArray()) {
+                    JsonNode gyFeat = val.get("gy_feature");
+                    if (!gyFeat.isArray()) {
                         throw new IllegalArgumentException(key + ".gy_feature 必须为数组");
                     }
+                    requireFiniteNumberArray(gyFeat, key + ".gy_feature", true);
                     featureGroupCount++;
                 }
             }
@@ -1068,6 +1237,7 @@ public class PacketImportManager {
                 if (names.size() > 512) {
                     throw new IllegalArgumentException(subCode + ".feature_importance 长度不能超过 512");
                 }
+                requireFiniteNumberArray(weights, subCode + ".feature_importance.feature_importance_lst", false);
                 if (!importanceNode.has("timestamp") && !names.isEmpty() && compTimestamps.size() > 1) {
                     warningsOut.add(subCode + ".feature_importance 省略了 timestamp 且同子系统部件时间戳不一致");
                 }
@@ -1078,7 +1248,7 @@ public class PacketImportManager {
         }
         subsystemsOut.addAll(presentSubsystems);
 
-        Catalog baseline = algorithms.defaultCatalog();
+        Catalog baseline = resolveCatalog(catalogId);
         if (baseline != null) {
             Set<String> baselinePlcSubs = new LinkedHashSet<>();
             int baselinePlcComps = 0;
@@ -1121,8 +1291,11 @@ public class PacketImportManager {
         Set<String> nameSet = new HashSet<>();
         for (int i = 0; i < 4; i++) {
             nameSet.add(names.get(i).asText(""));
-            if (!present.get(i).isNumber() || !lower.get(i).isNumber() || !upper.get(i).isNumber()) {
-                throw new IllegalArgumentException("control 参数数值必须为数字");
+            if (!present.get(i).isNumber() || !lower.get(i).isNumber() || !upper.get(i).isNumber()
+                    || !Double.isFinite(present.get(i).asDouble())
+                    || !Double.isFinite(lower.get(i).asDouble())
+                    || !Double.isFinite(upper.get(i).asDouble())) {
+                throw new IllegalArgumentException("control 参数数值必须为有限数字");
             }
             if (lower.get(i).asDouble() > upper.get(i).asDouble()) {
                 throw new IllegalArgumentException("control 参数上下限无效: ctrl_para_lower[" + i + "] > ctrl_para_upper[" + i + "]");
@@ -1136,6 +1309,7 @@ public class PacketImportManager {
             if (!weights.isArray() || weights.size() > 10000) {
                 throw new IllegalArgumentException("ctrl_para_template_sample_weight 必须为长度 <= 10000 的数组");
             }
+            requireFiniteNumberArray(weights, "process_ctrl.FTGT_process.ctrl_para_template_sample_weight", false);
         }
         subsystemsOut.add("FTGT");
         return new int[]{1, 1};
@@ -1145,16 +1319,31 @@ public class PacketImportManager {
         if (root.has("timestamps")) {
             throw new IllegalArgumentException("DAQ 原始报文不能包含 timestamps 字段");
         }
+        JsonNode interval = root.get("interval");
+        if (interval == null || !interval.isIntegralNumber() || interval.asLong() <= 0) {
+            throw new IllegalArgumentException("DAQ 原始报文 interval 必须为正整数");
+        }
+        if (root.has("tsMode")) {
+            JsonNode tsMode = root.get("tsMode");
+            if (!tsMode.isIntegralNumber() || tsMode.asInt() != -1) {
+                throw new IllegalArgumentException("DAQ 原始报文 tsMode 必须为 -1");
+            }
+        }
+        if (root.has("ts") && (!root.get("ts").isIntegralNumber() || root.get("ts").asLong() < 0)) {
+            throw new IllegalArgumentException("DAQ 原始报文 ts 必须为非负整数微秒时间戳");
+        }
         JsonNode fields = root.get("fields");
         JsonNode values = root.get("values");
         if (fields == null || !fields.isArray() || fields.isEmpty() || fields.size() > 64) {
             throw new IllegalArgumentException("DAQ 原始报文 fields 必须为 1～64 个测点的数组");
         }
+        validateUniqueFieldNames(fields, "DAQ");
         if (values == null || !values.isArray() || values.size() != fields.size()) {
             throw new IllegalArgumentException("DAQ 原始报文 values 行数必须与 fields 数量一致");
         }
         int expectedLen = -1;
-        for (JsonNode row : values) {
+        for (int r = 0; r < values.size(); r++) {
+            JsonNode row = values.get(r);
             if (!row.isArray() || row.isEmpty()) {
                 throw new IllegalArgumentException("DAQ 原始报文 values 每行必须为非空数组");
             }
@@ -1162,6 +1351,7 @@ public class PacketImportManager {
             else if (row.size() != expectedLen) {
                 throw new IllegalArgumentException("DAQ 原始报文 values 各通道采样长度必须一致");
             }
+            requireFiniteNumberArray(row, "DAQ.values[" + r + "]", false);
         }
         return new int[]{1, fields.size()};
     }
@@ -1176,6 +1366,7 @@ public class PacketImportManager {
         if (fields == null || !fields.isArray() || fields.isEmpty()) {
             throw new IllegalArgumentException("PLC 原始报文 fields 必须为非空数组");
         }
+        validateUniqueFieldNames(fields, "PLC");
         if (timestamps == null || !timestamps.isArray() || timestamps.isEmpty()) {
             throw new IllegalArgumentException("PLC 原始报文 timestamps 必须为非空数组");
         }
@@ -1190,15 +1381,52 @@ public class PacketImportManager {
             }
             prev = cur;
         }
+        if (root.has("ts")) {
+            JsonNode ts = root.get("ts");
+            if (!ts.isIntegralNumber() || ts.asLong() < 0) {
+                throw new IllegalArgumentException("PLC 原始报文 ts 必须为非负整数微秒时间戳");
+            }
+            if (ts.asLong() != timestamps.get(0).asLong()) {
+                throw new IllegalArgumentException("PLC 原始报文 ts 必须与 timestamps[0] 一致");
+            }
+        }
         if (values == null || !values.isArray() || values.size() != fields.size()) {
             throw new IllegalArgumentException("PLC 原始报文 values 行数必须与 fields 数量一致");
         }
-        for (JsonNode row : values) {
+        for (int r = 0; r < values.size(); r++) {
+            JsonNode row = values.get(r);
             if (!row.isArray() || row.size() != timestamps.size()) {
                 throw new IllegalArgumentException("PLC 原始报文 values 每行长度必须与 timestamps 一致");
             }
+            requireFiniteNumberArray(row, "PLC.values[" + r + "]", false);
         }
         return new int[]{1, fields.size()};
+    }
+
+    private static void requireFiniteNumberArray(JsonNode arr, String path, boolean allowNull) {
+        for (int i = 0; i < arr.size(); i++) {
+            JsonNode el = arr.get(i);
+            if (el == null || el.isNull()) {
+                if (allowNull) continue;
+                throw new IllegalArgumentException(path + "[" + i + "] 不能为 null");
+            }
+            if (!el.isNumber() || !Double.isFinite(el.asDouble())) {
+                throw new IllegalArgumentException(path + "[" + i + "] 必须为有限数字");
+            }
+        }
+    }
+
+    private static void validateUniqueFieldNames(JsonNode fields, String label) {
+        Set<String> seen = new HashSet<>();
+        for (JsonNode f : fields) {
+            if (f == null || !f.isTextual() || f.asText().isBlank()) {
+                throw new IllegalArgumentException(label + " 原始报文 fields 不能包含空测点名");
+            }
+            String name = f.asText();
+            if (!seen.add(name)) {
+                throw new IllegalArgumentException(label + " 原始报文 fields 存在重复测点: " + name);
+            }
+        }
     }
 
     private static long requireValidTimestamp(JsonNode node, String path) {

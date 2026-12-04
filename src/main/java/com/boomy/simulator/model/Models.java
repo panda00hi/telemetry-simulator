@@ -58,9 +58,15 @@ public final class Models {
     public record LogEntry(long at, String code, String level, String message) {}
     public record RunStatus(String code, String state, long published, long bytes, long failures,
                             Long lastSentAt, long lastPacketBytes, String error) {}
-    public record Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs, int pendingAlgorithms, LoopStatus algoLoop) {
+    public record Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs,
+                         int pendingAlgorithms, LoopStatus algoLoop, int packetLoopRunningCount) {
         public Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs, int pendingAlgorithms) {
-            this(connected, broker, runs, logs, pendingAlgorithms, null);
+            this(connected, broker, runs, logs, pendingAlgorithms, null, 0);
+        }
+
+        public Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs,
+                      int pendingAlgorithms, LoopStatus algoLoop) {
+            this(connected, broker, runs, logs, pendingAlgorithms, algoLoop, 0);
         }
     }
 }

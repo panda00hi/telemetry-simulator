@@ -38,7 +38,7 @@ Token 与 MQTT 密码只保留在当前页面内存，刷新页面后需重新�
 - PLC 显式发送严格递增的 `timestamps`，同时使用首点作为包级 `ts`；不发送 `interval/tsMode`。全厂 410 个 PLC 测点已统一归并至单采集器 `PLC_MAIN`（全厂共 9 路采集流：8 DAQ + 1 `PLC_MAIN`，合计 507 测点）。默认每 50ms 上报 1 次（20Hz），开发调测支持配置低频上报（如每秒 2 次：publishMs=500ms 或 2点/包）。可设置间隔抖动，最大批次跨度必须小于上报周期。首批与重连首批时间轴不超前于生成时刻。
 - 停止/重启会建立新的采样窗口；重连或明显落后时跳过积压时段，不追发无限历史数据。跳过时段会形成明确时间缺口。
 - MQTT 固定 QoS 1、retain=false。连接掉线时等待客户端自动重连；发布已提交但未收到确认时停止该采集器，避免工具自行重复重试整包。MQTT QoS 1 本身仍允许重复投递，目标平台须按其契约处理。
-- DAQ 每包 1～64 个测点、PLC 支持 `PLC_MAIN` 全量 410+ 测点；每通道 1～200000 点，总计不超过 1000000 个数值，编码后最多 16MB（算法报文上限 1 MiB）；同时最多运行 100 台采集器。这是输入上限，不代表在任意机器上的吞吐保证。
+- DAQ 每包 1～64 个测点、PLC 支持 `PLC_MAIN` 全量 410+ 测点；每通道 1～200000 点，总计不超过 10,000,000（1000 万）个数值，编码后最多 16MB（算法报文上限 1 MiB）；同时最多运行 100 台采集器。这是输入上限，不代表在任意机器上的吞吐保证。
 - Broker 确认只表示 MQTT 确认。工具不伪造平台落库成功、算法结果或健康状态。
 
 ## 接入其他项目
@@ -51,7 +51,7 @@ Token 与 MQTT 密码只保留在当前页面内存，刷新页面后需重新�
 
 ```sh
 mvn test
-node --check src/main/resources/static/app.js
+node --check src/main/resources/static/app.js && node --check src/main/resources/static/experiments.js
 ```
 
 测试使用随机回环端口启动 HTTP fixture 和 MQTT 测试端，验证真实 CONNECT/PUBLISH/PUBACK 字节交互。测试不是生产 EMQX 集成验证。
@@ -89,10 +89,10 @@ scripts/dev_peer.py          仅本机的开发测试端
    - `gy`（关键控制参数）：输出 `gy_feature`、`gy_score` 及子系统级 `feature_importance`（PLC 测点贡献度），严禁携带 `health_state` / `fault_alarm_flag`；
    - `control`（智能调控）：输出 `process_ctrl.FTGT_process`（4 个焙烧炉调控设定点当前值、建议上下限、状态码及优化收敛曲线 `ctrl_para_template_sample_weight`）。
 3. **双模式 Tab 2 与多文件 JSON 基准回放任务池**：Tab 2 顶部常驻**统一运行态总线横幅**（并行展示“合成三轨引擎”与“JSON 基准回放池”的实时运行状态，并提供单引擎快停与“一键停止全部算法发送”按钮），以及**智能 Topic 冲突预警**（自动检测合成引擎与 JSON 任务之间、或多个 JSON 任务之间的 MQTT Topic 重叠并提供一键隔离或停机）。通过分段标签页在**合成算法模拟（86组全量 / 故障注入）**与**JSON 基准回放与微调（多文件任务池）**间无中断切换：
-   - 支持一次选择或拖拽多个本地 `.json` 文件（如 `wd-process/inputs/1128/` 下的 `jx`/`gy`/`control` 真实样例）或新建空白粘贴任务，自动调用 `POST /api/v1/packets/inspect` 识别类型、解析 Topic、默认分配 `producerCode=JSON_REPLAY`（与合成引擎隔离）与按类型智能间隔（`jx`/`control`/`raw_*` 1000ms，`gy` 500ms），并保留局部报文非阻塞提示；
-   - 支持按任务独立或批量**单次发送**、**启动/停止基准微调持续发送**（`POST /api/v1/packets/loop/start`、`POST /api/v1/packets/loop/stop`、`POST /api/v1/packets/loops/stop-all`、`GET /api/v1/packets/loops/status`），右侧检视面板支持编辑基准 JSON 并重新校验，以及实时刷新最新微调发送报文；全局顶部“全部停止”与运行警示横幅同步覆盖 JSON 回放池。
-4. **Tab 1 原始包联动算法**：同样统一输出 1128 子系统对象结构，保留来源原始包的微秒 `ts` 作为 `timestamp`。
-5. **Tab 3 SSE 实时核验**：支持 `/api/v1/stream/points`（PLC `POINT_VALUES`）、`/api/v1/stream/daq-points`（DAQ `RAW_DATA`）、`/api/v1/stream/features`（`FEATURE_VALUES`）与 `/api/v1/stream/overview`（`OVERVIEW_SNAPSHOT`）四条通道，支持 Bearer Token、自动重连与原始帧透视。
+   - 支持一次选择或拖拽多个本地 `.json` 文件（如 `wd-process/inputs/1128/` 下的 `jx`/`gy`/`control` 真实样例）、新建空白粘贴任务或一键**“载入 1128 样例包”**（直接从内置预览引擎生成 `jx`/`gy`/`control` 三类回放任务），自动调用 `POST /api/v1/packets/inspect` 识别类型、解析 Topic、默认分配 `producerCode=JSON_REPLAY`（与合成引擎隔离）与按类型智能间隔（`jx`/`control`/`raw_*` 1000ms，`gy` 500ms），并保留局部报文非阻塞提示；
+   - 支持按任务独立或批量**单次发送**、**启动/停止基准微调持续发送**（`POST /api/v1/packets/loop/start`、`POST /api/v1/packets/loop/stop`、`POST /api/v1/packets/loops/stop-all`、`GET /api/v1/packets/loops/status?includePayload=false`、`GET /api/v1/packets/loop/status?taskId=`），支持任务复制、基准 JSON 实时语法状态提示 + `Cmd/Ctrl+Enter` 快捷应用校验、格式化/下载/未保存提醒，以及轻量轮询下按需拉取并保留滚动位置刷新最新微调报文；全局顶部“全部停止”与运行警示横幅同步覆盖 JSON 回放池。
+4. **Tab 1 原始包联动与工作台效率**：支持测点关键字/数据类型/启用状态快速过滤、`PLC_MAIN` 410 点就地切换不重建列表、测点波形调谐 200ms 实时联动右侧示波器、底部监控台折叠态错误计数徽标与日志过滤、以及一键跳转 Tab 3 SSE 核验；工作台自动持久化当前页签/视图状态（不含敏感凭据），支持 `Alt+1/2/3` 切页、`/` 聚焦搜索、`Esc` 清空搜索；原始包联动算法同样统一输出 1128 子系统对象结构，保留来源原始包的微秒 `ts` 作为 `timestamp`。
+5. **Tab 3 SSE 实时核验**：支持 `/api/v1/stream/points`（PLC `POINT_VALUES`）、`/api/v1/stream/daq-points`（DAQ `RAW_DATA`）、`/api/v1/stream/features`（`FEATURE_VALUES`）与 `/api/v1/stream/overview`（`OVERVIEW_SNAPSHOT`）四条通道，单图表模式自动铺满视口，支持 Bearer Token、自动重连、动态追加新到达测点/特征 ID 与原始帧日志暂停/继续。
 
 SSE经本地服务中转，支持同一平台Bearer认证，使用POST+fetch流接收具名事件；Token不写URL。前端可关闭自动重连；默认断线3秒后重连并保留筛选，重连不回放历史实时数据。切换项目或平台配置会关闭旧订阅、清空接收视图。清空视图仅影响本地观察，不修改平台数据。
 

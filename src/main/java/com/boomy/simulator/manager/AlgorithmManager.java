@@ -11,10 +11,13 @@ import com.boomy.simulator.model.AlgorithmModels.Plan;
 import com.boomy.simulator.model.AlgorithmModels.PushAllReq;
 import com.boomy.simulator.model.AlgorithmModels.Rule;
 import com.boomy.simulator.model.AlgorithmModels.SourcePoint;
+import com.boomy.simulator.model.Models.Collector;
 import com.boomy.simulator.model.Models.Packet;
+import com.boomy.simulator.model.Models.Point;
 import com.boomy.simulator.model.Models.RunReq;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -33,7 +36,11 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Component
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class AlgorithmManager {
+    private static final Set<String> ALLOWED_MODES = Set.of(
+            "all", "jx", "gy", "control", "device", "subsystem", "single", "selected"
+    );
     private static final Map<String, String> DAQ_TYPE_TO_FIELD = Map.ofEntries(
             Map.entry("vib", "vib_feature"),
             Map.entry("vibration", "vib_feature"),
@@ -80,12 +87,6 @@ public class AlgorithmManager {
     private final ObjectMapper mapper;
     private final Map<String, Catalog> catalogs = new LinkedHashMap<>();
 
-    @Autowired
-    public AlgorithmManager(PlatformManager platform, ObjectMapper mapper) {
-        this.platform = platform;
-        this.mapper = mapper;
-    }
-
     public AlgorithmManager(PlatformManager platform) {
         this(platform, new ObjectMapper());
     }
@@ -119,16 +120,15 @@ public class AlgorithmManager {
                     effectiveAlgo;
             groups.computeIfAbsent(key, k -> new ArrayList<>()).add(n);
         }
-        Map<String, String> collectorTypes = new HashMap<>();
-        for (var c : assets.collectors()) {
-            collectorTypes.put(c.id(), c.type());
+        Map<String, Collector> collectorsById = new HashMap<>(assets.collectors().size() * 2);
+        for (Collector c : assets.collectors()) {
+            collectorsById.put(c.id(), c);
+        }
+        Map<String, Point> pointsById = new HashMap<>(assets.points().size() * 2);
+        for (Point pt : assets.points()) {
+            pointsById.put(pt.id(), pt);
         }
         Map<String, List<String>> subsystemPlcPoints = new LinkedHashMap<>();
-        for (var assetPt : assets.points()) {
-            if (!"plc".equalsIgnoreCase(collectorTypes.get(assetPt.collectorId()))) continue;
-            // Best-effort subsystem mapping via componentId when available from raw point metadata isn't in Point record;
-            // we also populate from feature source bindings below.
-        }
 
         List<Group> out = new ArrayList<>();
         Set<String> featureIds = new HashSet<>();
@@ -178,9 +178,14 @@ public class AlgorithmManager {
                 List<SourcePoint> points = new ArrayList<>();
                 for (JsonNode point : source) {
                     String pid = field(point, mapping, "featurePointId", "/id", true);
-                    var asset = assets.points().stream().filter(a -> a.id().equals(pid)).findFirst()
-                            .orElseThrow(() -> new IllegalArgumentException("Feature references an unknown point: " + pid));
-                    var collector = assets.collectors().stream().filter(c -> c.id().equals(asset.collectorId())).findFirst().orElseThrow();
+                    Point asset = pointsById.get(pid);
+                    if (asset == null) {
+                        throw new IllegalArgumentException("Feature references an unknown point: " + pid);
+                    }
+                    Collector collector = collectorsById.get(asset.collectorId());
+                    if (collector == null) {
+                        throw new IllegalArgumentException("Point references an unknown collector: " + asset.collectorId());
+                    }
                     points.add(new SourcePoint(pid, asset.code(), asset.name(), collector.code()));
                     if ("plc".equalsIgnoreCase(collector.type())) {
                         subsystemPlcPoints.computeIfAbsent(subsystemCode, k -> new ArrayList<>());
@@ -199,9 +204,10 @@ public class AlgorithmManager {
             }
             features.sort(Comparator.comparingInt(Feature::seq).thenComparing(Feature::id));
 
+            String effectiveComp = (compCode != null && !compCode.isBlank()) ? compCode : device.code();
             String scoreMetric = "CALCINER".equalsIgnoreCase(compCode)
                     ? null
-                    : (device.code() + "_" + compCode + "_" + (isPlcGroup ? "PROCESS" : "MECHANICAL"));
+                    : (device.code() + "_" + effectiveComp + "_" + (isPlcGroup ? "PROCESS" : "MECHANICAL"));
             out.add(new Group(entry.getKey(), device.code(), device.name(), subsystemCode, subsystemName,
                     compCode, compName, algoCode, sourceType, scoreMetric, List.copyOf(features)));
         }
@@ -293,8 +299,17 @@ public class AlgorithmManager {
     }
 
     public synchronized Catalog catalog(String catalogId) {
-        Catalog c = catalogId != null && !catalogId.isBlank() ? catalogs.get(catalogId) : null;
-        if (c == null) c = defaultCatalog();
+        if (catalogId != null && !catalogId.isBlank()) {
+            Catalog c = catalogs.get(catalogId);
+            if (c == null && "baseline-algorithms-v2".equals(catalogId)) {
+                c = defaultCatalog();
+            }
+            if (c == null) {
+                throw new IllegalArgumentException("未找到指定的算法配置字典: " + catalogId);
+            }
+            return c;
+        }
+        Catalog c = defaultCatalog();
         if (c == null && !catalogs.isEmpty()) c = catalogs.values().iterator().next();
         if (c == null) throw new IllegalArgumentException("未找到算法配置字典，请先同步平台或载入基线");
         return c;
@@ -374,22 +389,24 @@ public class AlgorithmManager {
         long tsUs = raw.get("ts").longValue();
 
         Map<Feature, Double> computed = new LinkedHashMap<>();
-        for (Feature f : group.features()) {
-            Rule r = plan.rules().stream().filter(x -> x.featureId().equals(f.id())).findFirst().orElseThrow();
-            double value = r.value();
-            if (!r.method().equals("manual")) {
-                SourcePoint source = f.points().stream().filter(p -> p.id().equals(r.pointId())).findFirst().orElseThrow();
-                JsonNode row = raw.get("values").get(fields.indexOf(source.code()));
-                double accumulated = 0;
-                for (JsonNode n : row) {
-                    accumulated = r.method().equals("rms")
-                            ? accumulated + n.doubleValue() * n.doubleValue()
-                            : Math.max(accumulated, Math.abs(n.doubleValue()));
+        if (plan.sendFeature()) {
+            for (Feature f : group.features()) {
+                Rule r = plan.rules().stream().filter(x -> x.featureId().equals(f.id())).findFirst().orElseThrow();
+                double value = r.value();
+                if (!r.method().equals("manual")) {
+                    SourcePoint source = f.points().stream().filter(p -> p.id().equals(r.pointId())).findFirst().orElseThrow();
+                    JsonNode row = raw.get("values").get(fields.indexOf(source.code()));
+                    double accumulated = 0;
+                    for (JsonNode n : row) {
+                        accumulated = r.method().equals("rms")
+                                ? accumulated + n.doubleValue() * n.doubleValue()
+                                : Math.max(accumulated, Math.abs(n.doubleValue()));
+                    }
+                    value = r.method().equals("rms") ? Math.sqrt(accumulated / row.size()) : accumulated;
                 }
-                value = r.method().equals("rms") ? Math.sqrt(accumulated / row.size()) : accumulated;
+                if (!Double.isFinite(value)) throw new IllegalArgumentException("计算产生非有限数值");
+                computed.put(f, round4(value));
             }
-            if (!Double.isFinite(value)) throw new IllegalArgumentException("计算产生非有限数值");
-            computed.put(f, round4(value));
         }
 
         String subsystem = group.effectiveSubsystemCode();
@@ -434,25 +451,42 @@ public class AlgorithmManager {
     public List<Packet> buildAllPackets(PushAllReq req, long tsUs, long elapsedSeconds) {
         Catalog cat = catalog(req.catalogId());
         String producer = validateProducerCode((req.producerCode() != null && !req.producerCode().isBlank()) ? req.producerCode() : "ALG_SIM_01");
-        String mode = req.mode() != null ? req.mode() : "all";
+        String mode = (req.mode() != null && !req.mode().isBlank()) ? req.mode().trim().toLowerCase(Locale.ROOT) : "all";
+        if (!ALLOWED_MODES.contains(mode)) {
+            throw new IllegalArgumentException("不支持的推送模式: " + req.mode());
+        }
+        if ("device".equals(mode) && (req.deviceCode() == null || req.deviceCode().isBlank())) {
+            throw new IllegalArgumentException("device 模式必须指定 deviceCode");
+        }
+        if ("subsystem".equals(mode) && (req.subsystemCode() == null || req.subsystemCode().isBlank())) {
+            throw new IllegalArgumentException("subsystem 模式必须指定 subsystemCode");
+        }
+        if ("single".equals(mode) && (req.groupKey() == null || req.groupKey().isBlank())) {
+            throw new IllegalArgumentException("single 模式必须指定 groupKey");
+        }
+        if ("selected".equals(mode) && (req.groupKeys() == null || req.groupKeys().isEmpty())) {
+            throw new IllegalArgumentException("selected 模式必须指定至少一个 groupKey");
+        }
         String scenario = req.scenario() != null ? req.scenario() : "normal";
         boolean addNoise = req.addNoise() == null || req.addNoise();
         boolean includeCorr = req.includeCorrelation() == null || req.includeCorrelation();
         boolean includeImp = req.includeImportance() == null || req.includeImportance();
 
-        if ("control".equalsIgnoreCase(mode)) {
+        validatePushAllParameters(req);
+
+        if ("control".equals(mode)) {
             return List.of(buildControlPacket(producer, req.control(), tsUs, addNoise));
         }
 
         List<Group> selected = new ArrayList<>();
         for (Group g : cat.groups()) {
             boolean isPlc = isPlcGroup(g);
-            if ("jx".equalsIgnoreCase(mode) && isPlc) continue;
-            if ("gy".equalsIgnoreCase(mode) && !isPlc) continue;
-            if ("device".equalsIgnoreCase(mode) && req.deviceCode() != null && !g.deviceCode().equalsIgnoreCase(req.deviceCode())) continue;
-            if ("subsystem".equalsIgnoreCase(mode) && req.subsystemCode() != null && !g.effectiveSubsystemCode().equalsIgnoreCase(req.subsystemCode())) continue;
-            if ("single".equalsIgnoreCase(mode) && req.groupKey() != null && !g.key().equalsIgnoreCase(req.groupKey())) continue;
-            if ("selected".equalsIgnoreCase(mode) && req.groupKeys() != null && !req.groupKeys().isEmpty() && !req.groupKeys().contains(g.key())) continue;
+            if ("jx".equals(mode) && isPlc) continue;
+            if ("gy".equals(mode) && !isPlc) continue;
+            if ("device".equals(mode) && !g.deviceCode().equalsIgnoreCase(req.deviceCode())) continue;
+            if ("subsystem".equals(mode) && !g.effectiveSubsystemCode().equalsIgnoreCase(req.subsystemCode())) continue;
+            if ("single".equals(mode) && !g.key().equalsIgnoreCase(req.groupKey())) continue;
+            if ("selected".equals(mode) && !req.groupKeys().contains(g.key())) continue;
             selected.add(g);
         }
         if (selected.isEmpty()) throw new IllegalArgumentException("未匹配到待推送的算法组 (mode=" + mode + ")");
@@ -494,8 +528,9 @@ public class AlgorithmManager {
                 }
 
                 if (addNoise) {
-                    score = clampScore(score + (ThreadLocalRandom.current().nextDouble() - 0.5) * 1.5);
+                    score += (ThreadLocalRandom.current().nextDouble() - 0.5) * 1.5;
                 }
+                score = clampScore(score);
 
                 Map<Feature, Double> featValues = new LinkedHashMap<>();
                 for (Feature f : g.features()) {
@@ -543,8 +578,9 @@ public class AlgorithmManager {
                 }
 
                 if (addNoise) {
-                    score = clampScore(score + (ThreadLocalRandom.current().nextDouble() - 0.5) * 1.5);
+                    score += (ThreadLocalRandom.current().nextDouble() - 0.5) * 1.5;
                 }
+                score = clampScore(score);
 
                 Map<Feature, Double> featValues = new LinkedHashMap<>();
                 for (Feature f : g.features()) {
@@ -580,11 +616,17 @@ public class AlgorithmManager {
         List<String> names = (cfg != null && cfg.names() != null && !cfg.names().isEmpty())
                 ? cfg.names() : DEFAULT_CONTROL_NAMES;
         int n = names.size();
-        List<Double> basePresent = (cfg != null && cfg.present() != null && cfg.present().size() == n)
+        for (int i = 0; i < n; i++) {
+            String name = names.get(i);
+            if (name == null || name.isBlank()) {
+                throw new IllegalArgumentException("智能调控参数名称不能为空 (index=" + i + ")");
+            }
+        }
+        List<Double> basePresent = (cfg != null && cfg.present() != null)
                 ? cfg.present() : DEFAULT_CONTROL_PRESENT.subList(0, Math.min(n, DEFAULT_CONTROL_PRESENT.size()));
-        List<Double> baseLower = (cfg != null && cfg.lower() != null && cfg.lower().size() == n)
+        List<Double> baseLower = (cfg != null && cfg.lower() != null)
                 ? cfg.lower() : DEFAULT_CONTROL_LOWER.subList(0, Math.min(n, DEFAULT_CONTROL_LOWER.size()));
-        List<Double> baseUpper = (cfg != null && cfg.upper() != null && cfg.upper().size() == n)
+        List<Double> baseUpper = (cfg != null && cfg.upper() != null)
                 ? cfg.upper() : DEFAULT_CONTROL_UPPER.subList(0, Math.min(n, DEFAULT_CONTROL_UPPER.size()));
 
         if (basePresent.size() != n || baseLower.size() != n || baseUpper.size() != n) {
@@ -595,20 +637,33 @@ public class AlgorithmManager {
         List<Double> lower = new ArrayList<>(n);
         List<Double> upper = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
-            double lo = baseLower.get(i);
-            double hi = baseUpper.get(i);
+            Double loObj = baseLower.get(i);
+            Double hiObj = baseUpper.get(i);
+            Double valObj = basePresent.get(i);
+            if (loObj == null || hiObj == null || valObj == null) {
+                throw new IllegalArgumentException("智能调控参数数值与上下限不能包含 null (index=" + i + ")");
+            }
+            double lo = loObj;
+            double hi = hiObj;
             if (!Double.isFinite(lo) || !Double.isFinite(hi) || lo > hi) {
                 throw new IllegalArgumentException("智能调控建议范围无效: lower 必须 <= upper");
             }
-            double val = basePresent.get(i);
+            double val = valObj;
             if (!Double.isFinite(val)) throw new IllegalArgumentException("智能调控当前值无效");
+            double loR = round4(lo);
+            double hiR = round4(hi);
             if (addNoise) {
                 double span = Math.max(0.01, (hi - lo) * 0.08);
                 val += (ThreadLocalRandom.current().nextDouble() - 0.5) * span;
+                val = Math.max(lo, Math.min(hi, val));
             }
-            present.add(round4(val));
-            lower.add(round4(lo));
-            upper.add(round4(hi));
+            double valR = round4(val);
+            if (addNoise) {
+                valR = Math.max(loR, Math.min(hiR, valR));
+            }
+            present.add(valR);
+            lower.add(loR);
+            upper.add(hiR);
         }
 
         int weightSamples = (cfg != null && cfg.weightSamples() != null) ? cfg.weightSamples() : 64;
@@ -722,7 +777,9 @@ public class AlgorithmManager {
         for (var entry : sorted) {
             values.add(entry.getValue());
         }
-        comp.put("gy_feature", values);
+        if (!values.isEmpty()) {
+            comp.put("gy_feature", values);
+        }
         if (gyScore != null) {
             comp.put("gy_score", gyScore);
         }
@@ -870,8 +927,9 @@ public class AlgorithmManager {
         if (faults.containsKey(g.key())) return faults.get(g.key());
         if (g.componentCode() != null && faults.containsKey(g.componentCode())) return faults.get(g.componentCode());
         for (var entry : faults.entrySet()) {
-            if (entry.getKey() != null && !entry.getKey().isBlank()) {
-                if (g.key().contains(entry.getKey()) || (g.componentCode() != null && g.componentCode().equalsIgnoreCase(entry.getKey()))) {
+            String key = entry.getKey();
+            if (key != null && !key.isBlank()) {
+                if (g.key().equalsIgnoreCase(key) || (g.componentCode() != null && g.componentCode().equalsIgnoreCase(key))) {
                     return entry.getValue();
                 }
             }
@@ -915,6 +973,44 @@ public class AlgorithmManager {
             base += jitter;
         }
         return round4(base);
+    }
+
+    private static void validatePushAllParameters(PushAllReq req) {
+        if (req.healthState() != null && (req.healthState() < 0 || req.healthState() > 3)) {
+            throw new IllegalArgumentException("healthState 须在 0..3 之间");
+        }
+        if (req.faultAlarmFlag() != null && (req.faultAlarmFlag() < 0 || req.faultAlarmFlag() > 1)) {
+            throw new IllegalArgumentException("faultAlarmFlag 须为 0 或 1");
+        }
+        validateOptionalScore(req.jxScore(), "jxScore");
+        validateOptionalScore(req.dqScore(), "dqScore");
+        validateOptionalScore(req.gyScore(), "gyScore");
+        if (req.faults() != null) {
+            for (var entry : req.faults().entrySet()) {
+                ComponentFaultConfig fc = entry.getValue();
+                if (fc == null) continue;
+                String prefix = "faults[" + entry.getKey() + "]";
+                if (fc.healthState() != null && (fc.healthState() < 0 || fc.healthState() > 3)) {
+                    throw new IllegalArgumentException(prefix + ".healthState 须在 0..3 之间");
+                }
+                if (fc.faultAlarmFlag() != null && (fc.faultAlarmFlag() < 0 || fc.faultAlarmFlag() > 1)) {
+                    throw new IllegalArgumentException(prefix + ".faultAlarmFlag 须为 0 或 1");
+                }
+                validateOptionalScore(fc.score(), prefix + ".score");
+                if (fc.delaySeconds() != null && fc.delaySeconds() < 0) {
+                    throw new IllegalArgumentException(prefix + ".delaySeconds 不能为负数");
+                }
+                if (fc.durationSeconds() != null && fc.durationSeconds() < 0) {
+                    throw new IllegalArgumentException(prefix + ".durationSeconds 不能为负数");
+                }
+            }
+        }
+    }
+
+    private static void validateOptionalScore(Double score, String name) {
+        if (score != null && (!Double.isFinite(score) || score < 0.0 || score > 100.0)) {
+            throw new IllegalArgumentException(name + " 须为 0..100 的有限数值");
+        }
     }
 
     private static double clampScore(double s) {

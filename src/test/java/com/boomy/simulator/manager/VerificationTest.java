@@ -1,5 +1,6 @@
 package com.boomy.simulator.manager;
 
+import com.boomy.simulator.controller.ApiExceptionHandler;
 import com.boomy.simulator.controller.ExperimentController;
 import com.boomy.simulator.model.AlgorithmModels.LookupReq;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,7 +38,7 @@ class VerificationTest {
             });
             var algorithms = new AlgorithmManager(new PlatformManager(mapper));
             var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
-            MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, simulation, new VerificationManager(mapper), new PacketImportManager(algorithms, simulation, mapper))).build();
+            MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, simulation, new VerificationManager(mapper), new PacketImportManager(algorithms, simulation, mapper))).setControllerAdvice(new ApiExceptionHandler()).build();
             String body = mapper.writeValueAsString(Map.of(
                     "platform", Map.of("baseUrl", f.platform().baseUrl(), "bearerToken", "test-token", "collectorsPath", "/collectors", "pointsPath", "/points", "mapping", Map.of()),
                     "channel", "points",
@@ -54,7 +55,7 @@ class VerificationTest {
         ObjectMapper mapper = new ObjectMapper();
         var algorithms = new AlgorithmManager(new PlatformManager(mapper));
         var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, simulation, new VerificationManager(mapper), new PacketImportManager(algorithms, simulation, mapper))).build();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, simulation, new VerificationManager(mapper), new PacketImportManager(algorithms, simulation, mapper))).setControllerAdvice(new ApiExceptionHandler()).build();
         String body = mapper.writeValueAsString(Map.of(
                 "platform", Map.of("baseUrl", "http://127.0.0.1:1", "collectorsPath", "/collectors", "pointsPath", "/points", "mapping", Map.of()),
                 "channel", "invalid_channel",
@@ -120,7 +121,7 @@ class VerificationTest {
 
             var algorithms = new AlgorithmManager(new PlatformManager(mapper));
             var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
-            MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, simulation, new VerificationManager(mapper), new PacketImportManager(algorithms, simulation, mapper))).build();
+            MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, simulation, new VerificationManager(mapper), new PacketImportManager(algorithms, simulation, mapper))).setControllerAdvice(new ApiExceptionHandler()).build();
 
             // 1. Points stream
             String ptsBody = mapper.writeValueAsString(Map.of(

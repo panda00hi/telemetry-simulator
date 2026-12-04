@@ -44,6 +44,40 @@ class PlatformConnectionTest {
         assertTrue(assets.points().stream().allMatch(p -> assets.collectors().stream().anyMatch(c -> c.id().equals(p.collectorId()))));
         System.out.println("Real PHM assets: " + assets.collectors().size() + " collectors, " + assets.points().size() + " points");
     }
+    @Test void retriesListSuffixBeforeQueryStringOn404() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/v1/collectors/list", e -> {
+            byte[] bytes = "{\"code\":200,\"data\":[{\"id\":1,\"code\":\"DAQ_1\",\"type\":\"daq\"}]}".getBytes(StandardCharsets.UTF_8);
+            e.sendResponseHeaders(200, bytes.length);
+            e.getResponseBody().write(bytes);
+            e.close();
+        });
+        server.createContext("/api/v1/points/list", e -> {
+            assertEquals("collectorId=1", e.getRequestURI().getQuery());
+            byte[] bytes = "{\"code\":200,\"data\":[{\"id\":10,\"collectorId\":1,\"code\":\"P1\"}]}".getBytes(StandardCharsets.UTF_8);
+            e.sendResponseHeaders(200, bytes.length);
+            e.getResponseBody().write(bytes);
+            e.close();
+        });
+        server.createContext("/api/v1/points", e -> {
+            byte[] bytes = "{}".getBytes(StandardCharsets.UTF_8);
+            e.sendResponseHeaders(404, bytes.length);
+            e.getResponseBody().write(bytes);
+            e.close();
+        });
+        server.start();
+        try {
+            var assets = manager.load(new PlatformReq(
+                    "http://127.0.0.1:" + server.getAddress().getPort(), null,
+                    "/api/v1/collectors/list", "/api/v1/points?collectorId={collectorId}", Map.of()
+            ));
+            assertEquals(1, assets.collectors().size());
+            assertEquals(1, assets.points().size());
+            assertEquals("P1", assets.points().getFirst().code());
+        } finally {
+            server.stop(0);
+        }
+    }
     private String failure(int status, String body) throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         server.createContext("/collectors", e -> { byte[] bytes=body.getBytes(StandardCharsets.UTF_8);e.sendResponseHeaders(status,bytes.length);e.getResponseBody().write(bytes);e.close(); });

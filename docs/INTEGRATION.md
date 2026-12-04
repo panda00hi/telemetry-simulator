@@ -93,9 +93,9 @@ DAQ：`{ts, tsMode:-1, interval, fields, values}`。PLC：`{ts:timestamps[0], ti
 | POST | `/api/v1/simulations/preview` | RunReq → topic、payload；不发送 |
 | POST | `/api/v1/simulations/start` | `{collectors:[RunReq]}`；全体校验后启动 |
 | POST | `/api/v1/simulations/stop` | `{codes:[...]}`；空数组停止全部 |
-| GET | `/api/v1/simulations/status` | connected、broker、runs、最近200条logs |
+| GET | `/api/v1/simulations/status` | connected、broker、runs、algoLoop、packetLoopRunningCount、最近200条logs |
 
-RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）、count（0持续）、topicTemplate、signals。Signal 为 code、kind、offset、amplitude、frequency、phase、noise、min、max、step、period、dataType。数值参数必须完整提供且有限；period>0。批量最多100台，每包至多100万数值。采样与发送约束见 README。
+RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）、count（0持续）、topicTemplate、signals。Signal 为 code、kind、offset、amplitude、frequency、phase、noise、min、max、step、period、dataType。数值参数必须完整提供且有限；period>0。批量最多100台，每包至多 1000 万（10,000,000）数值。采样与发送约束见 README。
 
 ## PHM / wd-process 1128 算法结果协议与 SSE 扩展
 
@@ -176,26 +176,27 @@ RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）�
 | POST | `/api/v1/algorithms/push-all` | producerCode、mode(`all`/`jx`/`gy`/`control`/`device`/`subsystem`/`single`/`selected`)、deviceCode、subsystemCode、groupKey、groupKeys、scenario、healthState、faultAlarmFlag、jxScore、dqScore、gyScore、addNoise、includeCorrelation、includeImportance、control、faults → PushAllReceipt |
 | POST | `/api/v1/algorithms/preview-all` | 同 push-all 参数 → 预览生成的 1128 Packet 数组，不发布 |
 | POST | `/api/v1/algorithms/loop/start` | 同 push-all 参数 + `jxIntervalMs` + `gyIntervalMs` + `controlIntervalMs` + `includeControl` → 启动持续推送 |
-| POST | `/api/v1/algorithms/loop/stop` | 无参数 → 停止算法周期推送 |
+| POST | `/api/v1/algorithms/loop/stop` | 仅 POST，无参数 → 停止算法周期推送 |
 | GET | `/api/v1/algorithms/loop/status` | 无参数 → LoopStatus |
 | POST | `/api/v1/verification/subscribe` | platform、channel(`points`/`daq-points`/`features`/`overview`)、componentId?、sourceType?、ids?、clientId → text/event-stream |
 | POST | `/api/v1/verification/packet` | platform、pointId、ts → PHM 单测点原始包 |
-| POST | `/api/v1/packets/inspect` | kind(`auto`/`jx`/`gy`/`control`/`raw_daq`/`raw_plc`/`custom`)、topic?、producerCode?、collectorCode?、topicTemplate?、rewriteTimestamp、fileName?、payload → 解析预览（不发送） |
+| POST | `/api/v1/packets/inspect` | kind(`auto`/`jx`/`gy`/`control`/`raw_daq`/`raw_plc`/`custom`)、topic?、producerCode?、collectorCode?、topicTemplate?、rewriteTimestamp、fileName?、catalogId?、payload → 解析预览（不发送） |
 | POST | `/api/v1/packets/publish` | 同 `/api/v1/packets/inspect` → 经当前 MQTT 连接按 QoS 1 / `retain=false` 发送并返回回执 |
 | POST | `/api/v1/packets/loop/start` | 同 `/api/v1/packets/inspect` + `taskId` + `intervalMs`(50～60000, 默认1000) + `jitterPct`(0～50, 默认2.0) + `maxCount`(可空/0持续) → 启动或替换指定 `taskId` 的持续微调发送任务并返回 `CustomPacketLoopStatus` |
 | POST | `/api/v1/packets/loop/stop` | `{ taskId }` → 停止指定 `taskId` 的持续微调发送任务并返回 `CustomPacketLoopStatus` |
 | POST | `/api/v1/packets/loops/stop-all` | 无参数 → 一次性停止所有正在运行的 JSON 基准持续微调任务并返回 `CustomPacketLoopsStatus` |
-| GET | `/api/v1/packets/loops/status` | 无参数 → 返回全部多文件任务池运行状态 `CustomPacketLoopsStatus`（`{ runningCount, tasks }`） |
+| GET | `/api/v1/packets/loops/status` | 可选查询参数 `?includePayload=false\|true`（默认 `false`，轻量 1s 轮询省略 `lastPayload`）→ 返回全部多文件任务池运行状态 `CustomPacketLoopsStatus`（`{ runningCount, tasks }`） |
+| GET | `/api/v1/packets/loop/status` | 必填查询参数 `?taskId=<id>` → 返回指定任务的完整 `CustomPacketLoopStatus`（含 `lastPayload`），供检视器“最新微调报文”按需拉取 |
 
 ### 多文件 JSON 基准回放与微调契约 (`/api/v1/packets/inspect`, `/api/v1/packets/publish`, `/api/v1/packets/loop*`)
 
 用于在 Tab 2「JSON 基准回放与微调（多文件任务池）」模式中批量导入本地 `.json` 文件（例如 `wd-process/inputs/1128/` 下的真实板卡/工艺/调控示例）或粘贴 JSON 报文，与「合成算法模拟」通过顶部统一运行态总线及智能 Topic 冲突检测安全共存：
 
-- **单次请求体**（`inspect` / `publish`）：`{ kind, topic, producerCode, collectorCode, topicTemplate, rewriteTimestamp, fileName, payload }`，其中 `payload` 为解析后的 JSON 对象；`kind="auto"` 时自动识别 `jx` / `gy` / `control` / `raw_daq` / `raw_plc` / `custom`。前端多文件任务池默认使用 `producerCode = "JSON_REPLAY"` 以避免与合成引擎默认生产者冲突。
+- **单次请求体**（`inspect` / `publish`）：`{ kind, topic, producerCode, collectorCode, topicTemplate, rewriteTimestamp, fileName, catalogId?, payload }`，其中 `payload` 为解析后的 JSON 对象；`kind="auto"` 时自动识别 `jx` / `gy` / `control` / `raw_daq` / `raw_plc` / `custom`；传入已加载的 `catalogId` 可启用在线字典校验。前端多文件任务池默认使用 `producerCode = "JSON_REPLAY"` 以避免与合成引擎默认生产者冲突。
 - **单次响应 `data`**：`{ detectedKind, topic, bytes, maxBytes, timestampUs, rewrittenTimestamp, subsystems, componentCount, featureGroupCount, warnings, payload, status? }`。
 - **多任务持续微调启动请求体**（`loop/start`）：在单次请求体基础上附加 `taskId`（前端生成的稳定任务标识）、`intervalMs`（int，默认 `1000`，范围 `50..60000`；前端按识别类型默认 `gy=500ms`、其余 `1000ms`）、`jitterPct`（number，默认 `2.0`，范围 `0..50`）、`maxCount`（int 或 `null`，`0` 或留空表示持续发送直至手动停止）。
 - **单任务状态（`CustomPacketLoopStatus`）**：`{ taskId, running, detectedKind, topic, fileName, intervalMs, jitterPct, maxCount, sentCount, failedCount, lastSentAt, lastTimestampUs, lastBytes, lastError, lastPayload }`。
-- **任务池聚合状态（`CustomPacketLoopsStatus`，由 `GET /api/v1/packets/loops/status` 与 `POST /api/v1/packets/loops/stop-all` 返回）**：`{ runningCount, tasks: CustomPacketLoopStatus[] }`。页面刷新初始化时自动拉取该接口以恢复已在后端运行的任务并继续每秒轮询。
+- **任务池聚合状态与轻量轮询（`CustomPacketLoopsStatus`）**：`GET /api/v1/packets/loops/status?includePayload=false`（默认）仅返回任务计数与元数据，避免每秒传输大体积报文；当用户查看某任务的“最新微调发送报文”页签时，再按需调用 `GET /api/v1/packets/loop/status?taskId=<id>` 拉取含 `lastPayload` 的完整详情并在 `lastTimestampUs` 变化时保留滚动位置刷新。页面刷新初始化时自动拉取状态恢复已在后端运行的任务。
 - **冲突检测与原包结构保留原则**：
   - 前端自动比对正在运行/已选 JSON 任务之间以及与运行中合成三轨引擎（`process/v1/algorithm/{producerCode}/{jx|gy|control}/result/up`）的目标 Topic；若发生重叠，顶部弹出琥珀色冲突预警，支持一键停止合成引擎或将未运行冲突任务切换至 `JSON_REPLAY`；
   - 勾选 `rewriteTimestamp` 时，仅将报文内微秒级 `timestamp` / `ts` / `timestamps` 刷新为当前时刻，**不补齐、不删改原包结构与字段**；

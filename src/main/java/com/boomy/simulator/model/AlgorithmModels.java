@@ -314,8 +314,22 @@ public final class AlgorithmModels {
             String topicTemplate,
             Boolean rewriteTimestamp,
             String fileName,
-            JsonNode payload
-    ) {}
+            @NotNull JsonNode payload,
+            String catalogId
+    ) {
+        public CustomPacketReq(
+                String kind,
+                String topic,
+                String producerCode,
+                String collectorCode,
+                String topicTemplate,
+                Boolean rewriteTimestamp,
+                String fileName,
+                JsonNode payload
+        ) {
+            this(kind, topic, producerCode, collectorCode, topicTemplate, rewriteTimestamp, fileName, payload, null);
+        }
+    }
 
     public record CustomPacketInspection(
             String detectedKind,
@@ -354,11 +368,30 @@ public final class AlgorithmModels {
             String topicTemplate,
             Boolean rewriteTimestamp,
             String fileName,
-            JsonNode payload,
+            @NotNull JsonNode payload,
             Integer intervalMs,
             Double jitterPct,
-            Integer maxCount
+            Integer maxCount,
+            String catalogId
     ) {
+        public CustomPacketLoopReq(
+                String taskId,
+                String kind,
+                String topic,
+                String producerCode,
+                String collectorCode,
+                String topicTemplate,
+                Boolean rewriteTimestamp,
+                String fileName,
+                JsonNode payload,
+                Integer intervalMs,
+                Double jitterPct,
+                Integer maxCount
+        ) {
+            this(taskId, kind, topic, producerCode, collectorCode, topicTemplate,
+                    rewriteTimestamp, fileName, payload, intervalMs, jitterPct, maxCount, null);
+        }
+
         public CustomPacketLoopReq(
                 String kind,
                 String topic,
@@ -373,7 +406,7 @@ public final class AlgorithmModels {
                 Integer maxCount
         ) {
             this(null, kind, topic, producerCode, collectorCode, topicTemplate,
-                    rewriteTimestamp, fileName, payload, intervalMs, jitterPct, maxCount);
+                    rewriteTimestamp, fileName, payload, intervalMs, jitterPct, maxCount, null);
         }
     }
 

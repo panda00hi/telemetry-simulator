@@ -2,6 +2,58 @@
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STORAGE = 'fieldlab.projects.v1';
+const UI_STATE_STORAGE = 'fieldlab.ui.v1';
+
+function loadUiState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(UI_STATE_STORAGE));
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveUiState(patch) {
+  try {
+    const next = { ...loadUiState(), ...patch };
+    localStorage.setItem(UI_STATE_STORAGE, JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+window.fieldlabUiState = { load: loadUiState, save: saveUiState };
+
+function copyTextToClipboard(text, successMsg = '已复制到剪贴板') {
+  if (!text) {
+    toast('暂无可复制内容', true);
+    return;
+  }
+  const fallbackCopy = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) toast(successMsg);
+      else toast('复制失败，请手动选择复制', true);
+    } catch {
+      toast('复制失败，请手动选择复制', true);
+    }
+  };
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(text).then(() => toast(successMsg)).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
+}
+window.copyTextToClipboard = copyTextToClipboard;
 const defaultMapping = {
   collectorsRoot: '/data',
   pointsRoot: '/data',
@@ -161,12 +213,28 @@ function toast(message, bad = false) {
   toastTimer = setTimeout(() => $('toast').hidden = true, 3500);
 }
 
+let noticeTimer;
 function notice(message, bad = false) {
   const el = $('notice');
   if (!el) return;
-  el.textContent = message;
+  clearTimeout(noticeTimer);
+  const textEl = $('noticeText');
+  if (textEl) textEl.textContent = message || '';
+  else el.textContent = message || '';
   el.className = 'local-notice' + (bad ? ' bad' : '');
   el.hidden = !message;
+  if (message) {
+    const isLoading = !bad && (message.endsWith('…') || message.endsWith('...'));
+    if (!isLoading) {
+      noticeTimer = setTimeout(() => {
+        el.hidden = true;
+      }, 8000);
+    }
+  }
+}
+
+if ($('noticeCloseBtn')) {
+  $('noticeCloseBtn').onclick = () => notice('');
 }
 
 function persist() {
@@ -219,7 +287,7 @@ function secret() {
   if (!credentials.has(project.id)) credentials.set(project.id, { bearerToken: '', password: 'wd', brokerPassword: 'wd' });
   const cred = credentials.get(project.id);
   if (!cred.password || cred.password === 'mock') cred.password = 'wd';
-  if (!cred.brokerPassword || cred.brokerPassword === 'mock') cred.brokerPassword = cred.password;
+  cred.brokerPassword = cred.password;
   return cred;
 }
 
@@ -230,13 +298,21 @@ function points(code) {
 }
 function currentCollector() { return collectors().find(c => c.code === currentCode); }
 function senderCode(code) { return project.configs[code]?.senderCode || code; }
+function resolveCollectorByRunCode(runCode) {
+  return collectors().find(c => c.code === runCode || senderCode(c.code) === runCode) || null;
+}
 function running(code) { return runtime.runs.some(r => r.code === senderCode(code) && ['running', 'reconnecting', 'stopping', 'finishing'].includes(r.state)); }
+function activeImportLoopCount() {
+  return Math.max(
+    window.fieldlabImportLoops?.getStatus?.().runningCount || 0,
+    Number(runtime.packetLoopRunningCount) || 0
+  );
+}
 function anyRunning() {
-  const importRunning = window.fieldlabImportLoops?.getStatus?.().runningCount || 0;
   return runtime.runs.some(r => ['running', 'reconnecting', 'stopping', 'finishing'].includes(r.state))
     || runtime.pendingAlgorithms > 0
     || !!(runtime.algoLoop && runtime.algoLoop.running)
-    || importRunning > 0;
+    || activeImportLoopCount() > 0;
 }
 
 function defaultSignal(point, type, index) {
@@ -558,10 +634,41 @@ function renderPoints() {
   const cfg = config(currentCode);
   if (!cfg) return;
   const ps = points(currentCode);
-  $('pointCount').textContent = `(已启 ${cfg.signals.filter(s => s.enabled).length} / 共 ${ps.length} 点)`;
+  const enabledCount = cfg.signals.filter(s => s.enabled).length;
+  $('pointCount').textContent = `(已启 ${enabledCount} / 共 ${ps.length} 点)`;
   if (!cfg.signals.some(s => s.code === currentPoint)) currentPoint = cfg.signals[0]?.code || null;
-  $('pointsTable').innerHTML = ps.length ? ps.map(p => {
-    const s = cfg.signals.find(s => s.code === p.code);
+
+  const q = ($('pointSearch')?.value || '').trim().toLowerCase();
+  const typeFilter = $('pointTypeFilter')?.value || 'all';
+  const enabledFilter = $('pointEnabledFilter')?.value || 'all';
+
+  const signalMap = new Map(cfg.signals.map(s => [s.code, s]));
+  const filteredPts = ps.filter(p => {
+    const s = signalMap.get(p.code);
+    if (q) {
+      const hay = `${p.code} ${p.name || ''} ${p.unit || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (typeFilter !== 'all') {
+      const dt = (p.dataType || s?.dataType || 'float').toLowerCase();
+      if (typeFilter === 'float' && !/float|double|real|num/.test(dt)) return false;
+      if (typeFilter === 'integer' && !/int/.test(dt)) return false;
+      if (typeFilter === 'boolean' && !/bool/.test(dt)) return false;
+    }
+    if (enabledFilter === 'enabled' && !s?.enabled) return false;
+    if (enabledFilter === 'disabled' && s?.enabled) return false;
+    return true;
+  });
+
+  const filterCountEl = $('pointFilterCount');
+  if (filterCountEl) {
+    filterCountEl.textContent = (q || typeFilter !== 'all' || enabledFilter !== 'all')
+      ? `匹配 ${filteredPts.length} / ${ps.length}`
+      : '';
+  }
+
+  $('pointsTable').innerHTML = filteredPts.length ? filteredPts.map(p => {
+    const s = signalMap.get(p.code);
     const isAct = p.code === currentPoint;
     return `<tr class="${isAct ? 'active-channel' : ''}" data-point="${escapeHtml(p.code)}">
       <td><input type="checkbox" data-point-check="${escapeHtml(p.code)}" ${s?.enabled ? 'checked' : ''}></td>
@@ -576,7 +683,7 @@ function renderPoints() {
         </select>
       </td>
     </tr>`;
-  }).join('') : '<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:15px;">该采集器无测点</td></tr>';
+  }).join('') : `<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:15px;">${ps.length ? '无匹配测点，请调整筛选条件' : '该采集器无测点'}</td></tr>`;
   renderSignal();
   updateChannelStressHint();
   lockEditor();
@@ -603,7 +710,13 @@ function renderSignal() {
 function lockEditor() {
   const locked = running(currentCode);
   $('lockNote').textContent = locked ? '· 当前推流中 (只读锁定)' : '';
-  document.querySelectorAll('#editorBody input, #editorBody select, #allPoints, #noPoints, #copySignal, .pill-btn').forEach(el => el.disabled = locked);
+  document.querySelectorAll('#editorBody input, #editorBody select, #allPoints, #noPoints, #copySignal, .pill-anomaly').forEach(el => {
+    if (el.id === 'pointSearch' || el.id === 'pointTypeFilter' || el.id === 'pointEnabledFilter') {
+      el.disabled = false;
+    } else {
+      el.disabled = locked;
+    }
+  });
   $('startOne').hidden = locked;
   $('stopOne').hidden = !locked;
   $('sendOnce').disabled = locked;
@@ -710,7 +823,8 @@ function updateRuntime() {
     // 累加所有活跃采集器的瞬时采样通量 (S/s)
     runtime.runs.forEach(r => {
       if (['running', 'finishing'].includes(r.state)) {
-        const cfg = config(r.code);
+        const matched = resolveCollectorByRunCode(r.code);
+        const cfg = matched ? config(matched.code) : config(r.code);
         if (cfg) {
           const activeSignals = cfg.signals?.filter(s => s.enabled)?.length || 0;
           const samplesPerPkt = (Number(cfg.samples) || 1) * activeSignals;
@@ -789,7 +903,7 @@ function updateRuntime() {
   }
 
   // Broker 状态与按钮
-  $('brokerStatus').textContent = runtime.connected ? '已连接 (1883)' : runningCount ? '重连中' : '未连接';
+  $('brokerStatus').textContent = runtime.connected ? `已连接 (${project.broker.port})` : runningCount ? '重连中' : '未连接';
   const brokerDot = $('brokerDot');
   if (brokerDot) brokerDot.className = 'status-dot ' + (runtime.connected ? 'active' : runningCount ? 'warning' : '');
 
@@ -801,7 +915,7 @@ function updateRuntime() {
   const alertBanner = $('runningAlertBanner');
   const alertText = $('runningAlertText');
   const isAlgoLoop = !!(runtime.algoLoop && runtime.algoLoop.running);
-  const importRunningCount = window.fieldlabImportLoops?.getStatus?.().runningCount || 0;
+  const importRunningCount = activeImportLoopCount();
   const anyGlobalActive = active || isAlgoLoop || importRunningCount > 0;
   if (alertBanner && alertText) {
     if (runningCount > 0 || isAlgoLoop || importRunningCount > 0) {
@@ -833,28 +947,31 @@ function updateRuntime() {
     }
   });
 
-  // 顶部大操作按钮状态演变
+  // 顶部大操作按钮状态演变 (保留 SVG 图标，仅切换 .is-running 类与标签文本)
   const totalStopTargets = runningCount + (isAlgoLoop ? 1 : 0) + importRunningCount;
+  const startBtn = $('startSelected');
+  const stopBtn = $('stopAll');
+  const startLabel = $('startSelectedLabel');
+  const stopLabel = $('stopAllLabel');
   if (runningCount > 0) {
-    $('startSelected').innerHTML = `<span>● 推流中 (<strong id="startCount">${runningCount}</strong>路活跃)</span>`;
-    $('startSelected').style.background = '#15803d';
-    $('startSelected').disabled = busy || !validSelected.some(c => !running(c));
-    $('stopAll').disabled = false;
-    $('stopAll').innerHTML = `<span>⏹ 全部停止 (${totalStopTargets}项)</span>`;
+    startBtn.classList.add('is-running');
+    if (startLabel) startLabel.innerHTML = `推流中 (<strong id="startCount">${runningCount}</strong>路活跃)`;
+    startBtn.disabled = busy || !validSelected.some(c => !running(c));
+    stopBtn.disabled = false;
+    if (stopLabel) stopLabel.textContent = `全部停止 (${totalStopTargets}项)`;
   } else {
-    $('startSelected').innerHTML = `<span>▶ 启动推流 (<strong id="startCount">${validSelected.length}</strong>)</span>`;
-    $('startSelected').style.background = '';
-    $('startSelected').disabled = busy || !validSelected.some(c => !running(c));
-    $('stopAll').disabled = !anyGlobalActive;
-    $('stopAll').innerHTML = totalStopTargets > 0 ? `<span>⏹ 全部停止 (${totalStopTargets}项)</span>` : `<span>⏹ 全部停止</span>`;
+    startBtn.classList.remove('is-running');
+    if (startLabel) startLabel.innerHTML = `启动推流 (<strong id="startCount">${validSelected.length}</strong>)`;
+    startBtn.disabled = busy || !validSelected.some(c => !running(c));
+    stopBtn.disabled = !anyGlobalActive;
+    if (stopLabel) stopLabel.textContent = totalStopTargets > 0 ? `全部停止 (${totalStopTargets}项)` : '全部停止';
   }
 
-  $('footerStatus').textContent = runningCount ? `${runningCount} 路采集器高速推流中 (${bytes(liveRateBps)}/s)` : runtime.connected ? 'MQTT Broker 已就绪 (mock/mock)' : '等待连接 MQTT Broker';
-
-  document.querySelectorAll('[data-run-code]').forEach(el => {
-    const r = runtime.runs.find(r => r.code === senderCode(el.dataset.runCode));
-    el.innerHTML = r ? stateBadge(r) : '';
-  });
+  $('footerStatus').textContent = runningCount
+    ? `${runningCount} 路采集器高速推流中 (${bytes(liveRateBps)}/s)`
+    : runtime.connected
+      ? `MQTT Broker 已就绪 (${project.broker.host}:${project.broker.port})`
+      : '等待连接 MQTT Broker';
 
   // 4. 渲染推流流水线表格 (包含单包尺寸、单路速率、采样深度)
   $('runsTable').innerHTML = runtime.runs.length ? runtime.runs.map(r => {
@@ -868,7 +985,8 @@ function updateRuntime() {
     }
     prevRunMap.set(r.code, { bytes: r.bytes, published: r.published, time: now });
 
-    const cfg = config(r.code);
+    const matched = resolveCollectorByRunCode(r.code);
+    const cfg = matched ? config(matched.code) : config(r.code);
     const activeSignals = cfg?.signals?.filter(s => s.enabled)?.length || 0;
     const depth = (Number(cfg?.samples) || 1) * activeSignals;
 
@@ -879,20 +997,56 @@ function updateRuntime() {
         <td class="mono" style="font-size:10px; color:var(--accent-deep); font-weight:600;">${r.lastPacketBytes > 0 ? bytes(r.lastPacketBytes) : '—'}</td>
         <td class="mono" style="font-size:10px; color:var(--text-main); font-weight:600;">${runRate > 0 ? bytes(runRate) + '/s' : '—'}</td>
         <td class="mono" style="font-size:10px; color:var(--text-muted);">${depth ? depth.toLocaleString() + ' pts' : '—'}</td>
-        <td class="mono" style="color:var(--text);">${r.published}</td>
+        <td class="mono" style="color:var(--text-main);">${r.published}</td>
         <td class="mono" style="color:${r.failures ? 'var(--negative)' : 'var(--text-muted)'};">${r.failures}</td>
         <td style="font-size:10px; color:var(--text-muted);">${r.lastSentAt ? new Date(r.lastSentAt).toLocaleTimeString() : '—'}</td>
       </tr>
     `;
   }).join('') : '<tr><td colspan="8" style="color:var(--text-muted); text-align:center; padding:12px;">尚无运行推流记录</td></tr>';
 
-  $('logs').innerHTML = runtime.logs.length ? runtime.logs.map(l => `
-    <div class="log-line ${escapeHtml(l.level)}"><time>${new Date(l.at).toLocaleTimeString()}</time>${l.code ? '[' + escapeHtml(l.code) + '] ' : ''}${escapeHtml(l.message)}</div>
-  `).join('') : '连接 MQTT 后，运行调度与推流事件将在此流式打印...';
+  renderDockLogs();
 
   lockEditor();
   window.lab?.updateFooter();
   window.lab?.syncRuntimeLoop?.();
+}
+
+let dockLogFilter = 'all';
+let seenErrorLogCount = 0;
+
+function updateDockErrorBadge() {
+  const badge = $('dockErrorBadge');
+  const dock = $('telemetryDock');
+  if (!badge || !dock) return;
+  const totalErrors = (runtime.logs || []).filter(l => l.level === 'error').length;
+  if (!dock.classList.contains('collapsed')) {
+    seenErrorLogCount = totalErrors;
+    badge.hidden = true;
+    return;
+  }
+  const unread = Math.max(0, totalErrors - seenErrorLogCount);
+  badge.hidden = unread === 0;
+  if (unread > 0) badge.textContent = `${unread} 错误`;
+}
+
+function renderDockLogs() {
+  const logsEl = $('logs');
+  if (!logsEl) return;
+  const pane = logsEl.parentElement;
+  const nearBottom = pane ? (pane.scrollHeight - pane.scrollTop - pane.clientHeight < 28) : false;
+  const allLogs = runtime.logs || [];
+  const filteredLogs = dockLogFilter === 'error'
+    ? allLogs.filter(l => l.level === 'error' || l.level === 'warn')
+    : allLogs;
+  logsEl.innerHTML = filteredLogs.length ? filteredLogs.map(l => `
+    <div class="log-line ${escapeHtml(l.level)}"><time>${new Date(l.at).toLocaleTimeString()}</time>${l.code ? '[' + escapeHtml(l.code) + '] ' : ''}${escapeHtml(l.message)}</div>
+  `).join('') : (dockLogFilter === 'error'
+    ? '当前无告警或错误日志'
+    : '连接 MQTT 后，运行调度与推流事件将在此流式打印...');
+  if (pane && nearBottom) {
+    pane.scrollTop = pane.scrollHeight;
+  }
+  updateDockErrorBadge();
 }
 
 async function refreshStatus() {
@@ -909,12 +1063,20 @@ async function refreshStatus() {
   }
 }
 
-/* 高精度数字示波器绘图 (暗色/亮色自适应底色 + 细分刻度网格 + 柔光工程波形) */
+/* 高精度数字示波器绘图 (DPR 高清渲染 + 暗色/亮色自适应底色 + 细分刻度网格 + 动态量程) */
 function drawWave(values, pointCode) {
   const canvas = $('waveform');
   if (!canvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(300, Math.round(rect.width || 700));
+  const h = Math.max(160, Math.round(rect.height || 240));
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
   const ctx = canvas.getContext('2d');
-  const w = canvas.width, h = canvas.height;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
   const bg = isDark ? '#070b12' : '#f8fafc';
@@ -950,6 +1112,8 @@ function drawWave(values, pointCode) {
     ctx.textAlign = 'left';
     $('scopePointName').textContent = 'CH-1: 待命';
     $('scopeMetrics').textContent = 'Vpp: -- / RMS: --';
+    if ($('scopeTimeScale')) $('scopeTimeScale').textContent = 'TIME: --';
+    if ($('scopeVoltScale')) $('scopeVoltScale').textContent = 'SPAN: --';
     return;
   }
 
@@ -990,6 +1154,15 @@ function drawWave(values, pointCode) {
   // 示波器 OSD 实时测量数据指标
   $('scopePointName').textContent = pointCode ? `CH-1: ${pointCode}` : 'CH-1';
   $('scopeMetrics').textContent = `Vpp: ${vpp.toFixed(2)} | RMS: ${rms.toFixed(2)} | MAX: ${max.toFixed(2)}`;
+  const cfg = config(currentCode);
+  if ($('scopeTimeScale')) {
+    const totalUs = view.length * (Number(cfg?.intervalUs) || 100);
+    const timeLabel = totalUs >= 1000 ? `${(totalUs / 1000).toFixed(1)} ms` : `${totalUs} μs`;
+    $('scopeTimeScale').textContent = `WINDOW: ${timeLabel} (${view.length} pts)`;
+  }
+  if ($('scopeVoltScale')) {
+    $('scopeVoltScale').textContent = `RANGE: [${min.toFixed(2)}, ${max.toFixed(2)}]`;
+  }
 }
 
 function packetSummary(packet) {
@@ -1070,8 +1243,9 @@ $('applyPresetBtn').onclick = () => {
         cfg.intervalUs = c.type === 'daq' ? (is200K ? 5 : 100) : 50000;
         cfg.publishMs = c.type === 'daq' ? 1000 : 50;
         cfg.jitter = 0;
+        const pts = points(c.code);
         cfg.signals.forEach((s, i) => {
-          const p = points(c.code)[i];
+          const p = pts.find(pt => pt.code === s.code) || pts[i];
           if (p) Object.assign(s, defaultSignal(p, c.type, i));
         });
       });
@@ -1156,6 +1330,7 @@ function openSettings() {
   $('settingPort').value = project.broker.port;
   $('settingUser').value = project.broker.username;
   $('settingPassword').value = secret().password;
+  if ($('settingTls')) $('settingTls').checked = !!project.broker.tls;
   $('settingTopic').value = project.topicTemplate;
   $('settingError').textContent = '';
   $('settings').showModal();
@@ -1164,6 +1339,42 @@ function openSettings() {
 $('projectSettings').onclick = openSettings;
 $('emptySetup').onclick = openSettings;
 $('closeSettings').onclick = () => $('settings').close();
+let settingsBackdropDown = false;
+$('settings').addEventListener('mousedown', (e) => {
+  settingsBackdropDown = e.target === $('settings');
+});
+$('settings').addEventListener('click', (e) => {
+  if (!settingsBackdropDown || e.target !== $('settings')) return;
+  settingsBackdropDown = false;
+  const rect = $('settings').getBoundingClientRect();
+  const inDialog = rect.top <= e.clientY && e.clientY <= rect.top + rect.height
+    && rect.left <= e.clientX && e.clientX <= rect.left + rect.width;
+  if (!inDialog) $('settings').close();
+});
+
+if ($('deleteProject')) {
+  $('deleteProject').onclick = () => action(async () => {
+    if (!confirm('确认重置当前项目的通信参数、采集配置与选定状态为出厂默认？')) return;
+    if (runtime.connected) {
+      try { await api('/brokers/disconnect', {}); } catch (_) {}
+    }
+    const fresh = newProject();
+    const idx = projects.findIndex(p => p.id === project.id);
+    if (idx >= 0) projects[idx] = fresh;
+    else projects = [fresh];
+    credentials.delete(project.id);
+    project = fresh;
+    activeId = fresh.id;
+    currentCode = null;
+    currentPoint = null;
+    $('settings').close();
+    persist();
+    invalidatePreview();
+    await refreshStatus();
+    await loadProductionBaseline();
+    toast('已重置为出厂默认配置与 9 流生产基线');
+  });
+}
 
 $('settingsForm').onsubmit = async event => {
   event.preventDefault();
@@ -1185,9 +1396,10 @@ $('settingsForm').onsubmit = async event => {
       host: $('settingHost').value.trim(),
       port: Number($('settingPort').value),
       username: $('settingUser').value,
-      tls: false
+      tls: !!$('settingTls')?.checked
     };
-    credentials.set(project.id, { bearerToken: $('settingToken').value, password: $('settingPassword').value, brokerPassword: $('settingPassword').value });
+    const pwd = $('settingPassword').value;
+    credentials.set(project.id, { bearerToken: $('settingToken').value, password: pwd, brokerPassword: pwd });
     project.topicTemplate = topic;
     persist();
     invalidatePreview();
@@ -1302,7 +1514,20 @@ $('disconnectBroker').onclick = () => action(async () => {
   toast('已断开 MQTT 连接并停止全部推流');
 }, $('disconnectBroker'));
 
-/* 采集器切换 */
+/* 采集器切换 (支持点击与键盘 Enter/Space，非阻塞预览) */
+function selectCollectorCard(code) {
+  if (!code) return;
+  currentCode = code;
+  currentPoint = null;
+  if ($('pointSearch')) $('pointSearch').value = '';
+  if ($('pointTypeFilter')) $('pointTypeFilter').value = 'all';
+  if ($('pointEnabledFilter')) $('pointEnabledFilter').value = 'all';
+  invalidatePreview();
+  renderList();
+  renderEditor();
+  previewCurrentCollector(true);
+}
+
 $('collectorList').onclick = event => {
   const checkbox = event.target.closest('[data-check]');
   if (checkbox) {
@@ -1314,15 +1539,28 @@ $('collectorList').onclick = event => {
     return;
   }
   const row = event.target.closest('[data-code]');
+  if (row) selectCollectorCard(row.dataset.code);
+};
+
+$('collectorList').onkeydown = event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  if (event.target.matches('input,button,select')) return;
+  const row = event.target.closest('.bus-card[data-code]');
   if (row) {
-    currentCode = row.dataset.code;
-    currentPoint = null;
-    invalidatePreview();
-    renderList();
-    renderEditor();
-    setTimeout(() => { if ($('previewBtn')) $('previewBtn').click(); }, 80);
+    event.preventDefault();
+    selectCollectorCard(row.dataset.code);
   }
 };
+
+if ($('pointSearch')) $('pointSearch').oninput = renderPoints;
+if ($('pointTypeFilter')) $('pointTypeFilter').onchange = renderPoints;
+if ($('pointEnabledFilter')) $('pointEnabledFilter').onchange = renderPoints;
+
+if ($('jumpSseFromTab1')) {
+  $('jumpSseFromTab1').onclick = () => {
+    window.lab?.jumpToSse?.({ collector: currentCollector(), point: currentPoint });
+  };
+}
 
 $('search').oninput = renderList;
 document.querySelectorAll('[data-filter]').forEach(button => button.onclick = () => {
@@ -1375,47 +1613,93 @@ for (const key of ['samples', 'intervalUs', 'publishMs', 'count', 'jitter']) {
   };
 }
 
-/* 测点选择与修改 (点击测点即联动示波器) */
+/* 测点选择与修改 (就地更新选中态与勾选，避免重建 410 行 DOM) */
 $('pointsTable').onclick = e => {
   const row = e.target.closest('[data-point]');
   if (!row || e.target.matches('input,select')) return;
-  currentPoint = row.dataset.point;
-  renderPoints();
+  const nextPoint = row.dataset.point;
+  if (nextPoint !== currentPoint) {
+    currentPoint = nextPoint;
+    const prevRow = $('pointsTable').querySelector('tr.active-channel');
+    if (prevRow) prevRow.classList.remove('active-channel');
+    row.classList.add('active-channel');
+    renderSignal();
+  }
   if (latestPacket?.payload?.fields && latestPacket.payload.values) {
     const fIdx = latestPacket.payload.fields.indexOf(currentPoint);
     if (fIdx >= 0) {
       drawWave(latestPacket.payload.values[fIdx], currentPoint);
       $('chartMeta').textContent = `${latestPacket.payload.values[fIdx].length} 采样点 (${currentPoint})`;
     } else {
-      setTimeout(() => { if ($('previewBtn')) $('previewBtn').click(); }, 50);
+      previewCurrentCollector(true);
     }
   }
 };
+
+let livePreviewTimer = null;
+function scheduleLivePreview() {
+  clearTimeout(livePreviewTimer);
+  livePreviewTimer = setTimeout(() => {
+    if (currentCode) previewCurrentCollector(true);
+  }, 200);
+}
 
 $('pointsTable').onchange = e => {
   if (running(currentCode)) return;
   const cfg = config(currentCode);
   if (e.target.dataset.pointCheck) {
-    const s = cfg.signals.find(s => s.code === e.target.dataset.pointCheck);
+    const code = e.target.dataset.pointCheck;
+    const s = cfg.signals.find(s => s.code === code);
     if (s) s.enabled = e.target.checked;
+    persist();
+    invalidatePreview();
+    const ps = points(currentCode);
+    const enabledCount = cfg.signals.filter(sig => sig.enabled).length;
+    $('pointCount').textContent = `(已启 ${enabledCount} / 共 ${ps.length} 点)`;
+    updateChannelStressHint();
+    if (($('pointEnabledFilter')?.value || 'all') !== 'all') {
+      renderPoints();
+    }
+    return;
   }
   if (e.target.dataset.kind) {
     currentPoint = e.target.dataset.kind;
     const s = cfg.signals.find(s => s.code === currentPoint);
     if (s) s.kind = e.target.value;
+    const prevRow = $('pointsTable').querySelector('tr.active-channel');
+    if (prevRow) prevRow.classList.remove('active-channel');
+    const row = e.target.closest('tr[data-point]');
+    if (row) row.classList.add('active-channel');
+    persist();
+    invalidatePreview();
+    renderSignal();
+    scheduleLivePreview();
   }
+};
+
+$('signalFields').oninput = e => {
+  if (!e.target.dataset.signalField || running(currentCode)) return;
+  if (e.target.value === '') return;
+  const value = Number(e.target.value);
+  if (!Number.isFinite(value)) return;
+  const sig = config(currentCode)?.signals.find(s => s.code === currentPoint);
+  if (!sig) return;
+  sig[e.target.dataset.signalField] = value;
   persist();
   invalidatePreview();
-  renderPoints();
+  scheduleLivePreview();
 };
 
 $('signalFields').onchange = e => {
   if (!e.target.dataset.signalField || running(currentCode)) return;
   const value = Number(e.target.value);
   if (!Number.isFinite(value) || e.target.value === '') { renderSignal(); return; }
-  config(currentCode).signals.find(s => s.code === currentPoint)[e.target.dataset.signalField] = value;
+  const sig = config(currentCode)?.signals.find(s => s.code === currentPoint);
+  if (!sig) return;
+  sig[e.target.dataset.signalField] = value;
   persist();
   invalidatePreview();
+  scheduleLivePreview();
 };
 
 $('allPoints').onclick = () => { config(currentCode).signals.forEach(s => s.enabled = true); persist(); renderPoints(); invalidatePreview(); };
@@ -1423,44 +1707,67 @@ $('noPoints').onclick = () => { config(currentCode).signals.forEach(s => s.enabl
 $('copySignal').onclick = () => {
   const cfg = config(currentCode), source = cfg.signals.find(s => s.code === currentPoint);
   if (!source) return;
+  const enabledCount = cfg.signals.filter(s => s.enabled).length;
+  if (!confirm(`确认将当前测点 [${source.code}] 的波形规则 (${kinds[source.kind] || source.kind}) 覆盖应用到全部 ${enabledCount} 个已启用测点？`)) return;
   cfg.signals = cfg.signals.map(s => s.enabled ? { ...source, code: s.code, enabled: true } : s);
   persist();
   renderPoints();
   invalidatePreview();
-  toast('已将当前信号规则应用至全部启用测点');
+  toast(`已将 [${source.code}] 波形规则应用至全部 ${enabledCount} 个启用测点`);
 };
 
-/* 预览与发包 */
-$('previewBtn').onclick = () => action(async () => {
-  latestPacket = await api('/simulations/preview', buildRun(currentCode));
-  $('packetPreview').textContent = packetSummary(latestPacket);
-  $('topicPreview').textContent = latestPacket.topic;
+/* 预览与发包 (支持非阻塞后台预览，避免切换 200kHz DAQ 时锁死 UI) */
+let previewSeq = 0;
+async function previewCurrentCollector(silent = false) {
+  if (!currentCode) return;
+  const reqSeq = ++previewSeq;
+  const targetCode = currentCode;
+  if (!silent && $('previewBtn')) $('previewBtn').disabled = true;
+  if ($('chartMeta')) $('chartMeta').textContent = '生成预览中…';
+  try {
+    const packet = await api('/simulations/preview', buildRun(targetCode));
+    if (reqSeq !== previewSeq || currentCode !== targetCode) return;
+    latestPacket = packet;
+    $('packetPreview').textContent = packetSummary(latestPacket);
+    $('topicPreview').textContent = latestPacket.topic;
 
-  // 实时分析单包资源占用 (Packet Size & Throughput)
-  const payloadBytes = JSON.stringify(latestPacket).length;
-  if ($('resPacketSize')) $('resPacketSize').textContent = bytes(payloadBytes);
-  const totalSamplesInPkt = (latestPacket.payload.values?.[0]?.length || 0) * (latestPacket.payload.fields?.length || 0);
-  if ($('resPacketSamples')) $('resPacketSamples').textContent = `单包 ${totalSamplesInPkt.toLocaleString()} 采样`;
+    // 实时分析单包资源占用 (Packet Size & Throughput)
+    const payloadBytes = JSON.stringify(latestPacket).length;
+    if ($('resPacketSize')) $('resPacketSize').textContent = bytes(payloadBytes);
+    const totalSamplesInPkt = (latestPacket.payload.values?.[0]?.length || 0) * (latestPacket.payload.fields?.length || 0);
+    if ($('resPacketSamples')) $('resPacketSamples').textContent = `单包 ${totalSamplesInPkt.toLocaleString()} 采样`;
 
-  const cfg = config(currentCode);
-  const pubMs = Math.max(10, Number(cfg?.publishMs) || 100);
-  const estRate = payloadBytes * (1000 / pubMs);
-  const estMbps = (estRate * 8) / 1000000;
-  if ($('stressHint') && !runtime.runs.some(r => r.state === 'running')) {
-    $('stressHint').innerHTML = `🔍 <strong>${escapeHtml(currentCode)}</strong> 单包载荷达 <strong>${bytes(payloadBytes)}</strong> (${totalSamplesInPkt.toLocaleString()} 点采样) · 周期 ${pubMs}ms 持续推流将产生约 <strong>${bytes(estRate)}/s (${estMbps.toFixed(1)} Mbps)</strong> 瞬时网络带宽。`;
+    const cfg = config(targetCode);
+    const pubMs = Math.max(10, Number(cfg?.publishMs) || 100);
+    const estRate = payloadBytes * (1000 / pubMs);
+    const estMbps = (estRate * 8) / 1000000;
+    if ($('stressHint') && !runtime.runs.some(r => r.state === 'running')) {
+      $('stressHint').innerHTML = `🔍 <strong>${escapeHtml(targetCode)}</strong> 单包载荷达 <strong>${bytes(payloadBytes)}</strong> (${totalSamplesInPkt.toLocaleString()} 点采样) · 周期 ${pubMs}ms 持续推流将产生约 <strong>${bytes(estRate)}/s (${estMbps.toFixed(1)} Mbps)</strong> 瞬时网络带宽。`;
+    }
+
+    let channelIdx = 0;
+    if (currentPoint && latestPacket.payload.fields) {
+      const idx = latestPacket.payload.fields.indexOf(currentPoint);
+      if (idx >= 0) channelIdx = idx;
+    }
+    const channelName = latestPacket.payload.fields[channelIdx] || currentPoint;
+    const values = latestPacket.payload.values[channelIdx] || [];
+    drawWave(values, channelName);
+    $('chartMeta').textContent = `${values.length} 采样点 (${channelName})`;
+    $('downloadPacket').disabled = false;
+  } catch (e) {
+    if (reqSeq !== previewSeq) return;
+    if ($('chartMeta')) $('chartMeta').textContent = '预览失败';
+    if (!silent) {
+      toast(e.message, true);
+      notice(e.message, true);
+    }
+  } finally {
+    if (!silent && $('previewBtn')) $('previewBtn').disabled = busy;
   }
-  
-  let channelIdx = 0;
-  if (currentPoint && latestPacket.payload.fields) {
-    const idx = latestPacket.payload.fields.indexOf(currentPoint);
-    if (idx >= 0) channelIdx = idx;
-  }
-  const channelName = latestPacket.payload.fields[channelIdx] || currentPoint;
-  const values = latestPacket.payload.values[channelIdx] || [];
-  drawWave(values, channelName);
-  $('chartMeta').textContent = `${values.length} 采样点 (${channelName})`;
-  $('downloadPacket').disabled = false;
-}, $('previewBtn'));
+}
+
+$('previewBtn').onclick = () => previewCurrentCollector(false);
 
 $('downloadPacket').onclick = () => {
   if (latestPacket) download('packet-' + currentCode + '.json', latestPacket);
@@ -1474,22 +1781,21 @@ if (copyBtn) {
       toast('暂无已生成的报文内容', true);
       return;
     }
-    navigator.clipboard.writeText(text).then(() => {
-      toast('已复制 JSON 报文到剪贴板');
-    }).catch(() => {
-      toast('复制失败，请手动选择复制', true);
-    });
+    copyTextToClipboard(text, '已复制 JSON 报文到剪贴板');
   };
 }
 
 /* 核心启动逻辑：自动连接 MQTT，过滤掉无测点的采集器，确保 0 失败率 */
 async function startCodes(codes, once) {
   if (!runtime.connected) {
-    notice('正在自动连接 MQTT Broker (127.0.0.1:1883 mock/mock)...');
+    const brokerLabel = `${project.broker.host}:${project.broker.port}`;
+    notice(`正在自动连接 MQTT Broker (${brokerLabel})...`);
     try {
-      await api('/brokers/connect', { ...project.broker, password: secret().brokerPassword });
+      await api('/brokers/connect', { ...project.broker, password: secret().password });
       await refreshStatus();
+      notice('');
     } catch (e) {
+      notice('');
       throw Error('MQTT 连接失败: ' + e.message + '，请确保 Broker 已启动并在设置中核对');
     }
   }
@@ -1534,9 +1840,88 @@ if ($('exportLogs')) $('exportLogs').onclick = () => download('fieldlab-events.j
 $('exportBtn').onclick = () => download('fieldlab-projects.json', { version: 1, activeId: project.id, projects });
 $('importBtn').onclick = () => $('importFile').click();
 
+function stripProjectSecrets(raw) {
+  const clone = JSON.parse(JSON.stringify(raw));
+  if (clone.platform) {
+    delete clone.platform.bearerToken;
+    delete clone.platform.token;
+    delete clone.platform.secret;
+  }
+  if (clone.broker) {
+    delete clone.broker.password;
+    delete clone.broker.brokerPassword;
+    delete clone.broker.secret;
+  }
+  delete clone.bearerToken;
+  delete clone.password;
+  delete clone.brokerPassword;
+  return clone;
+}
+
+$('importFile').onchange = async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    if (anyRunning()) {
+      toast('请先停止全部推流后再导入项目配置', true);
+      return;
+    }
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const importedList = Array.isArray(data?.projects)
+      ? data.projects
+      : (data && typeof data === 'object' && (data.platform || data.broker || data.configs) ? [data] : null);
+    if (!importedList || !importedList.length) {
+      throw Error('JSON 文件不是有效的 FieldLab 项目配置格式');
+    }
+    const existingIds = new Set(projects.map(p => p.id));
+    const added = [];
+    for (const raw of importedList) {
+      const clean = stripProjectSecrets(raw);
+      const base = newProject(clean.name || '导入项目');
+      const merged = {
+        ...base,
+        ...clean,
+        id: clean.id && !existingIds.has(clean.id) ? clean.id : crypto.randomUUID(),
+        platform: {
+          ...base.platform,
+          ...(clean.platform || {}),
+          mapping: { ...defaultMapping, ...(clean.platform?.mapping || {}) }
+        },
+        broker: { ...base.broker, ...(clean.broker || {}) },
+        configs: clean.configs && typeof clean.configs === 'object' ? clean.configs : {},
+        selected: Array.isArray(clean.selected) ? clean.selected : []
+      };
+      existingIds.add(merged.id);
+      projects.push(merged);
+      added.push(merged);
+    }
+    project = added[0];
+    activeId = project.id;
+    currentCode = project.assets?.collectors?.[0]?.code || null;
+    currentPoint = null;
+    persist();
+    invalidatePreview();
+    renderProject();
+    toast(`✅ 已导入 ${added.length} 个项目配置（已自动剔除敏感凭据），当前已切换至 [${project.name}]`);
+  } catch (err) {
+    toast('导入项目失败: ' + err.message, true);
+  }
+};
+
 // 主题初始化与切换
 const savedTheme = localStorage.getItem('fieldlab.theme') || 'dark';
 document.documentElement.setAttribute('data-theme', savedTheme);
+
+function redrawScope() {
+  if (latestPacket?.payload?.fields && latestPacket.payload.values) {
+    const idx = Math.max(0, latestPacket.payload.fields.indexOf(currentPoint));
+    drawWave(latestPacket.payload.values[idx] || [], latestPacket.payload.fields[idx] || currentPoint);
+  } else {
+    drawWave([]);
+  }
+}
 
 if ($('themeToggleBtn')) {
   $('themeToggleBtn').onclick = () => {
@@ -1545,38 +1930,124 @@ if ($('themeToggleBtn')) {
     document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem('fieldlab.theme', next);
     toast(next === 'dark' ? '已切换至工业暗色工作舱' : '已切换至明亮工程白底');
-    if (latestPacket) drawWave(latestPacket.payload.values[0] || [], latestPacket.payload.fields[0]);
-    else drawWave([]);
+    redrawScope();
+    window.lab?.redrawCanvases?.();
   };
 }
 
 // 右栏透视面板视图模式切换 (全部 / 示波器 / 报文)
+function applyInspectorView(mode, shouldSave = true) {
+  const validMode = ['all', 'scope', 'json'].includes(mode) ? mode : 'all';
+  const tabs = $('inspectorViewTabs');
+  if (tabs) {
+    tabs.querySelectorAll('.segment-btn').forEach(b => {
+      const active = b.dataset.inspectorView === validMode;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+  }
+  const deck = $('inspectorDeck');
+  if (deck) {
+    deck.className = 'inspector-deck' + (validMode === 'all' ? '' : ' mode-' + validMode);
+  }
+  if (shouldSave) saveUiState({ inspectorView: validMode });
+  requestAnimationFrame(() => redrawScope());
+}
+
 const inspectorViewTabs = $('inspectorViewTabs');
 if (inspectorViewTabs) {
   inspectorViewTabs.onclick = e => {
-    const btn = e.target.closest('[data-view]');
+    const btn = e.target.closest('[data-inspector-view]');
     if (!btn) return;
-    inspectorViewTabs.querySelectorAll('.segment-btn').forEach(b => b.classList.toggle('active', b === btn));
-    const mode = btn.dataset.view;
-    const deck = $('inspectorDeck');
-    if (deck) {
-      deck.className = 'inspector-deck' + (mode === 'all' ? '' : ' mode-' + mode);
-    }
+    applyInspectorView(btn.dataset.inspectorView, true);
+  };
+}
+
+// 底部监控抽屉日志过滤 (全部 / 仅错误)
+const dockLogFilterEl = $('dockLogFilter');
+if (dockLogFilterEl) {
+  dockLogFilterEl.onclick = e => {
+    const btn = e.target.closest('[data-log-filter]');
+    if (!btn) return;
+    dockLogFilter = btn.dataset.logFilter === 'error' ? 'error' : 'all';
+    dockLogFilterEl.querySelectorAll('.segment-btn').forEach(b => {
+      const active = b === btn;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    renderDockLogs();
   };
 }
 
 // 底部监控抽屉折叠/展开
+function applyDockCollapsed(collapsed, shouldSave = true) {
+  const dock = $('telemetryDock');
+  if (!dock) return;
+  dock.classList.toggle('collapsed', !!collapsed);
+  const isCollapsed = dock.classList.contains('collapsed');
+  const icon = $('toggleDockBtn')?.querySelector('use');
+  if (icon) icon.setAttribute('href', isCollapsed ? '#icon-chevron-up' : '#icon-chevron-down');
+  if (shouldSave) saveUiState({ dockCollapsed: isCollapsed });
+  updateDockErrorBadge();
+  requestAnimationFrame(() => redrawScope());
+}
+
 if ($('toggleDockBtn')) {
   $('toggleDockBtn').onclick = () => {
     const dock = $('telemetryDock');
-    if (dock) {
-      dock.classList.toggle('collapsed');
-      const isCollapsed = dock.classList.contains('collapsed');
-      const icon = $('toggleDockBtn').querySelector('use');
-      if (icon) icon.setAttribute('href', isCollapsed ? '#icon-chevron-down' : '#icon-x');
-    }
+    if (dock) applyDockCollapsed(!dock.classList.contains('collapsed'), true);
   };
 }
+
+// 恢复工作区视图持久化状态 (不含任何敏感凭据)
+const initialUiState = loadUiState();
+if (initialUiState.inspectorView) applyInspectorView(initialUiState.inspectorView, false);
+if (initialUiState.dockCollapsed) applyDockCollapsed(true, false);
+
+// 窗口尺寸变化时防抖重绘示波器与 SSE 画布 (防 DPR 模糊)
+let resizeRedrawTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeRedrawTimer);
+  resizeRedrawTimer = setTimeout(() => {
+    redrawScope();
+    window.lab?.redrawCanvases?.();
+  }, 120);
+});
+
+// 效率快捷键: Alt+1/2/3 切页, / 聚焦当前搜索框, Esc 清空已聚焦搜索框
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    if (e.key === '1') { e.preventDefault(); window.lab?.switchView?.('collectorPage'); return; }
+    if (e.key === '2') { e.preventDefault(); window.lab?.switchView?.('algorithmPage'); return; }
+    if (e.key === '3') { e.preventDefault(); window.lab?.switchView?.('verificationPage'); return; }
+  }
+  const active = document.activeElement;
+  const isTyping = active && (
+    active.tagName === 'INPUT' ||
+    active.tagName === 'TEXTAREA' ||
+    active.tagName === 'SELECT' ||
+    active.isContentEditable
+  );
+  if (e.key === '/' && !isTyping && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const searchEl = !$('collectorPage')?.hidden
+      ? $('search')
+      : (!$('algorithmPage')?.hidden ? $('algoSearch') : null);
+    if (searchEl) {
+      e.preventDefault();
+      searchEl.focus();
+      searchEl.select();
+    }
+    return;
+  }
+  if (e.key === 'Escape' && active && ['search', 'pointSearch', 'algoSearch'].includes(active.id)) {
+    if (active.value) {
+      active.value = '';
+      active.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    active.blur();
+  }
+});
 
 // 实时微秒时钟指示器 (μs)
 setInterval(() => {

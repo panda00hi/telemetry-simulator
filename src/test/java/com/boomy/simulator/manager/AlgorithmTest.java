@@ -530,6 +530,92 @@ class AlgorithmTest {
         }
     }
 
+    @Test
+    void diagOnlyPlanWithEmptyRulesSucceedsAndRecordsAccurateBatchFlags() throws Exception {
+        try (Fixture f = new Fixture(); WorkbenchTest.FakeBroker peer = new WorkbenchTest.FakeBroker()) {
+            var algorithms = new AlgorithmManager(new PlatformManager(mapper));
+            var catalog = algorithms.load(f.request());
+            var group = catalog.groups().stream().filter(g -> g.algorithmCode().equals("ALG_A")).findFirst().orElseThrow();
+            Plan diagOnly = new Plan(catalog.id(), group.key(), "ALG_SIM", 0, false, true, 2, 1, List.of(), 45.0);
+
+            var input = mapper.readTree("{\"ts\":1791600000000010,\"fields\":[\"P\"],\"values\":[[-3,4]]}");
+            var packets = algorithms.packets(diagOnly, "DAQ_A", input);
+            assertEquals(1, packets.size());
+            JsonNode comp = mapper.valueToTree(packets.getFirst().payload()).at("/SUB_A/COMP_A");
+            assertEquals(2, comp.at("/health_state").asInt());
+            assertEquals(1, comp.at("/fault_alarm_flag").asInt());
+            assertTrue(comp.path("vib_feature").isMissingNode(), "sendFeature=false 时不应输出特征数组");
+
+            var manager = new SimulationManager(new PacketGenerator(), mapper, algorithms);
+            try {
+                manager.connect(new BrokerReq("127.0.0.1", peer.port(), null, null, false));
+                manager.start(List.of(raw(diagOnly, 1)));
+                await(() -> manager.status().pendingAlgorithms() == 0 && manager.status().runs().getFirst().state().equals("stopped"));
+                var batch = manager.batches().getFirst();
+                assertFalse(batch.featurePublished());
+                assertTrue(batch.diagPublished());
+                assertEquals("confirmed", batch.state());
+            } finally {
+                manager.disconnect();
+            }
+        }
+    }
+
+    @Test
+    void buildAllPacketsFailsFastOnUnknownModeOrMissingTargetAndLoopReqValidatesUpfront() throws Exception {
+        try (Fixture f = new Fixture(); WorkbenchTest.FakeBroker peer = new WorkbenchTest.FakeBroker()) {
+            var algorithms = new AlgorithmManager(new PlatformManager(mapper));
+            var catalog = algorithms.load(f.request());
+
+            assertThrows(IllegalArgumentException.class, () -> algorithms.buildAllPackets(new PushAllReq(
+                    catalog.id(), "ALG_SIM", "bogus_mode", null, null, null, null, 0, 0, 95.0, 0.0, 90.0,
+                    "normal", false, false, false, null, 1795763148546158L, null
+            ), 1795763148546158L));
+            assertThrows(IllegalArgumentException.class, () -> algorithms.buildAllPackets(new PushAllReq(
+                    catalog.id(), "ALG_SIM", "device", null, null, null, null, 0, 0, 95.0, 0.0, 90.0,
+                    "normal", false, false, false, null, 1795763148546158L, null
+            ), 1795763148546158L));
+            assertThrows(IllegalArgumentException.class, () -> algorithms.buildAllPackets(new PushAllReq(
+                    catalog.id(), "ALG_SIM", "selected", null, null, null, List.of(), 0, 0, 95.0, 0.0, 90.0,
+                    "normal", false, false, false, null, 1795763148546158L, null
+            ), 1795763148546158L));
+
+            // Substring fault key "COMP" must NOT false-positive match "COMP_A"
+            var packets = algorithms.buildAllPackets(new PushAllReq(
+                    catalog.id(), "ALG_SIM", "jx", null, null, null, null, 0, 0, 95.0, 0.0, 90.0,
+                    "normal", false, false, false, null, 1795763148546158L,
+                    Map.of("COMP", new ComponentFaultConfig(3, 1, 0, 0, 10.0))
+            ), 1795763148546158L);
+            assertEquals(0, mapper.valueToTree(packets.getFirst().payload()).at("/SUB_A/COMP_A/health_state").asInt());
+
+            // LoopReq upfront validation
+            var manager = new SimulationManager(new PacketGenerator(), mapper, algorithms);
+            try {
+                manager.connect(new BrokerReq("127.0.0.1", peer.port(), null, null, false));
+                // interval < 50ms rejected
+                assertThrows(IllegalArgumentException.class, () -> manager.startLoop(new LoopReq(
+                        catalog.id(), "ALG_LOOP", 1000, 10, 50, 1000, true, 0, 0, 95.0, 0.0, 90.0, "normal", false, true, true, null, null
+                )));
+                // producerCode = PLATFORM rejected
+                assertThrows(IllegalArgumentException.class, () -> manager.startLoop(new LoopReq(
+                        catalog.id(), "PLATFORM", 1000, 1000, 50, 1000, true, 0, 0, 95.0, 0.0, 90.0, "normal", false, true, true, null, null
+                )));
+                // nonexistent catalogId rejected
+                assertThrows(IllegalArgumentException.class, () -> manager.startLoop(new LoopReq(
+                        "nonexistent-catalog", "ALG_LOOP", 1000, 1000, 50, 1000, true, 0, 0, 95.0, 0.0, 90.0, "normal", false, true, true, null, null
+                )));
+                // invalid ControlConfig rejected
+                assertThrows(IllegalArgumentException.class, () -> manager.startLoop(new LoopReq(
+                        catalog.id(), "ALG_LOOP", 1000, 1000, 50, 1000, true, 0, 0, 95.0, 0.0, 90.0, "normal", false, true, true,
+                        new ControlConfig(0, List.of("A"), List.of(1.0), List.of(5.0), List.of(2.0), 10), null
+                )));
+                assertFalse(manager.loopStatus().running());
+            } finally {
+                manager.disconnect();
+            }
+        }
+    }
+
     void await(BooleanSupplier condition) {
         assertTimeoutPreemptively(Duration.ofSeconds(8), () -> {
             while (!condition.getAsBoolean()) Thread.sleep(10);

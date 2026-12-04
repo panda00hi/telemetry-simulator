@@ -33,7 +33,8 @@ public class PlatformManager {
 
     public Assets load(PlatformReq req) throws Exception {
         URI base = URI.create(req.baseUrl().replaceAll("/+$", "") + "/");
-        if (!List.of("http", "https").contains(base.getScheme()) || base.getHost() == null || base.getUserInfo() != null) {
+        String scheme = base.getScheme();
+        if ((!"http".equals(scheme) && !"https".equals(scheme)) || base.getHost() == null || base.getUserInfo() != null) {
             throw new IllegalArgumentException("平台地址必须是 http/https 地址，认证请填写 Token");
         }
         Map<String, String> m = req.mapping();
@@ -81,7 +82,8 @@ public class PlatformManager {
 
     public JsonNode readList(PlatformReq request, String path, String root) throws Exception {
         URI base = URI.create(request.baseUrl().replaceAll("/+$", "") + "/");
-        if (!List.of("http", "https").contains(base.getScheme()) || base.getHost() == null || base.getUserInfo() != null) {
+        String scheme = base.getScheme();
+        if ((!"http".equals(scheme) && !"https".equals(scheme)) || base.getHost() == null || base.getUserInfo() != null) {
             throw new IllegalArgumentException("Invalid platform URL");
         }
         return read(base, path, request.bearerToken(), root);
@@ -105,10 +107,13 @@ public class PlatformManager {
         } catch (IOException e) {
             throw new IllegalArgumentException("平台网络或TLS连接失败: " + endpoint + "，请检查地址、网络和证书");
         }
-        if (response.statusCode() != 200) {
-            // 兼容容错：若请求路径未带 /list 导致 404，尝试自动追加 /list 重试
-            if (response.statusCode() == 404 && !path.endsWith("/list")) {
-                String retryPath = path.endsWith("/") ? path + "list" : path + "/list";
+        if (response.statusCode() == 404) {
+            // 兼容容错：若请求路径未带 /list 导致 404，尝试在 ?query 之前自动追加 /list 重试
+            int queryIdx = path.indexOf('?');
+            String pathOnly = queryIdx >= 0 ? path.substring(0, queryIdx) : path;
+            String queryPart = queryIdx >= 0 ? path.substring(queryIdx) : "";
+            if (!pathOnly.endsWith("/list")) {
+                String retryPath = (pathOnly.endsWith("/") ? pathOnly + "list" : pathOnly + "/list") + queryPart;
                 try {
                     URI retryUri = base.resolve(retryPath.startsWith("/") ? retryPath : "./" + retryPath);
                     HttpRequest.Builder retryBuilder = HttpRequest.newBuilder(retryUri).timeout(Duration.ofSeconds(15)).GET();

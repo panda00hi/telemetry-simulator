@@ -15,10 +15,6 @@ import com.boomy.simulator.model.Models.StopReq;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -72,12 +68,5 @@ public class WorkbenchController {
         if (!"127.0.0.1".equals(host) && !"localhost".equals(host) && !"[::1]".equals(host)) {
             throw new IllegalArgumentException("请通过 localhost 或 127.0.0.1 访问工作台");
         }
-    }
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Result<Void>> error(Exception ex) {
-        String message = ex instanceof IllegalArgumentException ? ex.getMessage()
-                : ex instanceof MethodArgumentNotValidException ? "参数校验失败，请检查必填项、数值范围和编码"
-                : "操作失败（" + ex.getClass().getSimpleName() + "），请检查连接与接口配置";
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new Result<>(400, message, null, System.currentTimeMillis()));
     }
 }
