@@ -1,12 +1,24 @@
 package com.boomy.simulator.controller;
 
 import com.boomy.simulator.manager.AlgorithmManager;
+import com.boomy.simulator.manager.PacketImportManager;
 import com.boomy.simulator.manager.SimulationManager;
 import com.boomy.simulator.manager.VerificationManager;
 import com.boomy.simulator.model.AlgorithmModels.BatchInfo;
 import com.boomy.simulator.model.AlgorithmModels.Catalog;
 import com.boomy.simulator.model.AlgorithmModels.CatalogReq;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketInspection;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketLoopReq;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketLoopStatus;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketLoopStopReq;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketLoopsStatus;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketReceipt;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketReq;
 import com.boomy.simulator.model.AlgorithmModels.LookupReq;
+import com.boomy.simulator.model.AlgorithmModels.LoopReq;
+import com.boomy.simulator.model.AlgorithmModels.LoopStatus;
+import com.boomy.simulator.model.AlgorithmModels.PushAllReceipt;
+import com.boomy.simulator.model.AlgorithmModels.PushAllReq;
 import com.boomy.simulator.model.AlgorithmModels.SendReq;
 import com.boomy.simulator.model.AlgorithmModels.SubscribeReq;
 import com.boomy.simulator.model.Models.Packet;
@@ -37,6 +49,7 @@ public class ExperimentController {
     private final AlgorithmManager algorithms;
     private final SimulationManager simulation;
     private final VerificationManager verification;
+    private final PacketImportManager packetImport;
     @PostMapping("/algorithms/load")
     public Result<Catalog> load(@Valid @RequestBody CatalogReq req,HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(algorithms.load(req));
@@ -52,24 +65,54 @@ public class ExperimentController {
         WorkbenchController.checkOrigin(http);return Result.ok(simulation.sendAlgorithm(req));
     }
     @PostMapping("/algorithms/push-all")
-    public Result<com.boomy.simulator.model.AlgorithmModels.PushAllReceipt> pushAll(@Valid @RequestBody com.boomy.simulator.model.AlgorithmModels.PushAllReq req, HttpServletRequest http) throws Exception {
+    public Result<PushAllReceipt> pushAll(@Valid @RequestBody PushAllReq req, HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(simulation.pushAll(req));
     }
     @PostMapping("/algorithms/preview-all")
-    public Result<List<Packet>> previewAll(@Valid @RequestBody com.boomy.simulator.model.AlgorithmModels.PushAllReq req, HttpServletRequest http) throws Exception {
+    public Result<List<Packet>> previewAll(@Valid @RequestBody PushAllReq req, HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(simulation.previewAll(req));
     }
     @PostMapping("/algorithms/loop/start")
-    public Result<com.boomy.simulator.model.AlgorithmModels.LoopStatus> startLoop(@Valid @RequestBody com.boomy.simulator.model.AlgorithmModels.LoopReq req, HttpServletRequest http) throws Exception {
+    public Result<LoopStatus> startLoop(@Valid @RequestBody LoopReq req, HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(simulation.startLoop(req));
     }
     @RequestMapping(value = "/algorithms/loop/stop", method = {RequestMethod.POST, RequestMethod.GET})
-    public Result<com.boomy.simulator.model.AlgorithmModels.LoopStatus> stopLoop(HttpServletRequest http) throws Exception {
+    public Result<LoopStatus> stopLoop(HttpServletRequest http) throws Exception {
         WorkbenchController.checkOrigin(http);return Result.ok(simulation.stopLoop());
     }
     @GetMapping("/algorithms/loop/status")
-    public Result<com.boomy.simulator.model.AlgorithmModels.LoopStatus> loopStatus() {
+    public Result<LoopStatus> loopStatus() {
         return Result.ok(simulation.loopStatus());
+    }
+    @PostMapping("/packets/inspect")
+    public Result<CustomPacketInspection> inspectPacket(@RequestBody CustomPacketReq req, HttpServletRequest http) throws Exception {
+        WorkbenchController.checkOrigin(http);return Result.ok(packetImport.inspect(req));
+    }
+    @PostMapping("/packets/publish")
+    public Result<CustomPacketReceipt> publishPacket(@RequestBody CustomPacketReq req, HttpServletRequest http) throws Exception {
+        WorkbenchController.checkOrigin(http);return Result.ok(packetImport.publish(req));
+    }
+    @PostMapping("/packets/loop/start")
+    public Result<CustomPacketLoopStatus> startPacketLoop(@RequestBody CustomPacketLoopReq req, HttpServletRequest http) throws Exception {
+        WorkbenchController.checkOrigin(http);return Result.ok(packetImport.startLoop(req));
+    }
+    @PostMapping("/packets/loop/stop")
+    public Result<CustomPacketLoopStatus> stopPacketLoop(@RequestBody(required = false) CustomPacketLoopStopReq req, HttpServletRequest http) {
+        WorkbenchController.checkOrigin(http);
+        String taskId = req != null ? req.taskId() : null;
+        return Result.ok(packetImport.stopLoop(taskId));
+    }
+    @PostMapping("/packets/loops/stop-all")
+    public Result<CustomPacketLoopsStatus> stopAllPacketLoops(HttpServletRequest http) {
+        WorkbenchController.checkOrigin(http);return Result.ok(packetImport.stopAllLoops());
+    }
+    @GetMapping("/packets/loop/status")
+    public Result<CustomPacketLoopStatus> packetLoopStatus() {
+        return Result.ok(packetImport.loopStatus());
+    }
+    @GetMapping("/packets/loops/status")
+    public Result<CustomPacketLoopsStatus> packetLoopsStatus() {
+        return Result.ok(packetImport.loopsStatus());
     }
     @PostMapping(value="/verification/subscribe",produces=MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter subscribe(@Valid @RequestBody SubscribeReq req,HttpServletRequest http) {

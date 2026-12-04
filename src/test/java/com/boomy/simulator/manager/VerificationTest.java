@@ -36,7 +36,8 @@ class VerificationTest {
                 e.close();
             });
             var algorithms = new AlgorithmManager(new PlatformManager(mapper));
-            MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, new SimulationManager(new PacketGenerator(), mapper, algorithms), new VerificationManager(mapper))).build();
+            var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
+            MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, simulation, new VerificationManager(mapper), new PacketImportManager(algorithms, simulation, mapper))).build();
             String body = mapper.writeValueAsString(Map.of(
                     "platform", Map.of("baseUrl", f.platform().baseUrl(), "bearerToken", "test-token", "collectorsPath", "/collectors", "pointsPath", "/points", "mapping", Map.of()),
                     "channel", "points",
@@ -52,7 +53,8 @@ class VerificationTest {
     @Test void invalidSubscriptionReturnsJsonInsteadOfWritingResultAsEventStream() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         var algorithms = new AlgorithmManager(new PlatformManager(mapper));
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, new SimulationManager(new PacketGenerator(), mapper, algorithms), new VerificationManager(mapper))).build();
+        var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, simulation, new VerificationManager(mapper), new PacketImportManager(algorithms, simulation, mapper))).build();
         String body = mapper.writeValueAsString(Map.of(
                 "platform", Map.of("baseUrl", "http://127.0.0.1:1", "collectorsPath", "/collectors", "pointsPath", "/points", "mapping", Map.of()),
                 "channel", "invalid_channel",
@@ -88,6 +90,15 @@ class VerificationTest {
                 e.getResponseBody().write(bytes);
                 e.close();
             });
+            f.server.createContext("/api/v1/stream/daq-points", e -> {
+                assertTrue(e.getRequestURI().getQuery().contains("ids=1%2C2") || e.getRequestURI().getQuery().contains("ids=1,2"));
+                assertTrue(e.getRequestURI().getQuery().contains("clientId=test-daq"));
+                byte[] bytes = "event: RAW_DATA\ndata: {\"event\":\"RAW_DATA\",\"data\":{\"ts\":1791600000000003}}\n\n".getBytes(StandardCharsets.UTF_8);
+                e.getResponseHeaders().add("Content-Type", "text/event-stream");
+                e.sendResponseHeaders(200, bytes.length);
+                e.getResponseBody().write(bytes);
+                e.close();
+            });
             f.server.createContext("/api/v1/stream/features", e -> {
                 assertTrue(e.getRequestURI().getQuery().contains("componentId=1"));
                 assertTrue(e.getRequestURI().getQuery().contains("clientId=test-feat"));
@@ -108,7 +119,8 @@ class VerificationTest {
             });
 
             var algorithms = new AlgorithmManager(new PlatformManager(mapper));
-            MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, new SimulationManager(new PacketGenerator(), mapper, algorithms), new VerificationManager(mapper))).build();
+            var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
+            MockMvc mvc = MockMvcBuilders.standaloneSetup(new ExperimentController(algorithms, simulation, new VerificationManager(mapper), new PacketImportManager(algorithms, simulation, mapper))).build();
 
             // 1. Points stream
             String ptsBody = mapper.writeValueAsString(Map.of(
@@ -142,6 +154,17 @@ class VerificationTest {
             MvcResult resOvw = mvc.perform(post("/api/v1/verification/subscribe").header("Host", "localhost").contentType(MediaType.APPLICATION_JSON).content(ovwBody)).andExpect(request().asyncStarted()).andReturn();
             resOvw.getAsyncResult(5000);
             mvc.perform(asyncDispatch(resOvw)).andExpect(content().string(containsString("event:OVERVIEW_SNAPSHOT"))).andExpect(content().string(containsString("95.0")));
+
+            // 4. DAQ points stream
+            String daqBody = mapper.writeValueAsString(Map.of(
+                    "platform", Map.of("baseUrl", f.platform().baseUrl(), "collectorsPath", "/collectors", "pointsPath", "/points", "mapping", Map.of()),
+                    "channel", "daq-points",
+                    "ids", java.util.List.of(1, 2),
+                    "clientId", "test-daq"
+            ));
+            MvcResult resDaq = mvc.perform(post("/api/v1/verification/subscribe").header("Host", "localhost").contentType(MediaType.APPLICATION_JSON).content(daqBody)).andExpect(request().asyncStarted()).andReturn();
+            resDaq.getAsyncResult(5000);
+            mvc.perform(asyncDispatch(resDaq)).andExpect(content().string(containsString("event:RAW_DATA"))).andExpect(content().string(containsString("1791600000000003")));
         }
     }
 }

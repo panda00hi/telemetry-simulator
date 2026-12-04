@@ -19,6 +19,7 @@ import com.boomy.simulator.model.Models.Packet;
 import com.boomy.simulator.model.Models.RunReq;
 import com.boomy.simulator.model.Models.RunStatus;
 import com.boomy.simulator.model.Models.Status;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,9 @@ import java.util.concurrent.ConcurrentMap;
 @Component
 @RequiredArgsConstructor
 public class SimulationManager {
+    public static final int MAX_ALGORITHM_BYTES = 1_048_576;
+    public static final int MAX_RAW_BYTES = 16_777_216;
+
     private final PacketGenerator generator;
     private final ObjectMapper mapper;
     private final AlgorithmManager algorithms;
@@ -48,13 +52,16 @@ public class SimulationManager {
     private final Semaphore algorithmSlots=new Semaphore(4);
     private final Set<Thread> algorithmTasks=ConcurrentHashMap.newKeySet();
     private final ConcurrentMap<String, Job> jobs = new ConcurrentHashMap<>();
+    private final Set<Runnable> disconnectHooks = ConcurrentHashMap.newKeySet();
+    private final Set<Runnable> stopAllHooks = ConcurrentHashMap.newKeySet();
     private final ArrayDeque<LogEntry> logs = new ArrayDeque<>();
     private volatile MqttAsyncClient client;
     private String broker = "";
 
-    // 算法全量持续循环状态 (机械基于板卡 1s，工艺基于 PLC 50ms)
+    // 算法全量持续循环状态 (机械 1s + 工艺 50ms + 智能调控 1s)
     private volatile Thread algorithmLoopThreadJx = null;
     private volatile Thread algorithmLoopThreadGy = null;
+    private volatile Thread algorithmLoopThreadControl = null;
     private final AtomicBoolean algorithmLoopRunning = new AtomicBoolean(false);
     private final AtomicLong algorithmPacketsSent = new AtomicLong(0);
     private final AtomicLong algorithmGroupsSent = new AtomicLong(0);
@@ -62,6 +69,7 @@ public class SimulationManager {
     private volatile int algorithmLoopIntervalMs = 2000;
     private volatile int algorithmJxIntervalMs = 1000;
     private volatile int algorithmGyIntervalMs = 50;
+    private volatile int algorithmControlIntervalMs = 1000;
     private volatile String algorithmLastError = "";
 
     public static long currentMicroseconds() {
@@ -128,9 +136,19 @@ public class SimulationManager {
     }
 
     public synchronized void stop(List<String> codes) {
-        if(codes.isEmpty())algorithmTasks.forEach(Thread::interrupt);
+        boolean stopAll = codes == null || codes.isEmpty();
+        if (stopAll) {
+            algorithmTasks.forEach(Thread::interrupt);
+            for (Runnable hook : stopAllHooks) {
+                try {
+                    hook.run();
+                } catch (Exception ignored) {
+                    // Ensure collector stop proceeds even if a listener fails.
+                }
+            }
+        }
         for (Job job : jobs.values()) {
-            if (codes.isEmpty() || codes.contains(job.req.code())) {
+            if (stopAll || codes.contains(job.req.code())) {
                 job.cancelled = true; job.running = false; job.thread.interrupt();
                 job.pending.forEach(Thread::interrupt);
             }
@@ -145,10 +163,34 @@ public class SimulationManager {
         return new Status(client != null && client.isConnected(), broker, states, entries, algorithmTasks.size(), loopStatus());
     }
 
+    public boolean isConnected() {
+        MqttAsyncClient mqtt = client;
+        return mqtt != null && mqtt.isConnected();
+    }
+
+    public void addDisconnectHook(Runnable hook) {
+        if (hook != null) {
+            disconnectHooks.add(hook);
+        }
+    }
+
+    public void addStopAllHook(Runnable hook) {
+        if (hook != null) {
+            stopAllHooks.add(hook);
+        }
+    }
+
     @PreDestroy
     public synchronized void disconnect() throws Exception {
         stop(List.of());
         stopLoop();
+        for (Runnable hook : disconnectHooks) {
+            try {
+                hook.run();
+            } catch (Exception ignored) {
+                // Ensure MQTT disconnect proceeds even if a listener fails.
+            }
+        }
         algorithmTasks.forEach(Thread::interrupt);
         for (Job j : jobs.values()) if (j.thread.isAlive()) j.thread.join(1500);
         for (Thread t : List.copyOf(algorithmTasks)) t.join(1500);
@@ -181,30 +223,56 @@ public class SimulationManager {
         long ts = resolveTimestamp(req.ts());
         List<Packet> packets = algorithms.buildAllPackets(req, ts);
         List<String> topics = new ArrayList<>();
-        int totalGroups = 0, jxCount = 0, gyCount = 0;
-        Set<String> devices = new HashSet<>();
+        int totalGroups = 0, jxCount = 0, gyCount = 0, controlCount = 0;
+        Set<String> scopes = new HashSet<>();
 
         for (Packet p : packets) {
             topics.add(p.topic());
-            if (p.payload() instanceof List<?> devList) {
-                for (Object devObj : devList) {
-                    if (devObj instanceof Map<?, ?> devMap) {
-                        devices.add(String.valueOf(devMap.get("deviceCode")));
-                        if (devMap.get("components") instanceof List<?> comps) {
-                            totalGroups += comps.size();
-                            if (p.topic().contains("/jx/")) jxCount += comps.size();
-                            else if (p.topic().contains("/gy/")) gyCount += comps.size();
-                        }
-                    }
-                }
+            int count = countPacketComponents(p, scopes);
+            if (p.topic().contains("/jx/")) {
+                jxCount += count;
+                totalGroups += count;
+            } else if (p.topic().contains("/gy/")) {
+                gyCount += count;
+                totalGroups += count;
+            } else if (p.topic().contains("/control/")) {
+                controlCount += count;
+                totalGroups += count;
             }
-            client.publish(p.topic(), mapper.writeValueAsBytes(p.payload()), 1, false).waitForCompletion(5000);
+            byte[] encoded = mapper.writeValueAsBytes(p.payload());
+            if (encoded.length > MAX_ALGORITHM_BYTES) {
+                throw new IllegalArgumentException("算法报文超过 1 MiB 限制 (" + encoded.length + " bytes): " + p.topic());
+            }
+            client.publish(p.topic(), encoded, 1, false).waitForCompletion(5000);
             algorithmPacketsSent.incrementAndGet();
         }
         algorithmGroupsSent.addAndGet(totalGroups);
         algorithmLastTs = ts;
-        log("", "info", "已向 Broker 推送算法结果: " + totalGroups + " 组部件 (" + packets.size() + " 工业报文: " + String.join(", ", topics) + ")");
-        return new PushAllReceipt(ts, totalGroups, jxCount, gyCount, devices.size(), topics, packets, "confirmed");
+        log("", "info", "已向 Broker 推送算法结果: " + totalGroups + " 组对象 (" + packets.size() + " 工业报文: " + String.join(", ", topics) + ")");
+        return new PushAllReceipt(ts, totalGroups, jxCount, gyCount, controlCount, scopes.size(), topics, packets, "confirmed");
+    }
+
+    private static int countPacketComponents(Packet p, Set<String> scopes) {
+        if (!(p.payload() instanceof Map<?, ?> rootMap)) return 0;
+        if (p.topic().contains("/control/")) {
+            if (rootMap.get("process_ctrl") instanceof Map<?, ?> ctrlMap) {
+                if (scopes != null) scopes.add("FTGT");
+                return ctrlMap.size();
+            }
+            return 0;
+        }
+        int count = 0;
+        for (var entry : rootMap.entrySet()) {
+            if (scopes != null) scopes.add(String.valueOf(entry.getKey()));
+            if (entry.getValue() instanceof Map<?, ?> compMap) {
+                for (var compKey : compMap.keySet()) {
+                    if (!"feature_importance".equals(String.valueOf(compKey))) {
+                        count++;
+                    }
+                }
+            }
+        }
+        return count;
     }
 
     public List<Packet> previewAll(PushAllReq req) {
@@ -217,14 +285,31 @@ public class SimulationManager {
         stopLoop();
         algorithmJxIntervalMs = req.jxIntervalMs() != null && req.jxIntervalMs() > 0 ? req.jxIntervalMs() : 1000;
         algorithmGyIntervalMs = req.gyIntervalMs() != null && req.gyIntervalMs() > 0 ? req.gyIntervalMs() : 50;
+        algorithmControlIntervalMs = req.controlIntervalMs() != null && req.controlIntervalMs() > 0 ? req.controlIntervalMs() : 1000;
         algorithmLoopIntervalMs = req.intervalMs() > 0 ? req.intervalMs() : algorithmJxIntervalMs;
         algorithmLoopRunning.set(true);
         algorithmLastError = "";
         final long loopStartTimeMs = System.currentTimeMillis();
+        final boolean includeControl = req.includeControl() == null || req.includeControl();
 
-        // 1. 机械算法推流 (基于板卡测点，默认 1000ms / 1s 一次)
-        algorithmLoopThreadJx = Thread.ofVirtual().name("algo-loop-jx").unstarted(() -> {
-            long intervalNs = algorithmJxIntervalMs * 1_000_000L;
+        algorithmLoopThreadJx = createAlgoLoopTrack("algo-loop-jx", "jx", algorithmJxIntervalMs, req, loopStartTimeMs);
+        algorithmLoopThreadGy = createAlgoLoopTrack("algo-loop-gy", "gy", algorithmGyIntervalMs, req, loopStartTimeMs);
+        algorithmLoopThreadJx.start();
+        algorithmLoopThreadGy.start();
+
+        if (includeControl) {
+            algorithmLoopThreadControl = createAlgoLoopTrack("algo-loop-control", "control", algorithmControlIntervalMs, req, loopStartTimeMs);
+            algorithmLoopThreadControl.start();
+        }
+
+        log("", "info", "启动全量算法持续推流 (机械 " + algorithmJxIntervalMs + "ms + 工艺 " + algorithmGyIntervalMs + "ms"
+                + (includeControl ? " + 智能调控 " + algorithmControlIntervalMs + "ms" : "") + ")");
+        return loopStatus();
+    }
+
+    private Thread createAlgoLoopTrack(String threadName, String mode, int intervalMs, LoopReq req, long loopStartTimeMs) {
+        return Thread.ofVirtual().name(threadName).unstarted(() -> {
+            long intervalNs = intervalMs * 1_000_000L;
             long deadline = System.nanoTime();
             while (algorithmLoopRunning.get() && !Thread.currentThread().isInterrupted()) {
                 try {
@@ -236,22 +321,23 @@ public class SimulationManager {
                     }
                     long ts = currentMicroseconds();
                     long elapsedSec = (System.currentTimeMillis() - loopStartTimeMs) / 1000L;
-                    PushAllReq pushReq = new PushAllReq(req.catalogId(), req.producerCode(), "jx", null, null, null,
-                            req.healthState(), req.faultAlarmFlag(), req.jxScore(), req.gyScore(),
-                            req.scenario(), req.addNoise() == null || req.addNoise(), ts, req.faults());
+                    PushAllReq pushReq = new PushAllReq(
+                            req.catalogId(), req.producerCode(), mode, null, null, null, null,
+                            req.healthState(), req.faultAlarmFlag(), req.jxScore(), req.dqScore(), req.gyScore(),
+                            req.scenario(), req.addNoise() == null || req.addNoise(),
+                            req.includeCorrelation(), req.includeImportance(), req.control(), ts, req.faults()
+                    );
                     List<Packet> packets = algorithms.buildAllPackets(pushReq, ts, elapsedSec);
                     int count = 0;
                     for (Packet p : packets) {
                         if (!algorithmLoopRunning.get() || Thread.currentThread().isInterrupted()) break;
-                        mqtt.publish(p.topic(), mapper.writeValueAsBytes(p.payload()), 1, false).waitForCompletion(5000);
-                        algorithmPacketsSent.incrementAndGet();
-                        if (p.payload() instanceof List<?> devList) {
-                            for (Object devObj : devList) {
-                                if (devObj instanceof Map<?, ?> devMap && devMap.get("components") instanceof List<?> comps) {
-                                    count += comps.size();
-                                }
-                            }
+                        byte[] encoded = mapper.writeValueAsBytes(p.payload());
+                        if (encoded.length > MAX_ALGORITHM_BYTES) {
+                            throw new IllegalArgumentException("算法报文超过 1 MiB 限制 (" + encoded.length + " bytes): " + p.topic());
                         }
+                        mqtt.publish(p.topic(), encoded, 1, false).waitForCompletion(5000);
+                        algorithmPacketsSent.incrementAndGet();
+                        count += countPacketComponents(p, null);
                     }
                     algorithmGroupsSent.addAndGet(count);
                     algorithmLastTs = ts;
@@ -265,63 +351,11 @@ public class SimulationManager {
                     Thread.currentThread().interrupt();
                     break;
                 } catch (Exception e) {
-                    algorithmLastError = e.getMessage() != null ? e.getMessage() : "机械算法持续推流异常";
+                    algorithmLastError = e.getMessage() != null ? e.getMessage() : (mode + " 算法持续推流异常");
                     try { Thread.sleep(1000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
                 }
             }
         });
-
-        // 2. 工艺算法推流 (基于 PLC 测点，默认 50ms 一次)
-        algorithmLoopThreadGy = Thread.ofVirtual().name("algo-loop-gy").unstarted(() -> {
-            long intervalNs = algorithmGyIntervalMs * 1_000_000L;
-            long deadline = System.nanoTime();
-            while (algorithmLoopRunning.get() && !Thread.currentThread().isInterrupted()) {
-                try {
-                    MqttAsyncClient mqtt = client;
-                    if (mqtt == null || !mqtt.isConnected()) {
-                        Thread.sleep(1000);
-                        continue;
-                    }
-                    long ts = currentMicroseconds();
-                    long elapsedSec = (System.currentTimeMillis() - loopStartTimeMs) / 1000L;
-                    PushAllReq pushReq = new PushAllReq(req.catalogId(), req.producerCode(), "gy", null, null, null,
-                            req.healthState(), req.faultAlarmFlag(), req.jxScore(), req.gyScore(),
-                            req.scenario(), req.addNoise() == null || req.addNoise(), ts, req.faults());
-                    List<Packet> packets = algorithms.buildAllPackets(pushReq, ts, elapsedSec);
-                    int count = 0;
-                    for (Packet p : packets) {
-                        if (!algorithmLoopRunning.get() || Thread.currentThread().isInterrupted()) break;
-                        mqtt.publish(p.topic(), mapper.writeValueAsBytes(p.payload()), 1, false).waitForCompletion(5000);
-                        algorithmPacketsSent.incrementAndGet();
-                        if (p.payload() instanceof List<?> devList) {
-                            for (Object devObj : devList) {
-                                if (devObj instanceof Map<?, ?> devMap && devMap.get("components") instanceof List<?> comps) {
-                                    count += comps.size();
-                                }
-                            }
-                        }
-                    }
-                    algorithmGroupsSent.addAndGet(count);
-                    algorithmLastTs = ts;
-
-                    deadline += intervalNs;
-                    long waitNs = deadline - System.nanoTime();
-                    if (waitNs > 0) Thread.sleep(waitNs / 1_000_000, (int) (waitNs % 1_000_000));
-                    else deadline = System.nanoTime();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    break;
-                } catch (Exception e) {
-                    algorithmLastError = e.getMessage() != null ? e.getMessage() : "工艺算法持续推流异常";
-                    try { Thread.sleep(1000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
-                }
-            }
-        });
-
-        algorithmLoopThreadJx.start();
-        algorithmLoopThreadGy.start();
-        log("", "info", "启动全量算法持续推流 (机械 " + algorithmJxIntervalMs + "ms 板卡源 + 工艺 " + algorithmGyIntervalMs + "ms PLC源)");
-        return loopStatus();
     }
 
     public synchronized LoopStatus stopLoop() {
@@ -334,6 +368,10 @@ public class SimulationManager {
             algorithmLoopThreadGy.interrupt();
             algorithmLoopThreadGy = null;
         }
+        if (algorithmLoopThreadControl != null) {
+            algorithmLoopThreadControl.interrupt();
+            algorithmLoopThreadControl = null;
+        }
         if (wasRunning) {
             log("", "info", "全量算法持续推流已停止");
         }
@@ -341,7 +379,9 @@ public class SimulationManager {
     }
 
     public LoopStatus loopStatus() {
-        return new LoopStatus(algorithmLoopRunning.get(), algorithmLoopIntervalMs, algorithmJxIntervalMs, algorithmGyIntervalMs, algorithmPacketsSent.get(), algorithmGroupsSent.get(), algorithmLastTs, algorithmLastError);
+        return new LoopStatus(algorithmLoopRunning.get(), algorithmLoopIntervalMs, algorithmJxIntervalMs,
+                algorithmGyIntervalMs, algorithmControlIntervalMs, algorithmPacketsSent.get(),
+                algorithmGroupsSent.get(), algorithmLastTs, algorithmLastError);
     }
 
     private Batch remember(RunReq req,Packet packet,byte[] bytes) {
@@ -370,7 +410,9 @@ public class SimulationManager {
                 for(Packet p:packets){
                     if(Thread.currentThread().isInterrupted() || owner!=null&&owner.cancelled)throw new InterruptedException();
                     MqttAsyncClient mqtt=client;if(mqtt==null||!mqtt.isConnected())throw new IllegalStateException("MQTT 已断开，算法任务未自动重试");
-                    mqtt.publish(p.topic(),mapper.writeValueAsBytes(p.payload()),1,false).waitForCompletion(5000);
+                    byte[] encoded = mapper.writeValueAsBytes(p.payload());
+                    if (encoded.length > MAX_ALGORITHM_BYTES) throw new IllegalArgumentException("算法报文超过 1 MiB 限制 (" + encoded.length + " bytes)");
+                    mqtt.publish(p.topic(),encoded,1,false).waitForCompletion(5000);
                     batch.feature = true; batch.diag = true;
                 }
                 batch.state="confirmed";log(batch.code,"info","算法 Broker 确认，来源 ts="+batch.ts);
@@ -385,6 +427,31 @@ public class SimulationManager {
         volatile boolean feature,diag;volatile String state="raw-confirmed",error="";
         Batch(String id,String code,long ts,int samples,List<String> fields,byte[] raw){this.id=id;this.code=code;this.ts=ts;this.samples=samples;this.fields=fields;this.raw=raw;}
         BatchInfo info(){return new BatchInfo(id,code,ts,createdAt,samples,fields,feature,diag,state,error);}
+    }
+
+    public int publishRawJson(String topic, JsonNode payload, int maxBytes, String logTag) throws Exception {
+        MqttAsyncClient mqtt = client;
+        if (mqtt == null || !mqtt.isConnected()) {
+            throw new IllegalArgumentException("请先连接 MQTT");
+        }
+        if (topic == null || topic.isBlank() || topic.contains("+") || topic.contains("#") || topic.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("MQTT Topic 无效");
+        }
+        if (payload == null || payload.isNull()) {
+            throw new IllegalArgumentException("报文内容不能为空");
+        }
+        byte[] encoded = mapper.writeValueAsBytes(payload);
+        if (maxBytes > 0 && encoded.length > maxBytes) {
+            throw new IllegalArgumentException("报文超过大小限制 (" + encoded.length + " / " + maxBytes + " bytes)");
+        }
+        mqtt.publish(topic, encoded, 1, false).waitForCompletion(5000);
+        if (topic.contains("/algorithm/")) {
+            algorithmPacketsSent.incrementAndGet();
+            algorithmLastTs = currentMicroseconds();
+        }
+        String tag = (logTag != null && !logTag.isBlank()) ? logTag : "custom";
+        log(tag, "info", "已发布指定 JSON 报文 -> " + topic + " (" + encoded.length + " bytes, QoS 1 / retain=false)");
+        return encoded.length;
     }
 
     private void log(String code, String level, String message) {

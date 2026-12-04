@@ -65,10 +65,38 @@ class WorkbenchTest {
         var ex = assertThrows(IllegalArgumentException.class, () -> generator.validate(excessDaq));
         assertTrue(ex.getMessage().contains("64"));
 
-        List<Signal> signals118 = new ArrayList<>();
-        for (int i = 0; i < 118; i++) signals118.add(signal("PLC_SIG_" + i));
-        RunReq plc118 = new RunReq("PLC_FLOOR_02", "plc", 1, 50000, 500, 0, 0, req("X", "plc", 0).topicTemplate(), signals118);
-        assertDoesNotThrow(() -> generator.validate(plc118));
+        List<Signal> signals410 = new ArrayList<>();
+        for (int i = 0; i < 410; i++) signals410.add(signal("PLC_SIG_" + i));
+        RunReq plcMain410 = new RunReq("PLC_MAIN", "plc", 1, 50000, 500, 0, 1, "process/v1/collector/{collectorCode}/telemetry/up", signals410);
+        assertDoesNotThrow(() -> generator.validate(plcMain410));
+        Packet plcPacket = generator.generate(plcMain410, 1795763148546158L, 0);
+        assertEquals("process/v1/collector/PLC_MAIN/telemetry/up", plcPacket.topic());
+        assertEquals(410, ((List<?>) map(plcPacket).get("fields")).size());
+        assertEquals(410, ((List<?>) map(plcPacket).get("values")).size());
+        assertFalse(map(plcPacket).containsKey("interval"));
+        assertFalse(map(plcPacket).containsKey("tsMode"));
+    }
+    @Test void plcMain410PointsPublishesOverRealMqttWire() throws Exception {
+        List<Signal> signals410 = new ArrayList<>();
+        for (int i = 0; i < 410; i++) signals410.add(signal("PLC_PT_" + i));
+        RunReq plcMain = new RunReq("PLC_MAIN", "plc", 1, 50000, 500, 0, 1, "process/v1/collector/{collectorCode}/telemetry/up", signals410);
+        try (FakeBroker broker = new FakeBroker()) {
+            SimulationManager manager = new SimulationManager(generator, mapper, new AlgorithmManager(new PlatformManager(mapper)));
+            try {
+                manager.connect(new BrokerReq("127.0.0.1", broker.port(), "", "", false));
+                manager.start(List.of(plcMain));
+                await(() -> manager.status().runs().size() == 1 && manager.status().runs().getFirst().state().equals("stopped"));
+                assertEquals(1, broker.packets.size());
+                var payload = mapper.readTree(broker.packets.getFirst());
+                assertEquals(410, payload.path("fields").size());
+                assertEquals(410, payload.path("values").size());
+                assertEquals(1, payload.path("timestamps").size());
+                assertTrue(payload.path("interval").isMissingNode());
+                assertTrue(payload.path("tsMode").isMissingNode());
+            } finally {
+                manager.disconnect();
+            }
+        }
     }
     @Test void customDevSamplingPointsAllowedForDaqAndPlc() {
         // 10kHz DAQ: 10 points per packet, 1000ms publish

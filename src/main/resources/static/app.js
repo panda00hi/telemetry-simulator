@@ -62,25 +62,33 @@ for (const p of projects) {
   if (p.broker) {
     if (!p.broker.username || p.broker.username === 'mock') p.broker.username = 'wd-process';
   }
-  // 彻底剔除已下线的 3 楼 PLC (PLC_FLOOR_03) 及关联残留
-  if (p.assets?.collectors) {
-    p.assets.collectors = p.assets.collectors.filter(c => c.code !== 'PLC_FLOOR_03');
-  }
-  if (p.assets?.points) {
-    p.assets.points = p.assets.points.filter(pt => pt.collectorCode !== 'PLC_FLOOR_03');
+  // 迁移旧版多楼层 PLC (PLC_FLOOR_02..06) 缓存至统一 PLC_MAIN
+  const legacyPlcCodes = new Set(['PLC_FLOOR_02', 'PLC_FLOOR_03', 'PLC_FLOOR_04', 'PLC_FLOOR_05', 'PLC_FLOOR_06']);
+  const hasLegacyPlcCollector = p.assets?.collectors?.some(c => legacyPlcCodes.has(c.code));
+  if (hasLegacyPlcCollector) {
+    // 重置旧资产缓存，启动时自动载入最新 9 流 (8 DAQ + PLC_MAIN) 基线
+    p.assets = null;
   }
   if (Array.isArray(p.selected)) {
-    p.selected = p.selected.filter(code => code !== 'PLC_FLOOR_03');
+    const migratedSelected = [];
+    let addedPlcMain = false;
+    for (const code of p.selected) {
+      if (legacyPlcCodes.has(code)) {
+        if (!addedPlcMain) {
+          migratedSelected.push('PLC_MAIN');
+          addedPlcMain = true;
+        }
+      } else if (!migratedSelected.includes(code)) {
+        migratedSelected.push(code);
+      }
+    }
+    p.selected = migratedSelected;
   }
-  if (p.configs && p.configs['PLC_FLOOR_03']) {
-    delete p.configs['PLC_FLOOR_03'];
-  }
-
-  // 修复历史缓存可能误将 4 楼 PLC (PLC_FLOOR_04) 测点过滤清空的问题：若 4 楼 PLC 测点数为 0，重置资产以重新载入完整生产基线
-  if (p.assets?.collectors?.some(c => c.code === 'PLC_FLOOR_04')) {
-    const p4Points = (p.assets.points || []).filter(pt => pt.collectorCode === 'PLC_FLOOR_04' || pt.collectorId === '10');
-    if (p4Points.length === 0) {
-      p.assets = null;
+  if (p.configs) {
+    for (const legacyCode of legacyPlcCodes) {
+      if (p.configs[legacyCode]) {
+        delete p.configs[legacyCode];
+      }
     }
   }
 
@@ -223,7 +231,13 @@ function points(code) {
 function currentCollector() { return collectors().find(c => c.code === currentCode); }
 function senderCode(code) { return project.configs[code]?.senderCode || code; }
 function running(code) { return runtime.runs.some(r => r.code === senderCode(code) && ['running', 'reconnecting', 'stopping', 'finishing'].includes(r.state)); }
-function anyRunning() { return runtime.runs.some(r => ['running', 'reconnecting', 'stopping', 'finishing'].includes(r.state)) || runtime.pendingAlgorithms > 0; }
+function anyRunning() {
+  const importRunning = window.fieldlabImportLoops?.getStatus?.().runningCount || 0;
+  return runtime.runs.some(r => ['running', 'reconnecting', 'stopping', 'finishing'].includes(r.state))
+    || runtime.pendingAlgorithms > 0
+    || !!(runtime.algoLoop && runtime.algoLoop.running)
+    || importRunning > 0;
+}
 
 function defaultSignal(point, type, index) {
   const code = point.code.toUpperCase();
@@ -339,9 +353,19 @@ function renderProject() {
 }
 
 function renderList() {
+  const allCollectors = collectors();
+  const daqCount = allCollectors.filter(c => c.type === 'daq').length;
+  const plcCount = allCollectors.filter(c => c.type === 'plc').length;
+  const fAll = document.querySelector('[data-filter="all"]');
+  const fDaq = document.querySelector('[data-filter="daq"]');
+  const fPlc = document.querySelector('[data-filter="plc"]');
+  if (fAll) fAll.textContent = `全部 (${allCollectors.length})`;
+  if (fDaq) fDaq.textContent = `DAQ 板卡 (${daqCount})`;
+  if (fPlc) fPlc.textContent = `PLC (${plcCount})`;
+
   const list = filtered();
-  $('collectorCount').textContent = collectors().length;
-  $('totalCollectorsStat').textContent = collectors().length;
+  $('collectorCount').textContent = allCollectors.length;
+  $('totalCollectorsStat').textContent = allCollectors.length;
   $('collectorList').innerHTML = list.length ? list.map(c => {
     const n = points(c.code).length;
     const isRun = running(c.code);
@@ -776,19 +800,23 @@ function updateRuntime() {
   // 实时更新常驻警告横幅 (解决刷新后误以为停止导致磁盘占满的致命问题)
   const alertBanner = $('runningAlertBanner');
   const alertText = $('runningAlertText');
-  const isAlgoLoop = runtime.algoLoop && runtime.algoLoop.running;
+  const isAlgoLoop = !!(runtime.algoLoop && runtime.algoLoop.running);
+  const importRunningCount = window.fieldlabImportLoops?.getStatus?.().runningCount || 0;
+  const anyGlobalActive = active || isAlgoLoop || importRunningCount > 0;
   if (alertBanner && alertText) {
-    if (runningCount > 0 || isAlgoLoop) {
+    if (runningCount > 0 || isAlgoLoop || importRunningCount > 0) {
       alertBanner.hidden = false;
-      let text = '';
-      if (runningCount > 0 && isAlgoLoop) {
-        text = `当前有 ${runningCount} 路采集器高速推流 + 全量算法持续自动推流中（瞬时速率 ${bytes(liveRateBps)}/s，累计已发送 ${bytes(totalBytes)}，Broker 已投递 ${totalPublished} 包）`;
-      } else if (runningCount > 0) {
-        text = `当前有 ${runningCount} 路采集器正在高速推流（瞬时速率 ${bytes(liveRateBps)}/s，累计已发送 ${bytes(totalBytes)}，Broker 已投递 ${totalPublished} 包）`;
-      } else {
-        text = `当前全厂算法正在后台持续自动推流中（推流周期 ${runtime.algoLoop.intervalMs} ms，已推送 ${runtime.algoLoop.packetsSent} 工业报文）`;
+      const parts = [];
+      if (runningCount > 0) {
+        parts.push(`${runningCount} 路采集器高速推流（瞬时速率 ${bytes(liveRateBps)}/s，累计 ${bytes(totalBytes)}，已投递 ${totalPublished} 包）`);
       }
-      alertText.textContent = text;
+      if (isAlgoLoop) {
+        parts.push(`全厂算法持续推流中（周期 ${runtime.algoLoop.intervalMs} ms，已发 ${runtime.algoLoop.packetsSent} 报文）`);
+      }
+      if (importRunningCount > 0) {
+        parts.push(`JSON 回放运行中: ${importRunningCount} 个任务`);
+      }
+      alertText.textContent = '当前: ' + parts.join(' + ');
     } else {
       alertBanner.hidden = true;
     }
@@ -806,18 +834,19 @@ function updateRuntime() {
   });
 
   // 顶部大操作按钮状态演变
+  const totalStopTargets = runningCount + (isAlgoLoop ? 1 : 0) + importRunningCount;
   if (runningCount > 0) {
     $('startSelected').innerHTML = `<span>● 推流中 (<strong id="startCount">${runningCount}</strong>路活跃)</span>`;
     $('startSelected').style.background = '#15803d';
     $('startSelected').disabled = busy || !validSelected.some(c => !running(c));
     $('stopAll').disabled = false;
-    $('stopAll').innerHTML = `<span>⏹ 全部停止 (${runningCount}路)</span>`;
+    $('stopAll').innerHTML = `<span>⏹ 全部停止 (${totalStopTargets}项)</span>`;
   } else {
     $('startSelected').innerHTML = `<span>▶ 启动推流 (<strong id="startCount">${validSelected.length}</strong>)</span>`;
     $('startSelected').style.background = '';
     $('startSelected').disabled = busy || !validSelected.some(c => !running(c));
-    $('stopAll').disabled = !active;
-    $('stopAll').innerHTML = `<span>⏹ 全部停止</span>`;
+    $('stopAll').disabled = !anyGlobalActive;
+    $('stopAll').innerHTML = totalStopTargets > 0 ? `<span>⏹ 全部停止 (${totalStopTargets}项)</span>` : `<span>⏹ 全部停止</span>`;
   }
 
   $('footerStatus').textContent = runningCount ? `${runningCount} 路采集器高速推流中 (${bytes(liveRateBps)}/s)` : runtime.connected ? 'MQTT Broker 已就绪 (mock/mock)' : '等待连接 MQTT Broker';
@@ -1079,9 +1108,9 @@ $('applyPresetBtn').onclick = () => {
       toast('🟡 场景 2: H202 供料戽斗振动异常抬升 (+300%)');
       break;
     case 'v126_leak':
-      const plc02 = collectors().find(c => c.code === 'PLC_FLOOR_02');
+      const plcMain = collectors().find(c => c.code === 'PLC_MAIN') || collectors().find(c => c.type === 'plc');
       const ae200k = collectors().find(c => c.code.includes('CAB05_R02_200K'));
-      const casCollectors = [plc02, ae200k].filter(Boolean);
+      const casCollectors = [plcMain, ae200k].filter(Boolean);
       project.selected = casCollectors.map(c => c.code);
       if (casCollectors.length) currentCode = casCollectors[0].code;
       casCollectors.forEach(c => {
@@ -1091,7 +1120,7 @@ $('applyPresetBtn').onclick = () => {
           if (s.code.includes('AE')) { s.amplitude = 1.8; s.offset = 0.5; }
         });
       });
-      toast('🔴 场景 3: 压空缓冲罐 V126 压力泄漏与声发射告警');
+      toast('🔴 场景 3: 压空缓冲罐 V126 压力泄漏与声发射告警 (PLC_MAIN + CAB05_R02_200K)');
       break;
     case 'plc_loss':
       const plcColls = collectors().filter(c => c.type === 'plc' && points(c.code).length > 0);
@@ -1103,7 +1132,7 @@ $('applyPresetBtn').onclick = () => {
         cfg.jitter = 0.4;
         cfg.publishMs = 2000;
       });
-      toast('⚪ 场景 4: PLC 楼层数据 40% 抖动延迟');
+      toast('⚪ 场景 4: PLC 主控 (PLC_MAIN) 数据 40% 抖动延迟');
       break;
     default:
       toast('请先选择一个预置演练场景');
@@ -1202,15 +1231,15 @@ $('loadAssets').onclick = () => action(async () => {
   } catch (error) {
     assetReadState.set(project.id, 'failed');
     renderAssetState();
-    notice(`主系统 18880 暂未连接 (${error.message})，已为您保留出厂 12 流 507 测点生产基线供正常调测。`);
+    notice(`主系统 18880 暂未连接 (${error.message})，已为您保留出厂 9 流 507 测点生产基线供正常调测。`);
     toast('主系统未连接，继续使用离线生产基线', true);
   }
 }, $('loadAssets'));
 
-/* 载入出厂全量 12 采集流与 507 测点生产基线 */
+/* 载入出厂全量 9 采集流与 507 测点生产基线 */
 async function loadProductionBaseline() {
   action(async () => {
-    notice('正在载入全量 12 采集来源与 507 测点生产基线…');
+    notice('正在载入全量 9 采集来源与 507 测点生产基线…');
     const resp = await fetch('/baseline_assets.json');
     if (!resp.ok) throw new Error('基线文件未找到');
     const data = await resp.json();
@@ -1224,7 +1253,7 @@ async function loadProductionBaseline() {
     for (const c of data.collectors) {
       project.configs[c.code] = config(c.code);
     }
-    // 默认选中拥有物理测点的有效采集器 (8 DAQ + 4 PLC)
+    // 默认选中拥有物理测点的有效采集器 (8 DAQ + 1 PLC_MAIN)
     project.selected = data.collectors.filter(c => points(c.code).length > 0).map(c => c.code);
     currentCode = data.collectors[0].code;
     currentPoint = null;
@@ -1233,7 +1262,9 @@ async function loadProductionBaseline() {
     invalidatePreview();
     renderProject();
     notice('');
-    toast('✅ 12 采集来源 (8 DAQ + 4 PLC) 与 507 物理测点生产基线载入就绪！');
+    const daqCnt = data.collectors.filter(c => c.type === 'daq').length;
+    const plcCnt = data.collectors.filter(c => c.type === 'plc').length;
+    toast(`✅ ${data.collectors.length} 采集来源 (${daqCnt} DAQ + ${plcCnt} PLC) 与 ${data.points.length} 物理测点生产基线载入就绪！`);
     setTimeout(() => {
       if (currentCode && $('previewBtn') && !latestPacket) {
         $('previewBtn').click();
@@ -1485,8 +1516,15 @@ $('stopOne').onclick = () => action(async () => {
 $('stopAll').onclick = () => action(async () => {
   await api('/simulations/stop', { codes: [] });
   try { await api('/algorithms/loop/stop', {}); } catch (ignored) {}
+  try {
+    if (window.fieldlabImportLoops?.stopAll) {
+      await window.fieldlabImportLoops.stopAll();
+    } else {
+      await api('/packets/loops/stop-all', {});
+    }
+  } catch (ignored) {}
   await refreshStatus();
-  toast('已全部停止推流');
+  toast('已全部停止推流（采集器 + 合成算法 + JSON 回放池）');
 }, $('stopAll'));
 
 const bannerStopBtn = $('bannerStopAllBtn');

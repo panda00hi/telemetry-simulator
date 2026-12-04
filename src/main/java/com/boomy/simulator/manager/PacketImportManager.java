@@ -1,0 +1,1218 @@
+package com.boomy.simulator.manager;
+
+import com.boomy.simulator.model.AlgorithmModels.Catalog;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketInspection;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketLoopReq;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketLoopStatus;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketLoopsStatus;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketReceipt;
+import com.boomy.simulator.model.AlgorithmModels.CustomPacketReq;
+import com.boomy.simulator.model.AlgorithmModels.Feature;
+import com.boomy.simulator.model.AlgorithmModels.Group;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+
+@Component
+@RequiredArgsConstructor
+public class PacketImportManager {
+    private static final String DEFAULT_PRODUCER_CODE = "ALGO_SIM";
+    private static final String DEFAULT_RAW_TOPIC_TEMPLATE = "process/v1/collector/{collectorCode}/telemetry/up";
+    private static final Set<String> ALLOWED_KINDS = Set.of("auto", "jx", "gy", "control", "raw_daq", "raw_plc", "custom");
+    private static final Set<String> JX_FEATURE_FIELDS = Set.of(
+            "vib_feature", "current_feature", "voltage_feature", "noise_feature",
+            "ae_feature", "pressure_feature", "temp_feature"
+    );
+    private static final Set<String> JX_INDICATOR_FIELDS = Set.of(
+            "vib_feature", "current_feature", "voltage_feature", "noise_feature",
+            "ae_feature", "pressure_feature", "temp_feature",
+            "jx_score", "dq_score", "correlate_v2v", "correlate_v2v_name_lst",
+            "top10_v2v", "health_state", "fault_alarm_flag", "data_len"
+    );
+    private static final Set<String> REQUIRED_CONTROL_NAMES = Set.of(
+            "PLC_FTGT_AIR_FLOW_SET_1",
+            "PLC_FTGT_SCR_SPD_SET_1",
+            "PLC_FTGT_OPEN_PCT_1",
+            "PLC_FTGT_OPEN_PCT_3"
+    );
+    private static final List<String> PERTURB_FEATURE_FIELDS = List.of(
+            "vib_feature", "current_feature", "voltage_feature", "noise_feature",
+            "ae_feature", "pressure_feature", "temp_feature", "gy_feature"
+    );
+    private static final List<String> PERTURB_SCORE_FIELDS = List.of(
+            "jx_score", "dq_score", "gy_score"
+    );
+    private static final Set<String> CUSTOM_SKIP_KEYS = Set.of(
+            "timestamp", "ts", "timestamps", "id", "state", "flag", "len", "mode", "interval", "seq"
+    );
+
+    private static final String DEFAULT_TASK_ID = "default";
+    private static final int MAX_CONCURRENT_LOOPS = 16;
+    private static final int MAX_TRACKED_LOOPS = 32;
+
+    private final AlgorithmManager algorithms;
+    private final SimulationManager simulation;
+    private final ObjectMapper mapper;
+
+    private final AtomicBoolean hooksRegistered = new AtomicBoolean(false);
+    private final ConcurrentHashMap<String, LoopSlot> loopSlots = new ConcurrentHashMap<>();
+    private final AtomicLong slotSequence = new AtomicLong(0);
+    private final Object loopLifecycleLock = new Object();
+
+    public CustomPacketInspection inspect(CustomPacketReq req) throws Exception {
+        if (req == null || req.payload() == null || req.payload().isNull()) {
+            throw new IllegalArgumentException("报文 JSON 不能为空");
+        }
+        if (!req.payload().isObject() || req.payload().isEmpty()) {
+            throw new IllegalArgumentException("报文根节点必须为非空 JSON 对象");
+        }
+
+        String requestedKind = req.kind() == null || req.kind().isBlank()
+                ? "auto"
+                : req.kind().trim().toLowerCase(Locale.ROOT);
+        if (!ALLOWED_KINDS.contains(requestedKind)) {
+            throw new IllegalArgumentException("不支持的报文类型: " + req.kind());
+        }
+
+        ObjectNode working = (ObjectNode) req.payload().deepCopy();
+        String detectedKind = "auto".equals(requestedKind) ? detectKind(working) : requestedKind;
+        String topic = resolveTopic(detectedKind, req);
+        int maxBytes = isAlgorithmKind(detectedKind)
+                ? SimulationManager.MAX_ALGORITHM_BYTES
+                : SimulationManager.MAX_RAW_BYTES;
+
+        boolean rewrite = req.rewriteTimestamp() == null || req.rewriteTimestamp();
+        long nowUs = SimulationManager.currentMicroseconds();
+        boolean rewritten = rewrite && refreshTimestamps(detectedKind, working, nowUs);
+        Long timestampUs = extractTimestamp(detectedKind, working);
+
+        byte[] encoded = mapper.writeValueAsBytes(working);
+        if (encoded.length > maxBytes) {
+            throw new IllegalArgumentException("报文超过大小限制 (" + encoded.length + " / " + maxBytes + " bytes)");
+        }
+
+        List<String> subsystems = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+        int[] counts = validateAndAnalyze(detectedKind, working, subsystems, warnings);
+
+        return new CustomPacketInspection(
+                detectedKind,
+                topic,
+                encoded.length,
+                maxBytes,
+                timestampUs,
+                rewritten,
+                List.copyOf(subsystems),
+                counts[0],
+                counts[1],
+                List.copyOf(warnings),
+                working
+        );
+    }
+
+    public CustomPacketReceipt publish(CustomPacketReq req) throws Exception {
+        CustomPacketInspection inspected = inspect(req);
+        int bytes = simulation.publishRawJson(
+                inspected.topic(),
+                inspected.payload(),
+                inspected.maxBytes(),
+                inspected.detectedKind()
+        );
+        return new CustomPacketReceipt(
+                inspected.detectedKind(),
+                inspected.topic(),
+                bytes,
+                inspected.timestampUs(),
+                inspected.rewrittenTimestamp(),
+                inspected.subsystems(),
+                inspected.componentCount(),
+                inspected.featureGroupCount(),
+                inspected.warnings(),
+                inspected.payload(),
+                "confirmed"
+        );
+    }
+
+    public CustomPacketLoopStatus startLoop(CustomPacketLoopReq req) throws Exception {
+        if (req == null) {
+            throw new IllegalArgumentException("持续发送配置不能为空");
+        }
+        String taskId = normalizeTaskId(req.taskId());
+        int intervalMs = req.intervalMs() != null ? req.intervalMs() : 1000;
+        if (intervalMs < 50 || intervalMs > 60000) {
+            throw new IllegalArgumentException("发送间隔 intervalMs 须在 50～60000 ms 之间");
+        }
+        double jitterPct = req.jitterPct() != null ? req.jitterPct() : 2.0;
+        if (Double.isNaN(jitterPct) || Double.isInfinite(jitterPct) || jitterPct < 0.0 || jitterPct > 50.0) {
+            throw new IllegalArgumentException("微调幅度 jitterPct 须在 0.0～50.0% 之间");
+        }
+        Integer maxCount = (req.maxCount() != null && req.maxCount() > 0) ? req.maxCount() : null;
+
+        if (!simulation.isConnected()) {
+            throw new IllegalArgumentException("请先连接 MQTT");
+        }
+
+        CustomPacketInspection inspected = inspect(new CustomPacketReq(
+                req.kind(),
+                req.topic(),
+                req.producerCode(),
+                req.collectorCode(),
+                req.topicTemplate(),
+                req.rewriteTimestamp(),
+                req.fileName(),
+                req.payload()
+        ));
+
+        if (hooksRegistered.compareAndSet(false, true)) {
+            simulation.addDisconnectHook(this::stopAllLoops);
+            simulation.addStopAllHook(this::stopAllLoops);
+        }
+
+        final ObjectNode baseline = (ObjectNode) req.payload().deepCopy();
+        final String detectedKind = inspected.detectedKind();
+        final String topic = inspected.topic();
+        final int maxBytes = inspected.maxBytes();
+        final boolean rewrite = req.rewriteTimestamp() == null || req.rewriteTimestamp();
+        final String fileName = req.fileName() != null ? req.fileName() : "";
+
+        LoopSlot existing = loopSlots.get(taskId);
+        if (existing != null) {
+            stopSlot(existing);
+        }
+
+        LoopSlot slot;
+        synchronized (loopLifecycleLock) {
+            LoopSlot current = loopSlots.get(taskId);
+            long otherRunning = loopSlots.values().stream()
+                    .filter(s -> s != current && s.running.get())
+                    .count();
+            if (otherRunning >= MAX_CONCURRENT_LOOPS) {
+                throw new IllegalArgumentException("最多同时运行 " + MAX_CONCURRENT_LOOPS + " 个持续发送任务");
+            }
+            slot = current != null ? current : loopSlots.computeIfAbsent(taskId, id -> new LoopSlot(id, slotSequence.incrementAndGet()));
+            synchronized (slot) {
+                slot.detectedKind = detectedKind;
+                slot.topic = topic;
+                slot.fileName = fileName;
+                slot.intervalMs = intervalMs;
+                slot.jitterPct = jitterPct;
+                slot.maxCount = maxCount;
+                slot.sentCount.set(0);
+                slot.failedCount.set(0);
+                slot.lastSentAt = null;
+                slot.lastTimestampUs = null;
+                slot.lastBytes = 0;
+                slot.lastError = "";
+                slot.lastPayload = null;
+                slot.running.set(true);
+
+                final LoopSlot activeSlot = slot;
+                final Thread worker = Thread.ofVirtual().name("custom-packet-loop-" + taskId).unstarted(() -> {
+                    long lastTs = 0L;
+                    try {
+                        while (activeSlot.running.get() && !Thread.currentThread().isInterrupted()) {
+                            if (maxCount != null && activeSlot.sentCount.get() >= maxCount) {
+                                break;
+                            }
+                            try {
+                                if (!simulation.isConnected()) {
+                                    activeSlot.failedCount.incrementAndGet();
+                                    activeSlot.lastError = "MQTT 已断开";
+                                    Thread.sleep(Math.min(intervalMs, 1000));
+                                    continue;
+                                }
+                                ObjectNode tickPayload = baseline.deepCopy();
+                                if (jitterPct > 0.0) {
+                                    perturbPayload(detectedKind, tickPayload, jitterPct);
+                                }
+                                if (rewrite) {
+                                    long nowUs = SimulationManager.currentMicroseconds();
+                                    if (nowUs <= lastTs) {
+                                        nowUs = lastTs + 1;
+                                    }
+                                    lastTs = nowUs;
+                                    refreshTimestamps(detectedKind, tickPayload, nowUs);
+                                }
+                                Long tsUs = extractTimestamp(detectedKind, tickPayload);
+                                int bytes = simulation.publishRawJson(topic, tickPayload, maxBytes, detectedKind);
+                                long sent = activeSlot.sentCount.incrementAndGet();
+                                activeSlot.lastSentAt = System.currentTimeMillis();
+                                activeSlot.lastTimestampUs = tsUs;
+                                activeSlot.lastBytes = bytes;
+                                activeSlot.lastError = "";
+                                activeSlot.lastPayload = tickPayload;
+                                if (maxCount != null && sent >= maxCount) {
+                                    break;
+                                }
+                            } catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                break;
+                            } catch (Exception ex) {
+                                if (!activeSlot.running.get() || Thread.currentThread().isInterrupted()) {
+                                    break;
+                                }
+                                activeSlot.failedCount.incrementAndGet();
+                                activeSlot.lastError = ex.getMessage() != null ? ex.getMessage() : "持续发送异常";
+                            }
+                            if (!activeSlot.running.get() || Thread.currentThread().isInterrupted()) {
+                                break;
+                            }
+                            Thread.sleep(intervalMs);
+                        }
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                    } finally {
+                        synchronized (activeSlot) {
+                            if (activeSlot.thread == Thread.currentThread()) {
+                                activeSlot.running.set(false);
+                                activeSlot.thread = null;
+                            }
+                        }
+                    }
+                });
+                slot.thread = worker;
+                worker.start();
+            }
+            pruneStoppedSlots();
+        }
+        return slot.snapshot();
+    }
+
+    public CustomPacketLoopStatus stopLoop() {
+        return stopLoop(null);
+    }
+
+    public CustomPacketLoopStatus stopLoop(String taskId) {
+        if (taskId == null || taskId.isBlank()) {
+            stopAllLoops();
+            return loopStatus();
+        }
+        String normalized = normalizeTaskId(taskId);
+        LoopSlot slot = loopSlots.get(normalized);
+        if (slot == null) {
+            return emptyLoopStatus(normalized);
+        }
+        stopSlot(slot);
+        return slot.snapshot();
+    }
+
+    @PreDestroy
+    public CustomPacketLoopsStatus stopAllLoops() {
+        List<Thread> toJoin = new ArrayList<>();
+        for (LoopSlot slot : loopSlots.values()) {
+            Thread t;
+            synchronized (slot) {
+                slot.running.set(false);
+                t = slot.thread;
+                slot.thread = null;
+            }
+            if (t != null) {
+                t.interrupt();
+                toJoin.add(t);
+            }
+        }
+        for (Thread t : toJoin) {
+            if (t != Thread.currentThread()) {
+                try {
+                    t.join(1500);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
+        return loopsStatus();
+    }
+
+    public CustomPacketLoopStatus loopStatus() {
+        LoopSlot defaultSlot = loopSlots.get(DEFAULT_TASK_ID);
+        if (defaultSlot != null) {
+            return defaultSlot.snapshot();
+        }
+        LoopSlot firstRunning = loopSlots.values().stream()
+                .filter(s -> s.running.get())
+                .min(Comparator.comparingLong(s -> s.order))
+                .orElse(null);
+        if (firstRunning != null) {
+            return firstRunning.snapshot();
+        }
+        LoopSlot latest = loopSlots.values().stream()
+                .max(Comparator.comparingLong(s -> s.order))
+                .orElse(null);
+        return latest != null ? latest.snapshot() : emptyLoopStatus(DEFAULT_TASK_ID);
+    }
+
+    public CustomPacketLoopStatus loopStatus(String taskId) {
+        String normalized = normalizeTaskId(taskId);
+        LoopSlot slot = loopSlots.get(normalized);
+        return slot != null ? slot.snapshot() : emptyLoopStatus(normalized);
+    }
+
+    public CustomPacketLoopsStatus loopsStatus() {
+        List<CustomPacketLoopStatus> tasks = loopSlots.values().stream()
+                .sorted(Comparator.comparingLong(s -> s.order))
+                .limit(MAX_TRACKED_LOOPS)
+                .map(LoopSlot::snapshot)
+                .toList();
+        int runningCount = (int) tasks.stream().filter(CustomPacketLoopStatus::running).count();
+        return new CustomPacketLoopsStatus(runningCount, tasks);
+    }
+
+    private void stopSlot(LoopSlot slot) {
+        Thread t;
+        synchronized (slot) {
+            slot.running.set(false);
+            t = slot.thread;
+            slot.thread = null;
+        }
+        if (t != null) {
+            t.interrupt();
+            if (t != Thread.currentThread()) {
+                try {
+                    t.join(1500);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
+    }
+
+    private void pruneStoppedSlots() {
+        if (loopSlots.size() <= MAX_TRACKED_LOOPS) {
+            return;
+        }
+        List<LoopSlot> stoppedOldestFirst = loopSlots.values().stream()
+                .filter(s -> !s.running.get())
+                .sorted(Comparator.comparingLong(s -> s.order))
+                .toList();
+        int excess = loopSlots.size() - MAX_TRACKED_LOOPS;
+        for (int i = 0; i < stoppedOldestFirst.size() && excess > 0; i++) {
+            LoopSlot candidate = stoppedOldestFirst.get(i);
+            if (!candidate.running.get() && loopSlots.remove(candidate.taskId, candidate)) {
+                excess--;
+            }
+        }
+    }
+
+    private static String normalizeTaskId(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return DEFAULT_TASK_ID;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.length() > 64 || trimmed.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("taskId 长度须在 1～64 个字符之间且不含非法字符");
+        }
+        return trimmed;
+    }
+
+    private static CustomPacketLoopStatus emptyLoopStatus(String taskId) {
+        return new CustomPacketLoopStatus(
+                taskId, false, "", "", "", 1000, 2.0, null, 0L, 0L, null, null, 0, "", null
+        );
+    }
+
+    private static final class LoopSlot {
+        final String taskId;
+        final long order;
+        final AtomicBoolean running = new AtomicBoolean(false);
+        volatile Thread thread;
+        volatile String detectedKind = "";
+        volatile String topic = "";
+        volatile String fileName = "";
+        volatile int intervalMs = 1000;
+        volatile double jitterPct = 2.0;
+        volatile Integer maxCount = null;
+        final AtomicLong sentCount = new AtomicLong(0);
+        final AtomicLong failedCount = new AtomicLong(0);
+        volatile Long lastSentAt = null;
+        volatile Long lastTimestampUs = null;
+        volatile int lastBytes = 0;
+        volatile String lastError = "";
+        volatile JsonNode lastPayload = null;
+
+        LoopSlot(String taskId, long order) {
+            this.taskId = taskId;
+            this.order = order;
+        }
+
+        CustomPacketLoopStatus snapshot() {
+            return new CustomPacketLoopStatus(
+                    taskId,
+                    running.get(),
+                    detectedKind,
+                    topic,
+                    fileName,
+                    intervalMs,
+                    jitterPct,
+                    maxCount,
+                    sentCount.get(),
+                    failedCount.get(),
+                    lastSentAt,
+                    lastTimestampUs,
+                    lastBytes,
+                    lastError,
+                    lastPayload
+            );
+        }
+    }
+
+    void perturbPayload(String kind, ObjectNode root, double jitterPct) {
+        if (root == null || jitterPct <= 0.0) {
+            return;
+        }
+        double p = jitterPct / 100.0;
+        switch (kind) {
+            case "jx", "gy" -> perturbAlgorithmTree(root, p);
+            case "control" -> perturbControl(root, p);
+            case "raw_daq", "raw_plc" -> perturbRawValues(root, p);
+            default -> perturbCustomNode(root, p);
+        }
+    }
+
+    private void perturbAlgorithmTree(ObjectNode root, double p) {
+        Iterator<Map.Entry<String, JsonNode>> subIt = root.fields();
+        while (subIt.hasNext()) {
+            JsonNode subVal = subIt.next().getValue();
+            if (!(subVal instanceof ObjectNode subObj)) continue;
+            Iterator<Map.Entry<String, JsonNode>> compIt = subObj.fields();
+            while (compIt.hasNext()) {
+                Map.Entry<String, JsonNode> compEntry = compIt.next();
+                if (!(compEntry.getValue() instanceof ObjectNode compObj)) continue;
+                if ("feature_importance".equals(compEntry.getKey())) {
+                    perturbFeatureImportance(compObj, p);
+                    continue;
+                }
+                perturbAlgorithmComponent(compObj, p);
+            }
+        }
+    }
+
+    private void perturbAlgorithmComponent(ObjectNode compObj, double p) {
+        for (String field : PERTURB_FEATURE_FIELDS) {
+            JsonNode node = compObj.get(field);
+            if (!(node instanceof ArrayNode arr)) continue;
+            for (int i = 0; i < arr.size(); i++) {
+                JsonNode el = arr.get(i);
+                if (el != null && el.isNumber()) {
+                    arr.set(i, perturbScalar4(el.asDouble(), p));
+                }
+            }
+        }
+        for (String scoreField : PERTURB_SCORE_FIELDS) {
+            JsonNode sc = compObj.get(scoreField);
+            if (sc != null && sc.isNumber()) {
+                double base = sc.asDouble();
+                if (Math.abs(base) > 1e-9) {
+                    double next = clamp(base * (1.0 + uniform(p)), 0.0, 100.0);
+                    compObj.put(scoreField, round4(next));
+                }
+            }
+        }
+        JsonNode corrNode = compObj.get("correlate_v2v");
+        if (corrNode instanceof ArrayNode matrix && !matrix.isEmpty()) {
+            int n = matrix.size();
+            boolean validSquare = true;
+            for (int i = 0; i < n; i++) {
+                JsonNode row = matrix.get(i);
+                if (!(row instanceof ArrayNode rowArr) || rowArr.size() != n) {
+                    validSquare = false;
+                    break;
+                }
+            }
+            if (validSquare) {
+                for (int i = 0; i < n; i++) {
+                    ArrayNode rowI = (ArrayNode) matrix.get(i);
+                    rowI.set(i, 1.0);
+                    for (int j = i + 1; j < n; j++) {
+                        ArrayNode rowJ = (ArrayNode) matrix.get(j);
+                        JsonNode cell = rowI.get(j);
+                        if (cell != null && cell.isNumber()) {
+                            double next = round4(clamp(cell.asDouble() + uniform(p) * 0.5, -1.0, 1.0));
+                            rowI.set(j, next);
+                            rowJ.set(i, next);
+                        }
+                    }
+                }
+                JsonNode top10Node = compObj.get("top10_v2v");
+                if (top10Node instanceof ArrayNode top10) {
+                    for (int k = 0; k < top10.size(); k++) {
+                        if (top10.get(k) instanceof ArrayNode entry && entry.size() >= 3
+                                && entry.get(0).isIntegralNumber() && entry.get(1).isIntegralNumber()) {
+                            int r = entry.get(0).asInt();
+                            int c = entry.get(1).asInt();
+                            if (r >= 0 && r < n && c >= 0 && c < n) {
+                                JsonNode mVal = matrix.get(r).get(c);
+                                if (mVal != null && mVal.isNumber()) {
+                                    entry.set(2, mVal.asDouble());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void perturbFeatureImportance(ObjectNode fiObj, double p) {
+        JsonNode weightsNode = fiObj.get("feature_importance_lst");
+        if (!(weightsNode instanceof ArrayNode weights)) return;
+        for (int i = 0; i < weights.size(); i++) {
+            JsonNode el = weights.get(i);
+            if (el != null && el.isNumber()) {
+                double base = el.asDouble();
+                double u = uniform(p);
+                double next = Math.abs(base) < 1e-6 ? base + u * 0.01 : base * (1.0 + u);
+                if (base >= 0.0) {
+                    next = Math.max(0.0, next);
+                }
+                weights.set(i, round6(next));
+            }
+        }
+    }
+
+    private void perturbControl(ObjectNode root, double p) {
+        JsonNode ftgtNode = root.path("process_ctrl").path("FTGT_process");
+        if (!(ftgtNode instanceof ObjectNode ftgt)) return;
+        if (ftgt.get("ctrl_para_present") instanceof ArrayNode present
+                && ftgt.get("ctrl_para_lower") instanceof ArrayNode lower
+                && ftgt.get("ctrl_para_upper") instanceof ArrayNode upper) {
+            int len = Math.min(present.size(), Math.min(lower.size(), upper.size()));
+            for (int i = 0; i < len; i++) {
+                JsonNode pNode = present.get(i);
+                JsonNode loNode = lower.get(i);
+                JsonNode hiNode = upper.get(i);
+                if (pNode != null && pNode.isNumber() && loNode != null && loNode.isNumber() && hiNode != null && hiNode.isNumber()) {
+                    double base = pNode.asDouble();
+                    double lo = loNode.asDouble();
+                    double hi = hiNode.asDouble();
+                    double u = uniform(p);
+                    double raw = Math.abs(base) < 1e-6 ? base + u * 0.01 : base * (1.0 + u);
+                    double clamped = clamp(round4(clamp(raw, lo, hi)), lo, hi);
+                    present.set(i, clamped);
+                }
+            }
+        }
+        if (ftgt.get("ctrl_para_template_sample_weight") instanceof ArrayNode weights) {
+            for (int i = 0; i < weights.size(); i++) {
+                JsonNode w = weights.get(i);
+                if (w != null && w.isNumber()) {
+                    double base = w.asDouble();
+                    double u = uniform(p);
+                    double next = Math.abs(base) < 1e-6 ? base + u * 0.0001 : base * (1.0 + u);
+                    weights.set(i, round6(next));
+                }
+            }
+        }
+    }
+
+    private void perturbRawValues(ObjectNode root, double p) {
+        JsonNode valuesNode = root.get("values");
+        if (!(valuesNode instanceof ArrayNode values)) return;
+        for (JsonNode rowNode : values) {
+            if (!(rowNode instanceof ArrayNode row) || row.isEmpty()) continue;
+            boolean allBinaryInt = true;
+            for (JsonNode el : row) {
+                if (el == null || !el.isIntegralNumber() || (el.asLong() != 0L && el.asLong() != 1L)) {
+                    allBinaryInt = false;
+                    break;
+                }
+            }
+            if (allBinaryInt) continue;
+            for (int i = 0; i < row.size(); i++) {
+                JsonNode el = row.get(i);
+                if (el != null && el.isNumber()) {
+                    row.set(i, perturbScalar4(el.asDouble(), p));
+                }
+            }
+        }
+    }
+
+    private void perturbCustomNode(JsonNode node, double p) {
+        if (node instanceof ObjectNode obj) {
+            Iterator<Map.Entry<String, JsonNode>> it = obj.fields();
+            List<Map.Entry<String, JsonNode>> entries = new ArrayList<>();
+            while (it.hasNext()) {
+                entries.add(it.next());
+            }
+            for (Map.Entry<String, JsonNode> entry : entries) {
+                String key = entry.getKey();
+                if (CUSTOM_SKIP_KEYS.contains(key.toLowerCase(Locale.ROOT))) {
+                    continue;
+                }
+                JsonNode val = entry.getValue();
+                if (val != null && val.isNumber()) {
+                    obj.put(key, perturbScalar4(val.asDouble(), p));
+                } else if (val != null && (val.isObject() || val.isArray())) {
+                    perturbCustomNode(val, p);
+                }
+            }
+        } else if (node instanceof ArrayNode arr) {
+            for (int i = 0; i < arr.size(); i++) {
+                JsonNode el = arr.get(i);
+                if (el != null && el.isNumber()) {
+                    arr.set(i, perturbScalar4(el.asDouble(), p));
+                } else if (el != null && (el.isObject() || el.isArray())) {
+                    perturbCustomNode(el, p);
+                }
+            }
+        }
+    }
+
+    private static double uniform(double p) {
+        return ThreadLocalRandom.current().nextDouble(-p, p);
+    }
+
+    private static double perturbScalar4(double base, double p) {
+        double u = uniform(p);
+        double next = Math.abs(base) < 1e-6 ? base + u * 0.01 : base * (1.0 + u);
+        return round4(next);
+    }
+
+    private static double round4(double x) {
+        return Math.rint(x * 10000.0) / 10000.0;
+    }
+
+    private static double round6(double x) {
+        return Math.rint(x * 1_000_000.0) / 1_000_000.0;
+    }
+
+    private static double clamp(double x, double min, double max) {
+        return Math.max(min, Math.min(max, x));
+    }
+
+    private static boolean isAlgorithmKind(String kind) {
+        return "jx".equals(kind) || "gy".equals(kind) || "control".equals(kind);
+    }
+
+    private String detectKind(ObjectNode root) {
+        if (root.has("process_ctrl") && root.get("process_ctrl").isObject()
+                && root.get("process_ctrl").has("FTGT_process")) {
+            return "control";
+        }
+        if (root.has("fields") && root.get("fields").isArray()
+                && root.has("values") && root.get("values").isArray()) {
+            if (root.has("timestamps") && root.get("timestamps").isArray()) {
+                return "raw_plc";
+            }
+            return "raw_daq";
+        }
+        boolean looksGy = false;
+        boolean looksJx = false;
+        Iterator<Map.Entry<String, JsonNode>> subIt = root.fields();
+        while (subIt.hasNext()) {
+            JsonNode subVal = subIt.next().getValue();
+            if (!subVal.isObject()) continue;
+            Iterator<Map.Entry<String, JsonNode>> compIt = subVal.fields();
+            while (compIt.hasNext()) {
+                Map.Entry<String, JsonNode> compEntry = compIt.next();
+                if ("feature_importance".equals(compEntry.getKey())) {
+                    looksGy = true;
+                    continue;
+                }
+                JsonNode compVal = compEntry.getValue();
+                if (!compVal.isObject()) continue;
+                if (compVal.has("gy_feature") || compVal.has("gy_score")) {
+                    looksGy = true;
+                }
+                for (String key : JX_INDICATOR_FIELDS) {
+                    if (compVal.has(key)) {
+                        looksJx = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (looksGy && !looksJx) return "gy";
+        if (looksJx) return "jx";
+        if (looksGy) return "gy";
+        throw new IllegalArgumentException("无法自动识别报文类型，请手动选择 kind (jx/gy/control/raw_daq/raw_plc/custom)");
+    }
+
+    private String resolveTopic(String kind, CustomPacketReq req) {
+        if (req.topic() != null && !req.topic().isBlank()) {
+            String explicit = req.topic().trim();
+            if (explicit.contains("+") || explicit.contains("#") || explicit.indexOf('\0') >= 0) {
+                throw new IllegalArgumentException("自定义 Topic 不能包含通配符 (+/#) 或空字符");
+            }
+            return explicit;
+        }
+        if (isAlgorithmKind(kind)) {
+            String producer = (req.producerCode() != null && !req.producerCode().isBlank())
+                    ? req.producerCode().trim()
+                    : DEFAULT_PRODUCER_CODE;
+            AlgorithmManager.validateProducerCode(producer);
+            return "process/v1/algorithm/" + producer + "/" + kind + "/result/up";
+        }
+        if ("raw_daq".equals(kind) || "raw_plc".equals(kind)) {
+            String collector = req.collectorCode() == null ? "" : req.collectorCode().trim();
+            if (!collector.matches("[A-Za-z_][A-Za-z0-9_]{0,63}")) {
+                throw new IllegalArgumentException("原始报文须填写合法的 collectorCode（或显式指定 topic）");
+            }
+            String template = (req.topicTemplate() != null && !req.topicTemplate().isBlank())
+                    ? req.topicTemplate().trim()
+                    : DEFAULT_RAW_TOPIC_TEMPLATE;
+            if (!template.contains("{collectorCode}") || template.contains("+") || template.contains("#")
+                    || template.indexOf('\0') >= 0
+                    || template.replace("{collectorCode}", "").contains("{")
+                    || template.replace("{collectorCode}", "").contains("}")) {
+                throw new IllegalArgumentException("Topic 模板必须包含 {collectorCode}，且不能含通配符或未知占位符");
+            }
+            return template.replace("{collectorCode}", collector);
+        }
+        throw new IllegalArgumentException("custom 模式必须显式指定 topic");
+    }
+
+    private boolean refreshTimestamps(String kind, ObjectNode root, long nowUs) {
+        boolean changed = false;
+        switch (kind) {
+            case "jx", "gy" -> {
+                Iterator<Map.Entry<String, JsonNode>> subIt = root.fields();
+                while (subIt.hasNext()) {
+                    JsonNode subNode = subIt.next().getValue();
+                    if (!subNode.isObject()) continue;
+                    Iterator<Map.Entry<String, JsonNode>> compIt = subNode.fields();
+                    while (compIt.hasNext()) {
+                        Map.Entry<String, JsonNode> entry = compIt.next();
+                        if (!(entry.getValue() instanceof ObjectNode obj)) continue;
+                        if (obj.has("timestamp")) {
+                            obj.put("timestamp", nowUs);
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            case "control" -> {
+                JsonNode ftgt = root.path("process_ctrl").path("FTGT_process");
+                if (ftgt instanceof ObjectNode obj && obj.has("timestamp")) {
+                    obj.put("timestamp", nowUs);
+                    changed = true;
+                }
+            }
+            case "raw_daq" -> {
+                if (root.has("ts") && !root.get("ts").isNull()) {
+                    root.put("ts", nowUs);
+                    changed = true;
+                }
+            }
+            case "raw_plc" -> {
+                JsonNode tsArrNode = root.get("timestamps");
+                if (tsArrNode instanceof ArrayNode arr && !arr.isEmpty()) {
+                    JsonNode lastNode = arr.get(arr.size() - 1);
+                    if (lastNode.isIntegralNumber()) {
+                        long delta = nowUs - lastNode.asLong();
+                        for (int i = 0; i < arr.size(); i++) {
+                            JsonNode item = arr.get(i);
+                            if (item.isIntegralNumber()) {
+                                arr.set(i, item.asLong() + delta);
+                            }
+                        }
+                        changed = true;
+                        if (root.has("ts") && root.get("ts").isIntegralNumber()) {
+                            root.put("ts", root.get("ts").asLong() + delta);
+                        }
+                    }
+                } else if (root.has("ts") && root.get("ts").isIntegralNumber()) {
+                    root.put("ts", nowUs);
+                    changed = true;
+                }
+            }
+            default -> {
+                // custom: do not mutate unknown structure
+            }
+        }
+        return changed;
+    }
+
+    private Long extractTimestamp(String kind, ObjectNode root) {
+        return switch (kind) {
+            case "jx", "gy" -> {
+                Iterator<Map.Entry<String, JsonNode>> subIt = root.fields();
+                while (subIt.hasNext()) {
+                    JsonNode subNode = subIt.next().getValue();
+                    if (!subNode.isObject()) continue;
+                    Iterator<Map.Entry<String, JsonNode>> compIt = subNode.fields();
+                    while (compIt.hasNext()) {
+                        Map.Entry<String, JsonNode> entry = compIt.next();
+                        if ("feature_importance".equals(entry.getKey())) continue;
+                        JsonNode ts = entry.getValue().path("timestamp");
+                        if (ts.isIntegralNumber()) yield ts.asLong();
+                    }
+                }
+                yield null;
+            }
+            case "control" -> {
+                JsonNode ts = root.path("process_ctrl").path("FTGT_process").path("timestamp");
+                yield ts.isIntegralNumber() ? ts.asLong() : null;
+            }
+            case "raw_daq" -> {
+                JsonNode ts = root.path("ts");
+                yield ts.isIntegralNumber() ? ts.asLong() : null;
+            }
+            case "raw_plc" -> {
+                JsonNode arr = root.path("timestamps");
+                if (arr.isArray() && !arr.isEmpty() && arr.get(arr.size() - 1).isIntegralNumber()) {
+                    yield arr.get(arr.size() - 1).asLong();
+                }
+                JsonNode ts = root.path("ts");
+                yield ts.isIntegralNumber() ? ts.asLong() : null;
+            }
+            default -> {
+                JsonNode ts = root.path("timestamp");
+                if (ts.isIntegralNumber()) yield ts.asLong();
+                JsonNode rawTs = root.path("ts");
+                yield rawTs.isIntegralNumber() ? rawTs.asLong() : null;
+            }
+        };
+    }
+
+    private int[] validateAndAnalyze(String kind, ObjectNode root, List<String> subsystemsOut, List<String> warningsOut) {
+        return switch (kind) {
+            case "jx" -> validateJx(root, subsystemsOut, warningsOut);
+            case "gy" -> validateGy(root, subsystemsOut, warningsOut);
+            case "control" -> validateControl(root, subsystemsOut);
+            case "raw_daq" -> validateRawDaq(root);
+            case "raw_plc" -> validateRawPlc(root);
+            default -> new int[]{0, 0};
+        };
+    }
+
+    private int[] validateJx(ObjectNode root, List<String> subsystemsOut, List<String> warningsOut) {
+        int componentCount = 0;
+        int featureGroupCount = 0;
+        Set<String> presentSubsystems = new LinkedHashSet<>();
+        Map<String, ObjectNode> presentComponents = new LinkedHashMap<>();
+
+        Iterator<Map.Entry<String, JsonNode>> subIt = root.fields();
+        while (subIt.hasNext()) {
+            Map.Entry<String, JsonNode> subEntry = subIt.next();
+            String subCode = subEntry.getKey();
+            JsonNode subVal = subEntry.getValue();
+            if (!subVal.isObject() || subVal.isEmpty()) {
+                throw new IllegalArgumentException("jx 子系统节点必须为非空对象: " + subCode);
+            }
+            presentSubsystems.add(subCode);
+            Iterator<Map.Entry<String, JsonNode>> compIt = subVal.fields();
+            while (compIt.hasNext()) {
+                Map.Entry<String, JsonNode> compEntry = compIt.next();
+                String compCode = compEntry.getKey();
+                JsonNode compVal = compEntry.getValue();
+                if (!compVal.isObject()) {
+                    throw new IllegalArgumentException("jx 部件节点必须为对象: " + subCode + "." + compCode);
+                }
+                componentCount++;
+                presentComponents.put(subCode + "/" + compCode, (ObjectNode) compVal);
+                requireValidTimestamp(compVal, subCode + "." + compCode);
+
+                boolean hasHealth = compVal.has("health_state");
+                boolean hasFault = compVal.has("fault_alarm_flag");
+                if (hasHealth != hasFault) {
+                    throw new IllegalArgumentException("jx 报文 health_state 与 fault_alarm_flag 必须成对出现: " + compCode);
+                }
+                if (hasHealth) {
+                    int hs = requireIntRange(compVal.get("health_state"), 0, 3, compCode + ".health_state");
+                    requireIntRange(compVal.get("fault_alarm_flag"), 0, 1, compCode + ".fault_alarm_flag");
+                    if (hs < 0) throw new IllegalArgumentException("health_state 无效");
+                }
+
+                for (String field : JX_FEATURE_FIELDS) {
+                    if (compVal.has(field)) {
+                        JsonNode arr = compVal.get(field);
+                        if (!arr.isArray()) {
+                            throw new IllegalArgumentException(compCode + "." + field + " 必须为数组");
+                        }
+                        featureGroupCount++;
+                    }
+                }
+
+                boolean hasCorr = compVal.has("correlate_v2v");
+                boolean hasTop10 = compVal.has("top10_v2v");
+                if (hasCorr || hasTop10) {
+                    JsonNode names = compVal.get("correlate_v2v_name_lst");
+                    JsonNode matrix = compVal.get("correlate_v2v");
+                    JsonNode top10 = compVal.get("top10_v2v");
+                    if (names == null || !names.isArray() || matrix == null || !matrix.isArray() || top10 == null || !top10.isArray()) {
+                        throw new IllegalArgumentException("correlate_v2v / top10_v2v / correlate_v2v_name_lst 必须同时为数组: " + compCode);
+                    }
+                    if (!matrix.isEmpty()) {
+                        int n = names.size();
+                        if (matrix.size() != n) {
+                            throw new IllegalArgumentException("correlate_v2v 矩阵行数与 correlate_v2v_name_lst 长度不一致: " + compCode);
+                        }
+                        for (JsonNode row : matrix) {
+                            if (!row.isArray() || row.size() != n) {
+                                throw new IllegalArgumentException("correlate_v2v 必须为 N×N 方阵: " + compCode);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (componentCount < 1 || componentCount > 100) {
+            throw new IllegalArgumentException("jx 报文部件数量须在 1～100 之间，当前: " + componentCount);
+        }
+        subsystemsOut.addAll(presentSubsystems);
+
+        // Non-blocking partial-packet comparison against baseline catalog
+        Catalog baseline = algorithms.defaultCatalog();
+        if (baseline != null) {
+            Set<String> baselineDaqSubs = new LinkedHashSet<>();
+            Map<String, Map<String, Integer>> expectedFieldsByComp = new HashMap<>();
+            int baselineDaqComps = 0;
+            for (Group g : baseline.groups()) {
+                if (AlgorithmManager.isPlcGroup(g)) continue;
+                baselineDaqComps++;
+                baselineDaqSubs.add(g.effectiveSubsystemCode());
+                Map<String, Integer> fieldCounts = new LinkedHashMap<>();
+                for (Feature f : g.features()) {
+                    String field = AlgorithmManager.daqTypeToField(f.type());
+                    fieldCounts.merge(field, 1, Integer::sum);
+                }
+                expectedFieldsByComp.put(g.effectiveSubsystemCode() + "/" + g.componentCode(), fieldCounts);
+            }
+            if (presentSubsystems.size() < baselineDaqSubs.size() || componentCount < baselineDaqComps) {
+                warningsOut.add("局部板卡报文（按原包保留不补齐）：当前包含 " + presentSubsystems.size() + "/" + baselineDaqSubs.size()
+                        + " 个子系统 (" + String.join(", ", presentSubsystems) + ")，" + componentCount + "/" + baselineDaqComps + " 个 DAQ 部件");
+            }
+            Map<String, List<String>> omittedFieldComps = new LinkedHashMap<>();
+            for (var entry : presentComponents.entrySet()) {
+                Map<String, Integer> expected = expectedFieldsByComp.get(entry.getKey());
+                if (expected == null) continue;
+                String compName = entry.getKey().substring(entry.getKey().indexOf('/') + 1);
+                ObjectNode compObj = entry.getValue();
+                for (var fe : expected.entrySet()) {
+                    if (!compObj.has(fe.getKey())) {
+                        omittedFieldComps.computeIfAbsent(fe.getKey(), k -> new ArrayList<>()).add(compName);
+                    } else if (compObj.get(fe.getKey()).size() != fe.getValue()) {
+                        warningsOut.add("部件 " + compName + " 的 " + fe.getKey() + " 长度为 "
+                                + compObj.get(fe.getKey()).size() + "（基线配置为 " + fe.getValue() + "）");
+                    }
+                }
+            }
+            for (var entry : omittedFieldComps.entrySet()) {
+                warningsOut.add("部分部件未包含 " + entry.getKey() + "（按原包保留）: " + String.join(", ", entry.getValue()));
+            }
+        }
+        return new int[]{componentCount, featureGroupCount};
+    }
+
+    private int[] validateGy(ObjectNode root, List<String> subsystemsOut, List<String> warningsOut) {
+        int componentCount = 0;
+        int featureGroupCount = 0;
+        Set<String> presentSubsystems = new LinkedHashSet<>();
+
+        Iterator<Map.Entry<String, JsonNode>> subIt = root.fields();
+        while (subIt.hasNext()) {
+            Map.Entry<String, JsonNode> subEntry = subIt.next();
+            String subCode = subEntry.getKey();
+            JsonNode subVal = subEntry.getValue();
+            if (!subVal.isObject() || subVal.isEmpty()) {
+                throw new IllegalArgumentException("gy 子系统节点必须为非空对象: " + subCode);
+            }
+            presentSubsystems.add(subCode);
+            Set<Long> compTimestamps = new HashSet<>();
+            JsonNode importanceNode = null;
+
+            Iterator<Map.Entry<String, JsonNode>> compIt = subVal.fields();
+            while (compIt.hasNext()) {
+                Map.Entry<String, JsonNode> compEntry = compIt.next();
+                String key = compEntry.getKey();
+                JsonNode val = compEntry.getValue();
+                if ("feature_importance".equals(key)) {
+                    importanceNode = val;
+                    continue;
+                }
+                if (!val.isObject()) {
+                    throw new IllegalArgumentException("gy 部件节点必须为对象: " + subCode + "." + key);
+                }
+                componentCount++;
+                compTimestamps.add(requireValidTimestamp(val, subCode + "." + key));
+                if (val.has("gy_feature")) {
+                    if (!val.get("gy_feature").isArray()) {
+                        throw new IllegalArgumentException(key + ".gy_feature 必须为数组");
+                    }
+                    featureGroupCount++;
+                }
+            }
+
+            if (importanceNode != null) {
+                if (!importanceNode.isObject()) {
+                    throw new IllegalArgumentException(subCode + ".feature_importance 必须为对象");
+                }
+                JsonNode names = importanceNode.get("feature_name_lst");
+                JsonNode weights = importanceNode.get("feature_importance_lst");
+                if (names == null || !names.isArray() || weights == null || !weights.isArray()) {
+                    throw new IllegalArgumentException(subCode + ".feature_importance 必须包含 feature_name_lst 与 feature_importance_lst 数组");
+                }
+                if (names.size() != weights.size()) {
+                    throw new IllegalArgumentException(subCode + ".feature_importance 名称数组与权重数组长度不一致 (" + names.size() + " vs " + weights.size() + ")");
+                }
+                if (names.size() > 512) {
+                    throw new IllegalArgumentException(subCode + ".feature_importance 长度不能超过 512");
+                }
+                if (!importanceNode.has("timestamp") && !names.isEmpty() && compTimestamps.size() > 1) {
+                    warningsOut.add(subCode + ".feature_importance 省略了 timestamp 且同子系统部件时间戳不一致");
+                }
+            }
+        }
+        if (componentCount < 1 || componentCount > 100) {
+            throw new IllegalArgumentException("gy 报文部件数量须在 1～100 之间，当前: " + componentCount);
+        }
+        subsystemsOut.addAll(presentSubsystems);
+
+        Catalog baseline = algorithms.defaultCatalog();
+        if (baseline != null) {
+            Set<String> baselinePlcSubs = new LinkedHashSet<>();
+            int baselinePlcComps = 0;
+            for (Group g : baseline.groups()) {
+                if (!AlgorithmManager.isPlcGroup(g)) continue;
+                baselinePlcComps++;
+                baselinePlcSubs.add(g.effectiveSubsystemCode());
+            }
+            if (presentSubsystems.size() < baselinePlcSubs.size() || componentCount < baselinePlcComps) {
+                warningsOut.add("局部工艺报文（按原包保留不补齐）：当前包含 " + presentSubsystems.size() + "/" + baselinePlcSubs.size()
+                        + " 个子系统 (" + String.join(", ", presentSubsystems) + ")，" + componentCount + "/" + baselinePlcComps + " 个 PLC 部件");
+            }
+        }
+        return new int[]{componentCount, featureGroupCount};
+    }
+
+    private int[] validateControl(ObjectNode root, List<String> subsystemsOut) {
+        JsonNode processCtrl = root.get("process_ctrl");
+        if (processCtrl == null || !processCtrl.isObject()) {
+            throw new IllegalArgumentException("control 报文缺少 process_ctrl 对象");
+        }
+        JsonNode ftgt = processCtrl.get("FTGT_process");
+        if (ftgt == null || !ftgt.isObject()) {
+            throw new IllegalArgumentException("control 报文缺少 process_ctrl.FTGT_process 对象");
+        }
+        requireValidTimestamp(ftgt, "process_ctrl.FTGT_process");
+        if (!ftgt.has("ctrl_para_state") || !ftgt.get("ctrl_para_state").isIntegralNumber()) {
+            throw new IllegalArgumentException("control 报文缺少整数 ctrl_para_state");
+        }
+        JsonNode names = ftgt.get("ctrl_para_name");
+        JsonNode present = ftgt.get("ctrl_para_present");
+        JsonNode lower = ftgt.get("ctrl_para_lower");
+        JsonNode upper = ftgt.get("ctrl_para_upper");
+        if (names == null || !names.isArray() || names.size() != 4
+                || present == null || !present.isArray() || present.size() != 4
+                || lower == null || !lower.isArray() || lower.size() != 4
+                || upper == null || !upper.isArray() || upper.size() != 4) {
+            throw new IllegalArgumentException("control 报文的 ctrl_para_name/present/lower/upper 必须均为长度为 4 的数组");
+        }
+        Set<String> nameSet = new HashSet<>();
+        for (int i = 0; i < 4; i++) {
+            nameSet.add(names.get(i).asText(""));
+            if (!present.get(i).isNumber() || !lower.get(i).isNumber() || !upper.get(i).isNumber()) {
+                throw new IllegalArgumentException("control 参数数值必须为数字");
+            }
+            if (lower.get(i).asDouble() > upper.get(i).asDouble()) {
+                throw new IllegalArgumentException("control 参数上下限无效: ctrl_para_lower[" + i + "] > ctrl_para_upper[" + i + "]");
+            }
+        }
+        if (!nameSet.equals(REQUIRED_CONTROL_NAMES)) {
+            throw new IllegalArgumentException("control 报文 ctrl_para_name 必须包含全部 4 个规定控制点");
+        }
+        if (ftgt.has("ctrl_para_template_sample_weight")) {
+            JsonNode weights = ftgt.get("ctrl_para_template_sample_weight");
+            if (!weights.isArray() || weights.size() > 10000) {
+                throw new IllegalArgumentException("ctrl_para_template_sample_weight 必须为长度 <= 10000 的数组");
+            }
+        }
+        subsystemsOut.add("FTGT");
+        return new int[]{1, 1};
+    }
+
+    private int[] validateRawDaq(ObjectNode root) {
+        if (root.has("timestamps")) {
+            throw new IllegalArgumentException("DAQ 原始报文不能包含 timestamps 字段");
+        }
+        JsonNode fields = root.get("fields");
+        JsonNode values = root.get("values");
+        if (fields == null || !fields.isArray() || fields.isEmpty() || fields.size() > 64) {
+            throw new IllegalArgumentException("DAQ 原始报文 fields 必须为 1～64 个测点的数组");
+        }
+        if (values == null || !values.isArray() || values.size() != fields.size()) {
+            throw new IllegalArgumentException("DAQ 原始报文 values 行数必须与 fields 数量一致");
+        }
+        int expectedLen = -1;
+        for (JsonNode row : values) {
+            if (!row.isArray() || row.isEmpty()) {
+                throw new IllegalArgumentException("DAQ 原始报文 values 每行必须为非空数组");
+            }
+            if (expectedLen < 0) expectedLen = row.size();
+            else if (row.size() != expectedLen) {
+                throw new IllegalArgumentException("DAQ 原始报文 values 各通道采样长度必须一致");
+            }
+        }
+        return new int[]{1, fields.size()};
+    }
+
+    private int[] validateRawPlc(ObjectNode root) {
+        if (root.has("interval") || root.has("tsMode")) {
+            throw new IllegalArgumentException("PLC 原始报文不能包含 interval 或 tsMode 字段");
+        }
+        JsonNode fields = root.get("fields");
+        JsonNode values = root.get("values");
+        JsonNode timestamps = root.get("timestamps");
+        if (fields == null || !fields.isArray() || fields.isEmpty()) {
+            throw new IllegalArgumentException("PLC 原始报文 fields 必须为非空数组");
+        }
+        if (timestamps == null || !timestamps.isArray() || timestamps.isEmpty()) {
+            throw new IllegalArgumentException("PLC 原始报文 timestamps 必须为非空数组");
+        }
+        long prev = -1;
+        for (JsonNode ts : timestamps) {
+            if (!ts.isIntegralNumber() || ts.asLong() < 0) {
+                throw new IllegalArgumentException("PLC timestamps 必须为非负整数微秒时间戳");
+            }
+            long cur = ts.asLong();
+            if (prev >= 0 && cur <= prev) {
+                throw new IllegalArgumentException("PLC timestamps 必须严格递增");
+            }
+            prev = cur;
+        }
+        if (values == null || !values.isArray() || values.size() != fields.size()) {
+            throw new IllegalArgumentException("PLC 原始报文 values 行数必须与 fields 数量一致");
+        }
+        for (JsonNode row : values) {
+            if (!row.isArray() || row.size() != timestamps.size()) {
+                throw new IllegalArgumentException("PLC 原始报文 values 每行长度必须与 timestamps 一致");
+            }
+        }
+        return new int[]{1, fields.size()};
+    }
+
+    private static long requireValidTimestamp(JsonNode node, String path) {
+        JsonNode ts = node.get("timestamp");
+        if (ts == null || !ts.isIntegralNumber() || ts.asLong() < 0) {
+            throw new IllegalArgumentException("缺少有效的非负微秒 timestamp: " + path);
+        }
+        return ts.asLong();
+    }
+
+    private static int requireIntRange(JsonNode node, int min, int max, String path) {
+        if (node == null || !node.isIntegralNumber() || node.asInt() < min || node.asInt() > max) {
+            throw new IllegalArgumentException(path + " 必须为 " + min + ".." + max + " 的整数");
+        }
+        return node.asInt();
+    }
+}

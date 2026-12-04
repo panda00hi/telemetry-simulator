@@ -1,13 +1,17 @@
 package com.boomy.simulator.manager;
 
 import com.boomy.simulator.model.AlgorithmModels.CatalogReq;
+import com.boomy.simulator.model.AlgorithmModels.ComponentFaultConfig;
+import com.boomy.simulator.model.AlgorithmModels.ControlConfig;
+import com.boomy.simulator.model.AlgorithmModels.LoopReq;
 import com.boomy.simulator.model.AlgorithmModels.Plan;
+import com.boomy.simulator.model.AlgorithmModels.PushAllReq;
 import com.boomy.simulator.model.AlgorithmModels.Rule;
 import com.boomy.simulator.model.AlgorithmModels.SendReq;
+import com.boomy.simulator.model.Models.BrokerReq;
 import com.boomy.simulator.model.Models.PlatformReq;
 import com.boomy.simulator.model.Models.RunReq;
 import com.boomy.simulator.model.Models.Signal;
-import com.boomy.simulator.model.Models.BrokerReq;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
@@ -15,10 +19,10 @@ import org.junit.jupiter.api.Test;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
-import java.time.Duration;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,11 +37,11 @@ class AlgorithmTest {
             route("/collectors", "[{\"id\":1,\"code\":\"DAQ_A\",\"type\":\"daq\"},{\"id\":2,\"code\":\"PLC_A\",\"type\":\"plc\"}]");
             route("/points", "[{\"id\":1,\"collectorId\":1,\"code\":\"P\"},{\"id\":2,\"collectorId\":2,\"code\":\"PLC_P\"}]");
             route("/devices", "[{\"id\":1,\"code\":\"DEV_A\",\"name\":\"Motor\"},{\"id\":2,\"code\":\"DEV_B\",\"name\":\"Furnace\"}]");
-            route("/components", "[{\"id\":1,\"deviceId\":1,\"code\":\"COMP_A\"},{\"id\":2,\"deviceId\":2,\"code\":\"COMP_B\"}]");
+            route("/components", "[{\"id\":1,\"deviceId\":1,\"code\":\"COMP_A\",\"subsystemCode\":\"SUB_A\",\"subsystemName\":\"Subsystem A\"},{\"id\":2,\"deviceId\":2,\"code\":\"COMP_B\",\"subsystemCode\":\"SUB_B\",\"subsystemName\":\"Subsystem B\"}]");
             route("/features", "[" +
-                    "{\"id\":20,\"deviceId\":1,\"componentId\":1,\"algorithmCode\":\"ALG_A\",\"seq\":1,\"code\":\"F_PEAK\",\"points\":[{\"id\":1}]}," +
-                    "{\"id\":10,\"deviceId\":1,\"componentId\":1,\"algorithmCode\":\"ALG_A\",\"seq\":0,\"code\":\"F_RMS\",\"points\":[{\"id\":1}]}," +
-                    "{\"id\":30,\"deviceId\":2,\"componentId\":2,\"algorithmCode\":\"PROCESS_ANALYSIS_V1\",\"seq\":0,\"code\":\"GY_TEMP\",\"points\":[{\"id\":2}]}" +
+                    "{\"id\":20,\"deviceId\":1,\"componentId\":1,\"algorithmCode\":\"ALG_A\",\"seq\":1,\"type\":\"vibration\",\"code\":\"F_PEAK\",\"points\":[{\"id\":1}]}," +
+                    "{\"id\":10,\"deviceId\":1,\"componentId\":1,\"algorithmCode\":\"ALG_A\",\"seq\":0,\"type\":\"vibration\",\"code\":\"F_RMS\",\"points\":[{\"id\":1}]}," +
+                    "{\"id\":30,\"deviceId\":2,\"componentId\":2,\"algorithmCode\":\"PROCESS_ANALYSIS_V1\",\"type\":\"process\",\"code\":\"GY_TEMP\",\"points\":[{\"id\":2}]}" +
                     "]");
             server.start();
         }
@@ -84,7 +88,7 @@ class AlgorithmTest {
     }
 
     @Test
-    void usesPlatformFeatureIdentityOrderAndExactRawTs() throws Exception {
+    void uses1128FormatWithExplicitCodePairingAndExactRawTs() throws Exception {
         try (Fixture f = new Fixture()) {
             var algorithms = new AlgorithmManager(new PlatformManager(mapper));
             Plan plan = plan(algorithms, f, 0);
@@ -95,21 +99,25 @@ class AlgorithmTest {
             assertEquals("process/v1/algorithm/ALG_SIM/jx/result/up", packets.getFirst().topic());
 
             var root = mapper.valueToTree(packets.getFirst().payload());
-            assertTrue(root.isArray());
-            assertEquals(1, root.size());
-            assertEquals("DEV_A", root.at("/0/deviceCode").asText());
+            assertTrue(root.isObject());
+            var component = root.at("/SUB_A/COMP_A");
+            assertEquals(1791600000000001L, component.at("/timestamp").asLong());
+            assertEquals(95.0, component.at("/jx_score").asDouble());
+            assertEquals(0.0, component.at("/dq_score").asDouble());
+            assertEquals(0, component.at("/health_state").asInt());
+            assertEquals(0, component.at("/fault_alarm_flag").asInt());
+            assertEquals(10000, component.at("/data_len").asInt());
 
-            var component = root.at("/0/components/0");
-            assertEquals("COMP_A", component.at("/componentCode").asText());
-            assertEquals("ALG_A", component.at("/algorithmCode").asText());
-            assertEquals(1791600000000001L, component.at("/ts").asLong());
-            assertEquals(95.0, component.at("/score").asDouble());
-            assertEquals(0, component.at("/healthState").asInt());
-            assertEquals(0, component.at("/faultAlarmFlag").asInt());
+            var vibVals = component.at("/vib_feature");
+            assertEquals(2, vibVals.size());
+            assertTrue(component.path("vib_feature_code_lst").isMissingNode(), "1128 报文不应包含 *_code_lst");
+            assertEquals(Math.sqrt(12.5), vibVals.get(0).asDouble(), 1e-4);
+            assertEquals(4.0, vibVals.get(1).asDouble());
 
-            var features = component.at("/features");
-            assertEquals(Math.sqrt(12.5), features.get(0).asDouble(), 1e-10);
-            assertEquals(4.0, features.get(1).asDouble());
+            assertEquals(2, component.at("/correlate_v2v_name_lst").size());
+            assertEquals(2, component.at("/correlate_v2v").size());
+            assertEquals(1.0, component.at("/correlate_v2v/0/0").asDouble());
+            assertEquals(1, component.at("/top10_v2v").size());
 
             assertThrows(IllegalArgumentException.class, () -> algorithms.packets(plan, "OTHER", input));
             assertThrows(IllegalArgumentException.class, () -> algorithms.packets(plan, "DAQ_A", mapper.readTree("{\"ts\":1,\"fields\":[\"OTHER\"],\"values\":[[1]]}")));
@@ -117,7 +125,7 @@ class AlgorithmTest {
     }
 
     @Test
-    void plcProcessAlgorithmRoutesToGyAndOmitsHealthState() throws Exception {
+    void plcProcessAlgorithmRoutesToGy1128AndOmitsHealthState() throws Exception {
         try (Fixture f = new Fixture()) {
             var algorithms = new AlgorithmManager(new PlatformManager(mapper));
             Plan plan = plcPlan(algorithms, f, 0);
@@ -128,22 +136,27 @@ class AlgorithmTest {
             assertEquals("process/v1/algorithm/ALG_SIM/gy/result/up", packets.getFirst().topic());
 
             var root = mapper.valueToTree(packets.getFirst().payload());
-            assertTrue(root.isArray());
-            var component = root.at("/0/components/0");
-            assertEquals("DEV_B", root.at("/0/deviceCode").asText());
-            assertEquals("COMP_B", component.at("/componentCode").asText());
-            assertEquals("PROCESS_ANALYSIS_V1", component.at("/algorithmCode").asText());
-            assertEquals(1791600000000002L, component.at("/ts").asLong());
-            assertEquals(88.0, component.at("/score").asDouble());
-            assertEquals(42.5, component.at("/features/0").asDouble());
+            assertTrue(root.isObject());
+            var component = root.at("/SUB_B/COMP_B");
+            assertEquals(1791600000000002L, component.at("/timestamp").asLong());
+            assertEquals(88.0, component.at("/gy_score").asDouble());
+            assertEquals(42.5, component.at("/gy_feature/0").asDouble());
+            assertTrue(component.path("gy_feature_code_lst").isMissingNode(), "1128 报文不应包含 gy_feature_code_lst");
 
-            assertTrue(component.path("healthState").isMissingNode(), "工艺算法严禁携带 healthState");
-            assertTrue(component.path("faultAlarmFlag").isMissingNode(), "工艺算法严禁携带 faultAlarmFlag");
+            assertTrue(component.path("health_state").isMissingNode(), "工艺算法严禁携带 health_state");
+            assertTrue(component.path("fault_alarm_flag").isMissingNode(), "工艺算法严禁携带 fault_alarm_flag");
+            assertTrue(component.path("healthState").isMissingNode());
+            assertTrue(component.path("faultAlarmFlag").isMissingNode());
+
+            var imp = root.at("/SUB_B/feature_importance");
+            assertEquals(1791600000000002L, imp.at("/timestamp").asLong());
+            assertTrue(imp.at("/feature_name_lst").isArray());
+            assertTrue(imp.at("/feature_importance_lst").isArray());
         }
     }
 
     @Test
-    void linkedMqttPublishesUnifiedAlgorithmResultAndRetainsReceipts() throws Exception {
+    void linkedMqttPublishes1128AlgorithmResultAndRetainsReceipts() throws Exception {
         try (Fixture f = new Fixture(); WorkbenchTest.FakeBroker peer = new WorkbenchTest.FakeBroker()) {
             var algorithms = new AlgorithmManager(new PlatformManager(mapper));
             var manager = new SimulationManager(new PacketGenerator(), mapper, algorithms);
@@ -153,12 +166,11 @@ class AlgorithmTest {
                 manager.start(List.of(raw(p, 2)));
                 await(() -> manager.status().pendingAlgorithms() == 0 && manager.status().runs().getFirst().state().equals("stopped"));
 
-                // 2 raw telemetry packets + 2 unified algorithm result packets = 4 packets
                 assertEquals(4, peer.packets.size());
                 Map<Long, Integer> occurrences = new HashMap<>();
                 for (String body : peer.packets) {
                     JsonNode node = mapper.readTree(body);
-                    long ts = node.isArray() ? node.at("/0/components/0/ts").asLong() : node.get("ts").asLong();
+                    long ts = node.has("ts") ? node.get("ts").asLong() : node.at("/SUB_A/COMP_A/timestamp").asLong();
                     occurrences.merge(ts, 1, Integer::sum);
                 }
                 assertEquals(2, occurrences.size());
@@ -186,13 +198,12 @@ class AlgorithmTest {
 
                 var preview = manager.previewAlgorithm(req);
                 assertEquals(1, preview.size());
-                assertEquals(batch.ts(), mapper.valueToTree(preview.getFirst().payload()).at("/0/components/0/ts").asLong());
+                assertEquals(batch.ts(), mapper.valueToTree(preview.getFirst().payload()).at("/SUB_A/COMP_A/timestamp").asLong());
                 assertEquals(1, peer.packets.size());
 
                 manager.sendAlgorithm(req);
                 assertThrows(IllegalArgumentException.class, () -> manager.sendAlgorithm(req));
                 await(() -> manager.status().pendingAlgorithms() == 0);
-                // 1 raw + 1 algo = 2 packets
                 assertEquals(2, peer.packets.size());
                 assertThrows(IllegalArgumentException.class, () -> manager.sendAlgorithm(new SendReq("unknown", plan)));
             } finally {
@@ -223,40 +234,65 @@ class AlgorithmTest {
     }
 
     @Test
-    void pushAllPublishesBothMechanicalAndProcessPackets() throws Exception {
+    void pushAllPublishesJxGyAndControl1128Packets() throws Exception {
         try (Fixture f = new Fixture(); WorkbenchTest.FakeBroker peer = new WorkbenchTest.FakeBroker()) {
             var algorithms = new AlgorithmManager(new PlatformManager(mapper));
             var catalog = algorithms.load(f.request());
             var manager = new SimulationManager(new PacketGenerator(), mapper, algorithms);
             try {
                 manager.connect(new BrokerReq("127.0.0.1", peer.port(), null, null, false));
-                var receipt = manager.pushAll(new com.boomy.simulator.model.AlgorithmModels.PushAllReq(
-                        catalog.id(), "ALG_SIM_TEST", "all", null, null, 0, 0, 95.0, 90.0, "normal", false, 1793870000000000L
+                var receipt = manager.pushAll(new PushAllReq(
+                        catalog.id(), "ALG_SIM_TEST", "all", null, null, null, null, 0, 0, 95.0, 1.5, 90.0,
+                        "normal", false, true, true, new ControlConfig(1, null, null, null, null, 32), 1793870000000000L, null
                 ));
-                assertEquals(2, receipt.packets().size());
-                assertEquals(2, peer.packets.size());
-                assertEquals(2, receipt.totalGroups());
+                assertEquals(3, receipt.packets().size());
+                assertEquals(3, peer.packets.size());
+                assertEquals(3, receipt.totalGroups());
                 assertEquals(1, receipt.mechanicalGroups());
                 assertEquals(1, receipt.processGroups());
+                assertEquals(1, receipt.controlGroups());
 
-                boolean hasJx = false, hasGy = false;
+                boolean hasJx = false, hasGy = false, hasCtrl = false;
                 for (String body : peer.packets) {
                     JsonNode node = mapper.readTree(body);
-                    assertTrue(node.isArray());
-                    String algo = node.at("/0/components/0/algorithmCode").asText();
-                    if ("ALG_A".equals(algo)) {
+                    assertTrue(node.isObject());
+                    if (node.has("SUB_A")) {
                         hasJx = true;
-                        assertEquals(0, node.at("/0/components/0/healthState").asInt());
-                        assertEquals(0, node.at("/0/components/0/faultAlarmFlag").asInt());
-                        assertEquals(95.0, node.at("/0/components/0/score").asDouble());
-                    } else if ("PROCESS_ANALYSIS_V1".equals(algo)) {
+                        var comp = node.at("/SUB_A/COMP_A");
+                        assertEquals(0, comp.at("/health_state").asInt());
+                        assertEquals(0, comp.at("/fault_alarm_flag").asInt());
+                        assertEquals(95.0, comp.at("/jx_score").asDouble());
+                        assertEquals(1.5, comp.at("/dq_score").asDouble());
+                        assertEquals(2, comp.at("/vib_feature").size());
+                        assertTrue(comp.path("vib_feature_code_lst").isMissingNode());
+                    } else if (node.has("SUB_B")) {
                         hasGy = true;
-                        assertTrue(node.at("/0/components/0/healthState").isMissingNode());
-                        assertTrue(node.at("/0/components/0/faultAlarmFlag").isMissingNode());
-                        assertEquals(90.0, node.at("/0/components/0/score").asDouble());
+                        var comp = node.at("/SUB_B/COMP_B");
+                        assertTrue(comp.at("/health_state").isMissingNode());
+                        assertTrue(comp.at("/fault_alarm_flag").isMissingNode());
+                        assertEquals(90.0, comp.at("/gy_score").asDouble());
+                        assertEquals(1, comp.at("/gy_feature").size());
+                        assertTrue(comp.path("gy_feature_code_lst").isMissingNode());
+                        assertEquals("PLC_P", node.at("/SUB_B/feature_importance/feature_name_lst/0").asText());
+                        assertEquals(1.0, node.at("/SUB_B/feature_importance/feature_importance_lst/0").asDouble());
+                    } else if (node.has("process_ctrl")) {
+                        hasCtrl = true;
+                        var ctrl = node.at("/process_ctrl/FTGT_process");
+                        assertEquals(1, ctrl.at("/ctrl_para_state").asInt());
+                        assertEquals(4, ctrl.at("/ctrl_para_name").size());
+                        assertEquals(32, ctrl.at("/ctrl_para_template_sample_weight").size());
                     }
                 }
-                assertTrue(hasJx && hasGy);
+                assertTrue(hasJx && hasGy && hasCtrl);
+
+                // Standalone control mode
+                var ctrlReceipt = manager.pushAll(new PushAllReq(
+                        catalog.id(), "ALG_SIM_TEST", "control", null, null, null, null, 0, 0, 95.0, 0.0, 90.0,
+                        "normal", false, true, true, null, 1793870000001000L, null
+                ));
+                assertEquals(1, ctrlReceipt.packets().size());
+                assertEquals("process/v1/algorithm/ALG_SIM_TEST/control/result/up", ctrlReceipt.topics().getFirst());
+                assertEquals(1, ctrlReceipt.controlGroups());
             } finally {
                 manager.disconnect();
             }
@@ -264,18 +300,18 @@ class AlgorithmTest {
     }
 
     @Test
-    void loopPublishesPeriodicallyAndStops() throws Exception {
+    void loopPublishesAllThreeTracksPeriodicallyAndStops() throws Exception {
         try (Fixture f = new Fixture(); WorkbenchTest.FakeBroker peer = new WorkbenchTest.FakeBroker()) {
             var algorithms = new AlgorithmManager(new PlatformManager(mapper));
             var catalog = algorithms.load(f.request());
             var manager = new SimulationManager(new PacketGenerator(), mapper, algorithms);
             try {
                 manager.connect(new BrokerReq("127.0.0.1", peer.port(), null, null, false));
-                var loop = manager.startLoop(new com.boomy.simulator.model.AlgorithmModels.LoopReq(
+                var loop = manager.startLoop(new LoopReq(
                         catalog.id(), "ALG_LOOP", 80, 0, 0, 95.0, 90.0, "normal", false
                 ));
                 assertTrue(loop.running());
-                await(() -> manager.loopStatus().packetsSent() >= 2);
+                await(() -> manager.loopStatus().packetsSent() >= 3);
                 var stopped = manager.stopLoop();
                 assertFalse(stopped.running());
                 assertFalse(manager.loopStatus().running());
@@ -286,17 +322,67 @@ class AlgorithmTest {
     }
 
     @Test
-    void defaultBaselineCatalogLoadsAll86GroupsAnd765Features() {
+    void defaultBaselineCatalogLoads9Subsystems86Groups765FeaturesAndBuildsValid1128Payloads() throws Exception {
         var algorithms = new AlgorithmManager(new PlatformManager(mapper));
         var catalog = algorithms.defaultCatalog();
         assertNotNull(catalog);
         assertEquals(86, catalog.groups().size());
         int totalFeatures = catalog.groups().stream().mapToInt(g -> g.features().size()).sum();
         assertEquals(765, totalFeatures);
-        long mechGroups = catalog.groups().stream().filter(g -> !"plc".equalsIgnoreCase(g.sourceType()) && !g.algorithmCode().contains("PROCESS")).count();
-        long gyGroups = catalog.groups().stream().filter(g -> "plc".equalsIgnoreCase(g.sourceType()) || g.algorithmCode().contains("PROCESS")).count();
+        long mechGroups = catalog.groups().stream().filter(g -> !AlgorithmManager.isPlcGroup(g)).count();
+        long gyGroups = catalog.groups().stream().filter(AlgorithmManager::isPlcGroup).count();
         assertEquals(39, mechGroups);
         assertEquals(47, gyGroups);
+
+        // Verify all 9 subsystems are populated
+        long distinctSubsystems = catalog.groups().stream().map(g -> g.effectiveSubsystemCode()).distinct().count();
+        assertEquals(9, distinctSubsystems);
+
+        var packets = algorithms.buildAllPackets(new PushAllReq(
+                catalog.id(), "ALG_1128", "all", null, null, null, null, 0, 0, 94.5, 0.0, 91.0,
+                "normal", false, true, true, null, 1795763148546158L, null
+        ), 1795763148546158L);
+        assertEquals(3, packets.size());
+        for (var p : packets) {
+            byte[] json = mapper.writeValueAsBytes(p.payload());
+            assertTrue(json.length < 1_048_576, p.topic() + " 报文应小于 1 MiB, 实际: " + json.length);
+        }
+
+        JsonNode jxNode = mapper.valueToTree(packets.get(0).payload());
+        assertTrue(jxNode.has("CNFS"));
+        JsonNode h202Jx = jxNode.at("/CNFS/H202");
+        assertEquals(13, h202Jx.at("/vib_feature").size());
+        assertTrue(h202Jx.path("vib_feature_code_lst").isMissingNode());
+        assertEquals(6, h202Jx.at("/current_feature").size());
+        assertEquals(6, h202Jx.at("/voltage_feature").size());
+        assertEquals(10, h202Jx.at("/top10_v2v").size());
+
+        // Verify synced group sizes and short-type mappings (P251: vib 26 + temp 4, V126: ae 7, B308: pressure 2)
+        assertEquals(26, jxNode.at("/FILT/P251/vib_feature").size());
+        assertEquals(4, jxNode.at("/FILT/P251/temp_feature").size());
+        assertEquals(7, jxNode.at("/CAS/V126/ae_feature").size());
+        assertEquals(2, jxNode.at("/NPCS/B308/pressure_feature").size());
+        assertEquals(7, jxNode.at("/FTGT/P261/noise_feature").size());
+
+        JsonNode gyNode = mapper.valueToTree(packets.get(1).payload());
+        assertEquals(3, gyNode.at("/CNFS/H202/gy_feature").size(), "H202 PLC 特征数应与 wd-process 一致为 3");
+        assertTrue(gyNode.at("/CNFS/H202/gy_feature_code_lst").isMissingNode());
+        assertTrue(gyNode.at("/CNFS/feature_importance/feature_name_lst").size() > 0);
+        assertTrue(gyNode.at("/FTGT/CALCINER/gy_score").isMissingNode(), "CALCINER 不应包含 gy_score");
+
+        // Verify un-triggered correlation and importance produce empty arrays
+        var noExtraPackets = algorithms.buildAllPackets(new PushAllReq(
+                catalog.id(), "ALG_1128", "all", null, null, null, null, 0, 0, 94.5, 0.0, 91.0,
+                "normal", false, false, false, null, 1795763151247787L, null
+        ), 1795763151247787L);
+        JsonNode noCorrH202 = mapper.valueToTree(noExtraPackets.get(0).payload()).at("/CNFS/H202");
+        assertEquals(0, noCorrH202.at("/correlate_v2v").size());
+        assertEquals(0, noCorrH202.at("/top10_v2v").size());
+        assertEquals(25, noCorrH202.at("/correlate_v2v_name_lst").size());
+
+        JsonNode noImpCnfs = mapper.valueToTree(noExtraPackets.get(1).payload()).at("/CNFS/feature_importance");
+        assertEquals(0, noImpCnfs.at("/feature_name_lst").size());
+        assertEquals(0, noImpCnfs.at("/feature_importance_lst").size());
     }
 
     @Test
@@ -305,37 +391,38 @@ class AlgorithmTest {
             var algorithms = new AlgorithmManager(new PlatformManager(mapper));
             var catalog = algorithms.load(f.request());
 
-            var faultA = new com.boomy.simulator.model.AlgorithmModels.ComponentFaultConfig(3, 1, 5, 10, 25.0);
-            var faultB = new com.boomy.simulator.model.AlgorithmModels.ComponentFaultConfig(null, null, 0, 15, 38.0);
+            var faultA = new ComponentFaultConfig(3, 1, 5, 10, 25.0);
+            var faultB = new ComponentFaultConfig(null, null, 0, 15, 38.0);
 
-            var req = new com.boomy.simulator.model.AlgorithmModels.PushAllReq(
-                    catalog.id(), "ALG_SIM", "all", null, null, null, 0, 0, 95.0, 90.0, "normal", false, 1793870000000000L,
+            var req = new PushAllReq(
+                    catalog.id(), "ALG_SIM", "all", null, null, null, null, 0, 0, 95.0, 0.0, 90.0,
+                    "normal", false, true, true, null, 1793870000000000L,
                     Map.of("COMP_A", faultA, "COMP_B", faultB)
             );
 
-            // t = 0s: COMP_A 尚未到达 5s 延迟 -> 正常; COMP_B 立即生效 -> 异常 (严格无 healthState/faultAlarmFlag)
+            // t = 0s: COMP_A 尚未到达 5s 延迟 -> 正常; COMP_B 立即生效 -> 异常 (严格无 health_state/fault_alarm_flag)
             var packetsT0 = algorithms.buildAllPackets(req, 1793870000000000L, 0L);
             for (var p : packetsT0) {
                 JsonNode root = mapper.valueToTree(p.payload());
                 if (p.topic().contains("/jx/")) {
-                    assertEquals(0, root.at("/0/components/0/healthState").asInt(), "t=0时未到5s延迟，应为正常");
-                    assertEquals(0, root.at("/0/components/0/faultAlarmFlag").asInt());
-                    assertEquals(95.0, root.at("/0/components/0/score").asDouble());
+                    assertEquals(0, root.at("/SUB_A/COMP_A/health_state").asInt(), "t=0时未到5s延迟，应为正常");
+                    assertEquals(0, root.at("/SUB_A/COMP_A/fault_alarm_flag").asInt());
+                    assertEquals(95.0, root.at("/SUB_A/COMP_A/jx_score").asDouble());
                 } else if (p.topic().contains("/gy/")) {
-                    assertTrue(root.at("/0/components/0/healthState").isMissingNode());
-                    assertTrue(root.at("/0/components/0/faultAlarmFlag").isMissingNode());
-                    assertEquals(38.0, root.at("/0/components/0/score").asDouble());
+                    assertTrue(root.at("/SUB_B/COMP_B/health_state").isMissingNode());
+                    assertTrue(root.at("/SUB_B/COMP_B/fault_alarm_flag").isMissingNode());
+                    assertEquals(38.0, root.at("/SUB_B/COMP_B/gy_score").asDouble());
                 }
             }
 
-            // t = 6s: COMP_A 处于触发期 (5s~15s) -> 报警 faultAlarmFlag=1, healthState=3, score=25.0
+            // t = 6s: COMP_A 处于触发期 (5s~15s) -> 报警 fault_alarm_flag=1, health_state=3, jx_score=25.0
             var packetsT6 = algorithms.buildAllPackets(req, 1793870000006000L, 6L);
             for (var p : packetsT6) {
                 JsonNode root = mapper.valueToTree(p.payload());
                 if (p.topic().contains("/jx/")) {
-                    assertEquals(3, root.at("/0/components/0/healthState").asInt());
-                    assertEquals(1, root.at("/0/components/0/faultAlarmFlag").asInt());
-                    assertEquals(25.0, root.at("/0/components/0/score").asDouble());
+                    assertEquals(3, root.at("/SUB_A/COMP_A/health_state").asInt());
+                    assertEquals(1, root.at("/SUB_A/COMP_A/fault_alarm_flag").asInt());
+                    assertEquals(25.0, root.at("/SUB_A/COMP_A/jx_score").asDouble());
                 }
             }
 
@@ -344,12 +431,100 @@ class AlgorithmTest {
             for (var p : packetsT20) {
                 JsonNode root = mapper.valueToTree(p.payload());
                 if (p.topic().contains("/jx/")) {
-                    assertEquals(0, root.at("/0/components/0/healthState").asInt(), "超过持续时间后应自愈恢复");
-                    assertEquals(0, root.at("/0/components/0/faultAlarmFlag").asInt());
-                    assertEquals(95.0, root.at("/0/components/0/score").asDouble());
+                    assertEquals(0, root.at("/SUB_A/COMP_A/health_state").asInt(), "超过持续时间后应自愈恢复");
+                    assertEquals(0, root.at("/SUB_A/COMP_A/fault_alarm_flag").asInt());
+                    assertEquals(95.0, root.at("/SUB_A/COMP_A/jx_score").asDouble());
                 } else if (p.topic().contains("/gy/")) {
-                    assertTrue(root.at("/0/components/0/healthState").isMissingNode());
-                    assertEquals(90.0, root.at("/0/components/0/score").asDouble());
+                    assertTrue(root.at("/SUB_B/COMP_B/health_state").isMissingNode());
+                    assertEquals(90.0, root.at("/SUB_B/COMP_B/gy_score").asDouble());
+                }
+            }
+        }
+    }
+
+    @Test
+    void validatesProducerCodeFaultFlagFeatureTypesAndBaselineIntegrity() throws Exception {
+        // Short & long DAQ feature type mapping
+        assertEquals("vib_feature", AlgorithmManager.daqTypeToField("vib"));
+        assertEquals("vib_feature", AlgorithmManager.daqTypeToField("vibration"));
+        assertEquals("ae_feature", AlgorithmManager.daqTypeToField("ae"));
+        assertEquals("ae_feature", AlgorithmManager.daqTypeToField("acoustic_emission"));
+        assertEquals("ae_feature", AlgorithmManager.daqTypeToField("leak"));
+        assertEquals("pressure_feature", AlgorithmManager.daqTypeToField("pressure"));
+        assertEquals("pressure_feature", AlgorithmManager.daqTypeToField("differential_pressure"));
+        assertEquals("temp_feature", AlgorithmManager.daqTypeToField("temp"));
+        assertEquals("temp_feature", AlgorithmManager.daqTypeToField("temperature"));
+        assertEquals("current_feature", AlgorithmManager.daqTypeToField("current"));
+        assertEquals("voltage_feature", AlgorithmManager.daqTypeToField("voltage"));
+        assertEquals("noise_feature", AlgorithmManager.daqTypeToField("noise"));
+
+        // producerCode validation rejects PLATFORM and invalid patterns
+        assertThrows(IllegalArgumentException.class, () -> AlgorithmManager.validateProducerCode("PLATFORM"));
+        assertThrows(IllegalArgumentException.class, () -> AlgorithmManager.validateProducerCode("123_BAD"));
+        assertThrows(IllegalArgumentException.class, () -> AlgorithmManager.validateProducerCode("BAD/CODE"));
+        assertEquals("ALGO_SIM", AlgorithmManager.validateProducerCode("ALGO_SIM"));
+
+        var algorithms = new AlgorithmManager(new PlatformManager(mapper));
+        var catalog = algorithms.defaultCatalog();
+        assertNotNull(catalog);
+
+        // PushAll rejects producerCode = PLATFORM
+        assertThrows(IllegalArgumentException.class, () -> algorithms.buildAllPackets(new PushAllReq(
+                catalog.id(), "PLATFORM", "jx", null, null, null, null, 0, 0, 95.0, 0.0, 90.0,
+                "normal", false, false, false, null, 1795763148546158L, null
+        ), 1795763148546158L));
+
+        // Plan rejects faultAlarmFlag > 1
+        try (Fixture f = new Fixture()) {
+            var loaded = algorithms.load(f.request());
+            var group = loaded.groups().stream().filter(g -> g.algorithmCode().equals("ALG_A")).findFirst().orElseThrow();
+            Plan badFlag = new Plan(loaded.id(), group.key(), "ALG_SIM", 0, true, true, 0, 2,
+                    List.of(new Rule("20", "peak", "1", 0.0), new Rule("10", "rms", "1", 0.0)), 95.0);
+            assertThrows(IllegalArgumentException.class, () -> algorithms.validate(badFlag, "DAQ_A", java.util.Set.of("P")));
+        }
+
+        // Baseline assets JSON integrity: 9 collectors (8 DAQ + 1 PLC_MAIN), 507 points (410 PLC_MAIN)
+        try (var in = getClass().getResourceAsStream("/static/baseline_assets.json")) {
+            assertNotNull(in);
+            JsonNode assets = mapper.readTree(in);
+            assertEquals(9, assets.path("collectors").size());
+            assertEquals(507, assets.path("points").size());
+            long plcCollectorCount = 0;
+            long daqCollectorCount = 0;
+            for (JsonNode c : assets.path("collectors")) {
+                if ("plc".equals(c.path("type").asText())) {
+                    plcCollectorCount++;
+                    assertEquals("PLC_MAIN", c.path("code").asText());
+                } else if ("daq".equals(c.path("type").asText())) {
+                    daqCollectorCount++;
+                }
+            }
+            assertEquals(8, daqCollectorCount);
+            assertEquals(1, plcCollectorCount);
+            long plcMainPoints = 0;
+            for (JsonNode pt : assets.path("points")) {
+                if ("PLC_MAIN".equals(pt.path("collectorCode").asText())) plcMainPoints++;
+            }
+            assertEquals(410, plcMainPoints);
+        }
+
+        // Baseline algorithms seq ordering integrity: 0-based contiguous per (component, type) for DAQ and per component for PLC
+        for (var g : catalog.groups()) {
+            if (AlgorithmManager.isPlcGroup(g)) {
+                List<Integer> seqs = g.features().stream().map(f -> f.seq()).sorted().toList();
+                for (int i = 0; i < seqs.size(); i++) {
+                    assertEquals(i, seqs.get(i), "PLC group " + g.key() + " seq must be contiguous 0..N-1");
+                }
+            } else {
+                Map<String, List<Integer>> byType = new HashMap<>();
+                for (var f : g.features()) {
+                    byType.computeIfAbsent(f.type(), k -> new java.util.ArrayList<>()).add(f.seq());
+                }
+                for (var e : byType.entrySet()) {
+                    List<Integer> seqs = e.getValue().stream().sorted().toList();
+                    for (int i = 0; i < seqs.size(); i++) {
+                        assertEquals(i, seqs.get(i), "DAQ group " + g.key() + " type " + e.getKey() + " seq must be contiguous 0..M-1");
+                    }
                 }
             }
         }

@@ -35,10 +35,10 @@ Token 与 MQTT 密码只保留在当前页面内存，刷新页面后需重新�
 
 - PHM 业务时间统一微秒，采样间隔也是微秒；界面发送周期使用毫秒，明确换算。
 - DAQ 连续采集要求单包采样跨度不超过上报周期：`每包点数 × intervalUs <= publishMs × 1000`。生产连续满速率基准为等间隔完全对齐（如 10,000点/1000ms 或 200,000点/1000ms），开发调测阶段允许用户自主配置单包采样点数（如 10kHz 缩至 10点/包，200kHz 缩至 200点/包）以大幅降低测试流量。显式发送末点 `ts`、`tsMode=-1`、`interval`，在线正常调度时包间时间轴连续。
-- PLC 显式发送严格递增的 `timestamps`，同时使用首点作为包级 `ts`；不发送 `interval/tsMode`。默认每 50ms 上报 1 次（20Hz），开发调测支持配置低频上报（如每秒 2 次：publishMs=500ms 或 2点/包）。可设置间隔抖动，最大批次跨度必须小于上报周期。首批与重连首批时间轴不超前于生成时刻。
+- PLC 显式发送严格递增的 `timestamps`，同时使用首点作为包级 `ts`；不发送 `interval/tsMode`。全厂 410 个 PLC 测点已统一归并至单采集器 `PLC_MAIN`（全厂共 9 路采集流：8 DAQ + 1 `PLC_MAIN`，合计 507 测点）。默认每 50ms 上报 1 次（20Hz），开发调测支持配置低频上报（如每秒 2 次：publishMs=500ms 或 2点/包）。可设置间隔抖动，最大批次跨度必须小于上报周期。首批与重连首批时间轴不超前于生成时刻。
 - 停止/重启会建立新的采样窗口；重连或明显落后时跳过积压时段，不追发无限历史数据。跳过时段会形成明确时间缺口。
 - MQTT 固定 QoS 1、retain=false。连接掉线时等待客户端自动重连；发布已提交但未收到确认时停止该采集器，避免工具自行重复重试整包。MQTT QoS 1 本身仍允许重复投递，目标平台须按其契约处理。
-- 每包 1～64 个测点、每通道 1～100000 点，总计不超过 1000000 个数值，编码后最多 16MB；同时最多运行 100 台采集器。这是输入上限，不代表在任意机器上的吞吐保证。
+- DAQ 每包 1～64 个测点、PLC 支持 `PLC_MAIN` 全量 410+ 测点；每通道 1～200000 点，总计不超过 1000000 个数值，编码后最多 16MB（算法报文上限 1 MiB）；同时最多运行 100 台采集器。这是输入上限，不代表在任意机器上的吞吐保证。
 - Broker 确认只表示 MQTT 确认。工具不伪造平台落库成功、算法结果或健康状态。
 
 ## 接入其他项目
@@ -79,17 +79,20 @@ scripts/dev_peer.py          仅本机的开发测试端
 当前不包含跨采集器同步算法来源、二进制协议、平台自动建表或资产写入。开发交接与实际验证记录位于 `reviews/`。
 
 
-## 算法联动与 SSE 验证
+## 算法仿真与 SSE 验证
 
-工作台有“采集发送 / 算法联动 / SSE 接收验证”三个页签。
+工作台有“01 采集推流 / 02 算法仿真 / 03 SSE 实时接收核验”三个页签，算法通道全面使用 **1128 新版报文协议**（详见 [接入契约](docs/INTEGRATION.md)）：
 
-1. 采集页从平台读取资产；算法页点击“从平台读取特征配置”。默认调用 PHM 的 devices/list、components/list、features/list 以及采集器/测点接口。设备、部件、算法、特征code/seq/单位和关联测点均来自平台，不维护另一套特征字典。
-2. 选择平台算法组。每个特征可填写手动模拟值，或选择该特征关联的单个测点计算 RMS/绝对峰值。计算结果仅用于联调，不代表真实算法实现。所有特征必须完整配置并按平台seq排序。
-3. 配置 producerCode、计算延迟、是否发送feature/diag，以及显式诊断healthState/faultAlarmFlag。模拟规则随项目配置保存/导出；联动开关不自动恢复，服务重启或刷新后须重新读取平台特征配置。
-4. “后续启动来源采集器时，逐包联动算法发送”开启后，停止并重新启动对应来源采集器。原始包收到Broker确认后保留实际payload及微秒ts，再独立调度算法；延迟不阻塞原始发送节奏、不改变来源ts。
-5. 或先发送原始包，再在算法页选择实际来源包，预览/补发算法。预览不发送，不可用预览包冒充来源。每个缓存原始包只接受一次算法任务；未知或部分成功不可盲目重发。需要再次测试时发送新原始包。一个任务选择一个平台算法组。
-6. 在SSE页选择设备code（如DEV_CD_MIXER），选择事件及可选pointIds/featureIds，连接PHM SSE。采集器目标只能看原始数据；设备目标可看RAW_DATA、ALGO_FEATURE和STATUS_DASHBOARD。需同时看到原始及特征才可在关联表观察两者精确ts匹配。
-7. 接收页展示PHM实际波形、特征卡片和最近60个特征趋势点、设备/部件健康及待处理数量。来源回查使用PHM的point-data/packet，精确传pointId和微秒ts，不猜单位。状态快照timestamp为毫秒生成时间，不被伪造成来源ts。
+1. **算法字典（86 组 · 9 工艺子系统 · 765 特征）**：离线基线已包含 9 个子系统（`CNFS`/`OAFS`/`RSFS`/`ACFS`/`WSFS`/`FILT`/`FTGT`/`CAS`/`NPCS`）及特征物理类别（`vib`/`current`/`voltage`/`ae`/`pressure`/`noise`/`temp`/`process`），也可点击“同步主系统字典 (18880)”实时拉取。
+2. **三通道算法推送与持续循环**（`producerCode` 禁止为 `"PLATFORM"`，单包上限 1 MiB，线协议不含 `*_code_lst`）：
+   - `jx`（状态表征）：按物理类别输出 `vib_feature`/`current_feature`/`voltage_feature`/`noise_feature`/`ae_feature`/`pressure_feature`/`temp_feature`、`jx_score`、`dq_score`、`health_state`、`fault_alarm_flag`、`data_len` 及可选相关性矩阵（`correlate_v2v`、`top10_v2v`、`correlate_v2v_name_lst`）；
+   - `gy`（关键控制参数）：输出 `gy_feature`、`gy_score` 及子系统级 `feature_importance`（PLC 测点贡献度），严禁携带 `health_state` / `fault_alarm_flag`；
+   - `control`（智能调控）：输出 `process_ctrl.FTGT_process`（4 个焙烧炉调控设定点当前值、建议上下限、状态码及优化收敛曲线 `ctrl_para_template_sample_weight`）。
+3. **双模式 Tab 2 与多文件 JSON 基准回放任务池**：Tab 2 顶部常驻**统一运行态总线横幅**（并行展示“合成三轨引擎”与“JSON 基准回放池”的实时运行状态，并提供单引擎快停与“一键停止全部算法发送”按钮），以及**智能 Topic 冲突预警**（自动检测合成引擎与 JSON 任务之间、或多个 JSON 任务之间的 MQTT Topic 重叠并提供一键隔离或停机）。通过分段标签页在**合成算法模拟（86组全量 / 故障注入）**与**JSON 基准回放与微调（多文件任务池）**间无中断切换：
+   - 支持一次选择或拖拽多个本地 `.json` 文件（如 `wd-process/inputs/1128/` 下的 `jx`/`gy`/`control` 真实样例）或新建空白粘贴任务，自动调用 `POST /api/v1/packets/inspect` 识别类型、解析 Topic、默认分配 `producerCode=JSON_REPLAY`（与合成引擎隔离）与按类型智能间隔（`jx`/`control`/`raw_*` 1000ms，`gy` 500ms），并保留局部报文非阻塞提示；
+   - 支持按任务独立或批量**单次发送**、**启动/停止基准微调持续发送**（`POST /api/v1/packets/loop/start`、`POST /api/v1/packets/loop/stop`、`POST /api/v1/packets/loops/stop-all`、`GET /api/v1/packets/loops/status`），右侧检视面板支持编辑基准 JSON 并重新校验，以及实时刷新最新微调发送报文；全局顶部“全部停止”与运行警示横幅同步覆盖 JSON 回放池。
+4. **Tab 1 原始包联动算法**：同样统一输出 1128 子系统对象结构，保留来源原始包的微秒 `ts` 作为 `timestamp`。
+5. **Tab 3 SSE 实时核验**：支持 `/api/v1/stream/points`（PLC `POINT_VALUES`）、`/api/v1/stream/daq-points`（DAQ `RAW_DATA`）、`/api/v1/stream/features`（`FEATURE_VALUES`）与 `/api/v1/stream/overview`（`OVERVIEW_SNAPSHOT`）四条通道，支持 Bearer Token、自动重连与原始帧透视。
 
 SSE经本地服务中转，支持同一平台Bearer认证，使用POST+fetch流接收具名事件；Token不写URL。前端可关闭自动重连；默认断线3秒后重连并保留筛选，重连不回放历史实时数据。切换项目或平台配置会关闭旧订阅、清空接收视图。清空视图仅影响本地观察，不修改平台数据。
 

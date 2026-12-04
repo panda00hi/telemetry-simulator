@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FieldLab — 工业遥测数采与算法仿真工作台</title>
-  <link rel="stylesheet" href="/style.css?v=2.9.8">
+  <link rel="stylesheet" href="/style.css?v=3.3.0">
 </head>
 <body>
 
@@ -59,6 +59,11 @@
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
         <polyline points="7 10 12 15 17 10"/>
         <line x1="12" y1="15" x2="12" y2="3"/>
+      </symbol>
+      <symbol id="icon-upload" viewBox="0 0 24 24">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
       </symbol>
       <symbol id="icon-eye" viewBox="0 0 24 24">
         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -151,12 +156,12 @@
       <div class="station-pill" title="主系统 HTTP 接口 (wd-process 18880)">
         <span id="assetDot" class="status-dot"></span>
         <span class="station-label">主系统:</span>
-        <span id="assetStatus" class="station-val">基线就绪 (12流)</span>
+        <span id="assetStatus" class="station-val">基线就绪 (9流)</span>
         <button id="loadAssets" class="ghost-btn sm" title="从主系统 18880 同步真实资产">
           <svg class="icon sm"><use href="#icon-refresh-cw"></use></svg>
           <span>同步</span>
         </button>
-        <button id="demoBtn" class="ghost-btn sm" title="重载出厂 12 流 507 点基线">基线</button>
+        <button id="demoBtn" class="ghost-btn sm" title="重载出厂 9 流 507 点基线">基线</button>
         <button id="phmPreset" hidden></button>
       </div>
 
@@ -184,11 +189,11 @@
     <div class="action-station">
       <select id="scenarioPreset" class="preset-picker" aria-label="快捷演练场景">
         <option value="custom">-- 快捷演练场景 --</option>
-        <option value="normal">全厂平稳运转基线 (全12流 507测点)</option>
+        <option value="normal">全厂平稳运转基线 (全9流 507测点)</option>
         <option value="dev_lite">开发调测轻量模式 (10k:10点/包, 200k:200点/包, PLC:2次/秒)</option>
         <option value="h202_warn">H202 供料戽斗振动预警 (+300%)</option>
         <option value="v126_leak">V126 压空缓冲罐泄漏告警</option>
-        <option value="plc_loss">PLC 楼层数据丢包抖动</option>
+        <option value="plc_loss">PLC 主控数据丢包抖动</option>
       </select>
       <button id="applyPresetBtn" class="ghost-btn" style="height:30px;">应用</button>
 
@@ -254,7 +259,7 @@
         <svg class="icon sm" style="color:var(--text-faint);"><use href="#icon-layers"></use></svg>
         <span>来源:</span>
         <strong id="selectedStat">0</strong>
-        <span>/ <span id="totalCollectorsStat">12</span></span>
+        <span>/ <span id="totalCollectorsStat">9</span></span>
       </div>
       <span class="counter-divider"></span>
       <div class="counter-group">
@@ -325,9 +330,9 @@
               <input id="search" placeholder="筛选名称、编码或频率..." aria-label="搜索采集器">
             </search>
             <div class="filter-segments">
-              <button class="active" data-filter="all">全部 (12)</button>
+              <button class="active" data-filter="all">全部 (9)</button>
               <button data-filter="daq">DAQ 板卡 (8)</button>
-              <button data-filter="plc">PLC 楼层 (4)</button>
+              <button data-filter="plc">PLC (1)</button>
             </div>
             <label style="display:flex; align-items:center; gap:6px; font-size:10px; color:var(--text-muted); cursor:pointer;">
               <input id="selectVisible" type="checkbox"> 勾选当前筛选可见项
@@ -335,7 +340,7 @@
           </div>
           <div id="collectorList" class="collector-cards-list"></div>
           <div id="cacheTime" style="padding:6px 10px; font-size:10px; color:var(--text-faint); border-top:1px solid var(--border); background:var(--surface-subtle);">
-            生产基线 12 采集流已装载
+            生产基线 9 采集流已装载
           </div>
         </aside>
 
@@ -366,7 +371,7 @@
             </div>
             <h3 style="font-size:14px; font-weight:700; color:var(--text-main); margin-bottom:6px;">现场信号调音台待命</h3>
             <p style="color:var(--text-muted); font-size:11px; max-width:380px; line-height:1.6;">
-              已就绪全厂 5 大系统（供料/过滤/炉尾气/压空/负压）、12 个采集来源与 507 个物理测点的工业基线。<br>
+              已就绪全厂 5 大系统（供料/过滤/炉尾气/压空/负压）、9 个采集来源与 507 个物理测点的工业基线。<br>
               请在左侧总线点击任意采集来源展开调测。
             </p>
             <div style="display:flex; gap:8px; margin-top:16px;">
@@ -646,20 +651,20 @@
       </section>
     </div>
 
-    <!-- Tab 2: 算法与诊断控制台 (全厂全量算法指挥中心) -->
+    <!-- Tab 2: 算法与诊断控制台 (1128 新版协议 · 状态表征 / 关键参数 / 智能调控) -->
     <section id="algorithmPage" class="studio-panel" style="flex:1; min-height:0;" hidden>
       <div class="panel-header">
         <div style="display:flex; align-items:center; gap:8px;">
           <h2>
             <svg class="icon"><use href="#icon-cpu"></use></svg>
-            <span>全厂 86 组算法统一推流与特征仿真</span>
+            <span>全厂 86 组算法与智能调控仿真 (1128)</span>
           </h2>
           <span id="algoActiveBadge" class="badge-tag info">86 组算法字典已就绪</span>
           <button id="algoBrokerBadge" class="badge-tag" type="button" style="cursor:pointer;" title="点击一键连接/断开 MQTT">
             <span class="status-dot"></span>
             <span id="algoBrokerText">MQTT 连接中...</span>
           </button>
-          <span id="algoLoopBadge" class="badge-running" hidden>● 双轨推流中 (机械 1s · 工艺 50ms)</span>
+          <span id="algoLoopBadge" class="badge-running" hidden>● 三轨推流中 (机械 1s · 工艺 50ms · 调控 1s)</span>
         </div>
         <div style="display:flex; gap:6px;">
           <button id="loadAlgoBaselineBtn" class="ghost-btn sm">
@@ -674,7 +679,79 @@
       </div>
 
       <div class="panel-body-scroll" style="padding:14px; display:flex; flex-direction:column; gap:12px;">
-        
+
+        <!-- 0. 顶部统一运行态总线横幅 (Live Bus Banner - 跨模式常驻可见) -->
+        <div id="algoLiveBus" class="algo-live-bus">
+          <div class="live-bus-engines">
+            <!-- 合成三轨引擎状态槽 -->
+            <div class="live-bus-slot" id="busSyntheticSlot">
+              <span class="live-bus-slot-label">合成三轨引擎</span>
+              <span id="busSyntheticPill" class="bus-status-pill idle">○ 空闲</span>
+              <button type="button" id="busStopSyntheticBtn" class="ghost-btn sm danger" hidden>
+                <svg class="icon sm"><use href="#icon-square"></use></svg>
+                <span>停止合成</span>
+              </button>
+            </div>
+
+            <span class="live-bus-divider"></span>
+
+            <!-- JSON 基准回放池状态槽 -->
+            <div class="live-bus-slot live-bus-slot-pool" id="busImportPoolSlot">
+              <span class="live-bus-slot-label">JSON 基准回放池</span>
+              <span id="busImportPoolPill" class="bus-status-pill idle">0/0 运行中</span>
+              <div id="busImportChips" class="bus-task-chips"></div>
+              <button type="button" id="busStopAllImportBtn" class="ghost-btn sm danger" hidden>
+                <svg class="icon sm"><use href="#icon-square"></use></svg>
+                <span>停止全部回放</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="live-bus-global-actions">
+            <button type="button" id="algoStopAllEnginesBtn" class="btn-hero-stop sm-tall" disabled title="同时停止合成三轨引擎与所有 JSON 基准回放任务">
+              <svg class="icon sm"><use href="#icon-square"></use></svg>
+              <span>一键停止全部算法发送</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 智能 Topic 冲突预警横幅 (无冲突时自动隐藏) -->
+        <div id="algoConflictBanner" class="algo-conflict-banner" hidden>
+          <div class="conflict-banner-body">
+            <svg class="icon" style="color:var(--warning); flex-shrink:0;"><use href="#icon-alert"></use></svg>
+            <div id="algoConflictText" class="conflict-banner-text"></div>
+          </div>
+          <div class="conflict-banner-actions">
+            <button type="button" id="conflictStopSyntheticBtn" class="ghost-btn sm danger" hidden>
+              <svg class="icon sm"><use href="#icon-square"></use></svg>
+              <span>停止合成引擎</span>
+            </button>
+            <button type="button" id="conflictFixProducerBtn" class="ghost-btn sm" hidden title="将冲突的未运行 JSON 任务生产者改为 JSON_REPLAY">
+              <span>改用 JSON_REPLAY 隔离</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 模式切换器 (分段标签页 · 切换绝不中断另一引擎运行) -->
+        <div class="algo-mode-bar">
+          <div id="algoModeSwitcher" class="algo-mode-switcher" role="tablist" aria-label="算法仿真工作模式">
+            <button type="button" class="algo-mode-btn active" data-algo-view="synthetic" role="tab" aria-selected="true">
+              <svg class="icon sm"><use href="#icon-cpu"></use></svg>
+              <span>合成算法模拟 (86组全量 / 故障注入)</span>
+              <span id="algoSyntheticLiveDot" class="mode-live-dot" hidden title="合成三轨引擎运行中"></span>
+            </button>
+            <button type="button" class="algo-mode-btn" data-algo-view="import" role="tab" aria-selected="false">
+              <svg class="icon sm"><use href="#icon-upload"></use></svg>
+              <span>JSON 基准回放与微调 (多文件任务池)</span>
+              <span id="algoImportPoolBadge" class="mode-count-badge">0/0</span>
+            </button>
+          </div>
+          <span class="algo-mode-hint">切换子视图不会停止另一引擎推流；顶部总线实时汇总两套引擎状态</span>
+        </div>
+
+        <!-- ========== 模式 A: 合成算法模拟 (86组全量 / 故障注入) ========== -->
+        <div id="algoSyntheticView" class="algo-mode-view">
+
         <!-- 1. 全厂全量算法控制工具栏 (Command Bar) -->
         <div class="algo-hero-panel" style="padding:10px 14px;">
           <div class="algo-push-toolbar" style="padding-top:0; border-top:none;">
@@ -686,12 +763,15 @@
               <button id="pushGyBtn" class="ghost-btn-strong">
                 <span>仅推工艺 (47 组)</span>
               </button>
+              <button id="pushControlBtn" class="ghost-btn-strong" style="border-color:var(--warning); color:var(--warning);">
+                <span>🎛️ 推送智能调控 (FTGT)</span>
+              </button>
 
               <span class="sep" style="color:var(--border); margin:0 2px;">|</span>
 
-              <label for="algoDeviceFilter" style="font-size:11px; color:var(--text-muted); font-weight:600;">按设备:</label>
+              <label for="algoDeviceFilter" style="font-size:11px; color:var(--text-muted); font-weight:600;">按系统/子系统:</label>
               <select id="algoDeviceFilter" style="height:30px; font-size:11px; padding:0 8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main);">
-                <option value="all">全厂全部设备 (86 组)</option>
+                <option value="all">全厂全部 (86 组 + 调控)</option>
               </select>
               <button id="pushDeviceBtn" class="ghost-btn-strong" style="height:30px;">
                 <span>⚡ 推送所选</span>
@@ -705,11 +785,11 @@
             <div style="display:flex; align-items:center; gap:8px;">
               <button id="previewAllBtn" class="ghost-btn" style="height:30px;">
                 <svg class="icon sm"><use href="#icon-eye"></use></svg>
-                <span>预览工业报文</span>
+                <span>预览 1128 报文</span>
               </button>
               <button id="startAlgoLoopBtn" class="btn-hero-run" style="height:30px;">
                 <svg class="icon"><use href="#icon-play"></use></svg>
-                <span>开启全量双轨持续推流</span>
+                <span>开启全量持续推流</span>
               </button>
               <button id="stopAlgoLoopBtn" class="btn-hero-stop" style="height:30px;" hidden>
                 <svg class="icon"><use href="#icon-square"></use></svg>
@@ -719,7 +799,7 @@
           </div>
         </div>
 
-        <!-- 2. 全厂工况演练与参数调谐 (Process Tuning) -->
+        <!-- 2. 全厂工况演练与参数调谐 (1128 三通道配置) -->
         <div class="algo-scenario-panel">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
             <div class="scenario-pills-row" style="margin:0;">
@@ -729,47 +809,85 @@
               <button type="button" class="pill-scenario" data-scenario="vacuum_anomaly">🟠 过滤系统真空异常 (FILT V116)</button>
               <button type="button" class="pill-scenario" data-scenario="exhaust_alarm">🔴 炉尾气风机过载报警 (FTGT W406)</button>
             </div>
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
               <label style="display:flex; align-items:center; gap:4px; font-size:11px; cursor:pointer;">
-                <input id="algoAddNoise" type="checkbox" checked> 模拟工业自然微波动 (±2%)
+                <input id="algoAddNoise" type="checkbox" checked> 工业微波动 (±2%)
+              </label>
+              <label style="display:flex; align-items:center; gap:4px; font-size:11px; cursor:pointer;" title="取消勾选以模拟 1128 未触发相关系数计算时的空数组 []">
+                <input id="algoIncludeCorr" type="checkbox" checked> 输出相关矩阵 (correlate_v2v)
+              </label>
+              <label style="display:flex; align-items:center; gap:4px; font-size:11px; cursor:pointer;" title="取消勾选以模拟 1128 无特征重要度输出时的空数组 []">
+                <input id="algoIncludeImp" type="checkbox" checked> 输出重要度 (feature_importance)
               </label>
               <span class="sep" style="color:var(--border);">|</span>
-              <label for="algoProducer" style="font-size:11px; color:var(--text-muted);">生产者代码:</label>
-              <input id="algoProducer" value="ALG_SIM_01" maxlength="64" style="height:26px; width:120px; font-family:var(--font-mono); font-size:11px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main); padding:0 6px;">
+              <label for="algoProducer" style="font-size:11px; color:var(--text-muted);">生产者:</label>
+              <input id="algoProducer" value="ALG_SIM_01" maxlength="64" style="height:26px; width:110px; font-family:var(--font-mono); font-size:11px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main); padding:0 6px;">
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px;">
-            <!-- 机械综合调节 -->
+          <div style="display:grid; grid-template-columns:1.1fr 0.8fr 1.35fr; gap:12px; margin-top:10px;">
+            <!-- 1) 机械/电气状态调节 (jx) -->
             <div class="algo-control-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <strong>机械算法全局状态 &amp; 评分</strong>
-                <span id="jxScoreVal" class="mono" style="color:var(--accent); font-weight:700; font-size:14px;">94.5 分</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px;">
+                <strong style="white-space:nowrap;">状态表征 (jx · 机械/电气)</strong>
+                <div style="display:flex; gap:6px; align-items:center; white-space:nowrap;">
+                  <span id="jxScoreVal" class="mono" style="color:var(--accent); font-weight:700; font-size:13px;">94.5</span>
+                  <span style="font-size:10px; color:var(--text-muted);">电:</span>
+                  <input id="dqScoreInput" type="number" min="0" max="100" step="0.5" value="0" style="width:52px; height:22px; font-family:var(--font-mono); font-size:11px; text-align:center; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main);" title="dq_score 电气性能得分 (0~100)">
+                </div>
               </div>
               <input id="jxScoreRange" type="range" min="0" max="100" value="94.5" step="0.5" style="width:100%; margin-bottom:8px; accent-color:var(--accent);">
               
               <div style="display:flex; align-items:center; gap:6px;">
-                <span style="font-size:10px; color:var(--text-muted);">全局健康度:</span>
+                <span style="font-size:10px; color:var(--text-muted); white-space:nowrap;">健康度:</span>
                 <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; flex:1;">
-                  <button type="button" class="health-pill opt-0 active" data-health="0">0 · 正常</button>
-                  <button type="button" class="health-pill opt-1" data-health="1">1 · 关注</button>
-                  <button type="button" class="health-pill opt-2" data-health="2">2 · 预警</button>
-                  <button type="button" class="health-pill opt-3" data-health="3">3 · 报警</button>
+                  <button type="button" class="health-pill opt-0 active" style="white-space:nowrap;" data-health="0">0 · 正常</button>
+                  <button type="button" class="health-pill opt-1" style="white-space:nowrap;" data-health="1">1 · 关注</button>
+                  <button type="button" class="health-pill opt-2" style="white-space:nowrap;" data-health="2">2 · 预警</button>
+                  <button type="button" class="health-pill opt-3" style="white-space:nowrap;" data-health="3">3 · 报警</button>
                 </div>
               </div>
               <input id="algorithmHealth" type="hidden" value="0">
               <input id="algorithmFault" type="hidden" value="0">
             </div>
 
-            <!-- 工艺综合调节 -->
+            <!-- 2) 工艺关键变量调节 (gy) -->
             <div class="algo-control-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <strong>工艺算法全局效能评分</strong>
-                <span id="gyScoreVal" class="mono" style="color:var(--success); font-weight:700; font-size:14px;">91.0 分</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px;">
+                <strong style="white-space:nowrap;">关键变量 (gy)</strong>
+                <span id="gyScoreVal" class="mono" style="color:var(--success); font-weight:700; font-size:13px; white-space:nowrap;">91.0 分</span>
               </div>
               <input id="gyScoreRange" type="range" min="0" max="100" value="91.0" step="0.5" style="width:100%; margin-bottom:8px; accent-color:var(--success);">
-              <div style="font-size:11px; color:var(--text-muted); line-height:1.4;">
-                工艺算法（`gy`）透传多维指标与综合效能评分，平台规范无 healthState 字段。
+              <div style="font-size:10px; color:var(--text-muted); line-height:1.45;">
+                按子系统输出 <code>gy_feature</code> + <code>gy_score</code> 及同级 <code>feature_importance</code>（按 <code>feature.seq</code> 对齐，无 <code>*_code_lst</code>），严格无 <code>health_state</code>。
+              </div>
+            </div>
+
+            <!-- 3) 智能调控参数配置 (control · FTGT_process) -->
+            <div class="algo-control-box" style="border-color:rgba(245,158,11,0.35);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+                <strong style="white-space:nowrap;">智能调控 (FTGT_process)</strong>
+                <div style="display:flex; align-items:center; gap:6px; white-space:nowrap;">
+                  <label style="font-size:10px; color:var(--text-muted); display:inline-flex; align-items:center; gap:3px; cursor:pointer; white-space:nowrap;">
+                    <input id="algoLoopControl" type="checkbox" checked> <span>随循环</span>
+                  </label>
+                  <select id="ctrlStateSelect" style="height:22px; font-size:10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main); padding:0 4px;" title="ctrl_para_state">
+                    <option value="0">state=0 (待机/正常)</option>
+                    <option value="1">state=1 (优化调控中)</option>
+                    <option value="2">state=2 (边界告警)</option>
+                  </select>
+                  <select id="ctrlWeightSamples" style="height:22px; font-size:10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text-main); padding:0 4px;" title="收敛曲线样本点数">
+                    <option value="64" selected>曲线 64 点</option>
+                    <option value="200">曲线 200 点</option>
+                    <option value="2000">曲线 2000 点</option>
+                  </select>
+                </div>
+              </div>
+              <div id="ctrlParamsGrid" style="display:grid; grid-template-columns:1.35fr 0.7fr 0.7fr 0.7fr; gap:4px; font-size:10px; align-items:center;">
+                <span style="color:var(--text-faint);">调控设定测点</span>
+                <span style="color:var(--text-faint); text-align:center;">当前值</span>
+                <span style="color:var(--text-faint); text-align:center;">下限</span>
+                <span style="color:var(--text-faint); text-align:center;">上限</span>
               </div>
             </div>
           </div>
@@ -777,38 +895,42 @@
 
         <!-- 3. 全厂 86 组算法矩阵与检索视图 -->
         <div class="algo-matrix-panel">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span class="deck-section-title" style="margin:0; border:none; padding:0;">全厂算法全景矩阵 <span id="algoListCount" class="count-chip">86</span></span>
               <span id="algoPushedSummaryBadge" class="badge-tag mono" style="display:none; font-size:10px;"></span>
-              <div class="filter-pills" style="display:flex; gap:4px;">
+              <div class="filter-pills" style="display:flex; gap:4px; flex-wrap:wrap;">
                 <button type="button" class="active" data-algo-filter="all">全部 (86)</button>
                 <button type="button" data-algo-filter="mechanical">机械 (39)</button>
                 <button type="button" data-algo-filter="process">工艺 (47)</button>
                 <span class="sep" style="color:var(--border);">|</span>
-                <button type="button" data-algo-filter="FEED">供料 FEED</button>
-                <button type="button" data-algo-filter="FILT">过滤 FILT</button>
-                <button type="button" data-algo-filter="FTGT">炉尾气 FTGT</button>
-                <button type="button" data-algo-filter="CAS">压空 CAS</button>
-                <button type="button" data-algo-filter="NPCS">负压 NPCS</button>
+                <button type="button" data-algo-filter="sub:CNFS">CNFS 硝酸铈</button>
+                <button type="button" data-algo-filter="sub:OAFS">OAFS 草酸</button>
+                <button type="button" data-algo-filter="sub:RSFS">RSFS 再生液</button>
+                <button type="button" data-algo-filter="sub:ACFS">ACFS 碳酸铵</button>
+                <button type="button" data-algo-filter="sub:WSFS">WSFS 洗涤液</button>
+                <button type="button" data-algo-filter="FILT">FILT 过滤</button>
+                <button type="button" data-algo-filter="FTGT">FTGT 炉尾气</button>
+                <button type="button" data-algo-filter="CAS">CAS 压空</button>
+                <button type="button" data-algo-filter="NPCS">NPCS 负压</button>
               </div>
             </div>
             <search class="search-input-wrap" style="width:200px;">
               <svg class="icon sm search-icon"><use href="#icon-search"></use></svg>
-              <input id="algoSearch" placeholder="搜索设备、部件或算法特征..." style="width:100%;">
+              <input id="algoSearch" placeholder="搜索子系统、部件或编码..." style="width:100%;">
             </search>
           </div>
 
-          <div class="table-container" style="max-height:280px; overflow:auto;">
+          <div class="table-container" style="max-height:270px; overflow:auto;">
             <table class="channel-table" style="min-width:880px;">
               <thead>
                 <tr>
                   <th style="width:36px; text-align:center;"><input type="checkbox" id="algoSelectAll" title="全选当前列表" style="cursor:pointer; width:13px; height:13px; accent-color:var(--accent);"></th>
                   <th style="width:36px;">#</th>
-                  <th>所属系统设备</th>
+                  <th>系统 / 子系统 (1128 Key)</th>
                   <th>部件 / 算法对象</th>
                   <th style="width:80px;">类型</th>
-                  <th>算法模型</th>
+                  <th>1128 特征分组</th>
                   <th style="width:70px;">特征数</th>
                   <th style="width:70px;">基准评分</th>
                   <th style="width:110px;">健康/故障状态</th>
@@ -822,16 +944,17 @@
 
         <!-- 4. 工业报文透视与推送回执 (Inspector) -->
         <div class="algo-receipt-panel">
-          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:8px;">
-            <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span style="font-weight:700; font-size:11px; color:var(--text-main); display:flex; align-items:center; gap:5px;">
                 <svg class="icon sm"><use href="#icon-terminal"></use></svg>
-                <span>微秒级统一算法结果报文透视</span>
+                <span>1128 算法结果报文透视</span>
               </span>
               <div class="filter-pills" style="display:flex; gap:4px;">
                 <button type="button" class="active" data-inspector-tab="receipt">📋 发送回执与概览</button>
-                <button type="button" data-inspector-tab="jx">⚙️ 机械算法报文 (39部件)</button>
-                <button type="button" data-inspector-tab="gy">🧪 工艺算法报文 (46部件)</button>
+                <button type="button" data-inspector-tab="jx">⚙️ 状态表征报文 (jx)</button>
+                <button type="button" data-inspector-tab="gy">🧪 关键控制参数报文 (gy)</button>
+                <button type="button" data-inspector-tab="control">🎛️ 智能调控报文 (control)</button>
               </div>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -843,14 +966,192 @@
             </div>
           </div>
           <div id="algoInspectorContent" style="min-height:100px;">
-            <pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:180px;">点击“⚡ 推送所选”或“🔍 预览工业报文”，在此实时查看符合主系统 18880 最新契约的统一 JSON 报文与确认回执。</pre>
+            <pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:180px;">点击“⚡ 推送所选”、“🎛️ 推送智能调控”或“🔍 预览 1128 报文”，在此实时查看符合主系统 18880 1128 契约的 JSON 报文与确认回执。</pre>
           </div>
         </div>
+
+        </div> <!-- /#algoSyntheticView -->
+
+        <!-- ========== 模式 B: JSON 基准回放与微调 (多文件任务池) ========== -->
+        <div id="algoImportView" class="algo-mode-view" hidden>
+          <!-- 1. 多文件导入栏 / 拖拽区 -->
+          <div id="importDropzone" class="import-dropzone">
+            <div class="import-dropzone-left">
+              <div class="import-dropzone-icon">
+                <svg class="icon lg"><use href="#icon-upload"></use></svg>
+              </div>
+              <div>
+                <div class="import-dropzone-title">拖拽或批量导入本地 JSON 基准报文（支持多选，自动识别 jx / gy / control / raw）</div>
+                <div class="import-dropzone-sub">
+                  可一次性导入多个 <code>1128/*.json</code> 样例并行回放；默认使用 <code>producerCode=JSON_REPLAY</code> 与合成引擎隔离，仍可按任务单独修改
+                </div>
+              </div>
+            </div>
+            <div class="import-dropzone-actions">
+              <input id="importPacketFile" type="file" accept=".json,application/json" multiple hidden>
+              <button type="button" id="choosePacketFileBtn" class="btn-hero-run" style="height:30px;">
+                <svg class="icon sm"><use href="#icon-upload"></use></svg>
+                <span>选择多个 JSON 文件</span>
+              </button>
+              <button type="button" id="newBlankTaskBtn" class="ghost-btn-strong" style="height:30px;">
+                <span>＋ 新建空白/粘贴任务</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="importGlobalError" class="import-inline-error" hidden></div>
+
+          <!-- 2. 主体分栏: 左列多任务池 + 右列选中任务检视/编辑面板 -->
+          <div class="import-workspace-split">
+            <!-- 左列: 批量控制条 + 任务卡片池 -->
+            <div class="import-deck-column">
+              <div class="import-batch-toolbar">
+                <label class="import-checkbox-label" style="font-size:11px; font-weight:600;">
+                  <input type="checkbox" id="importSelectAll">
+                  <span>全选 (<span id="importDeckCount">0</span>)</span>
+                </label>
+                <div class="import-batch-actions">
+                  <button type="button" id="importBatchStartBtn" class="btn-hero-run" style="height:26px; font-size:11px; padding:0 10px;" disabled>
+                    <svg class="icon sm"><use href="#icon-play"></use></svg>
+                    <span id="importBatchStartLabel">启动全部</span>
+                  </button>
+                  <button type="button" id="importBatchStopBtn" class="btn-hero-stop" style="height:26px; font-size:11px; padding:0 10px;" disabled>
+                    <svg class="icon sm"><use href="#icon-square"></use></svg>
+                    <span>停止全部</span>
+                  </button>
+                  <button type="button" id="importBatchPublishBtn" class="ghost-btn sm" style="height:26px;" disabled>
+                    <svg class="icon sm"><use href="#icon-zap"></use></svg>
+                    <span>批量单次发送</span>
+                  </button>
+                  <button type="button" id="importClearIdleBtn" class="ghost-btn sm" style="height:26px;" disabled>
+                    <span>清空未运行</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="importTaskList" class="import-task-list">
+                <div class="import-empty-deck">
+                  <div class="import-empty-icon">
+                    <svg class="icon lg"><use href="#icon-layers"></use></svg>
+                  </div>
+                  <div class="import-empty-title">多文件 JSON 回放任务池为空</div>
+                  <div class="import-empty-desc">
+                    点击上方 <strong>“选择多个 JSON 文件”</strong> 或直接拖入 <code>.json</code> 文件，每个文件将作为独立可启停的基准回放任务加入队列；也可点击 <strong>“新建空白/粘贴任务”</strong> 手动粘贴 JSON。
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右列: 选中任务检视与编辑面板 -->
+            <aside class="import-inspector-column" id="importInspectorPanel">
+              <div id="importInspectorEmpty" class="import-inspector-empty">
+                <svg class="icon lg" style="color:var(--text-faint);"><use href="#icon-eye"></use></svg>
+                <div style="font-size:12px; font-weight:700; color:var(--text-main); margin-top:6px;">任务检视器待命</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:4px; line-height:1.5;">
+                  导入或在左侧点击任意任务卡片的 <strong>“详情/编辑”</strong>，即可在此查看解析详情、局部报文提示、修改基准 JSON 或实时观察最新微调发送报文。
+                </div>
+              </div>
+
+              <div id="importInspectorBody" class="import-inspector-body" hidden>
+                <div class="import-inspector-header">
+                  <div style="display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap;">
+                    <span id="inspKindBadge" class="kind-pill kind-custom">AUTO</span>
+                    <strong id="inspFileName" class="insp-filename" title="">未选择</strong>
+                    <span id="inspStateBadge" class="task-state-pill idle">待命</span>
+                  </div>
+                  <span id="inspLockNote" class="mono" style="font-size:10px; color:var(--warning);" hidden>运行中只读</span>
+                </div>
+
+                <!-- 可编辑的覆盖参数 -->
+                <div class="insp-config-grid">
+                  <div class="field-block">
+                    <label for="inspKindSelect">报文类型 (kind)</label>
+                    <select id="inspKindSelect">
+                      <option value="auto">自动识别 (auto)</option>
+                      <option value="jx">状态表征 (jx)</option>
+                      <option value="gy">关键参数 (gy)</option>
+                      <option value="control">智能调控 (control)</option>
+                      <option value="raw_daq">DAQ 原始 (raw_daq)</option>
+                      <option value="raw_plc">PLC 原始 (raw_plc)</option>
+                      <option value="custom">自定义 (custom)</option>
+                    </select>
+                  </div>
+                  <div class="field-block">
+                    <label for="inspProducerInput">生产者 (producerCode)</label>
+                    <input id="inspProducerInput" type="text" maxlength="64" placeholder="JSON_REPLAY">
+                  </div>
+                  <div class="field-block">
+                    <label for="inspCollectorInput">采集器 (collectorCode)</label>
+                    <input id="inspCollectorInput" type="text" maxlength="64" placeholder="原始包使用">
+                  </div>
+                  <div class="field-block insp-topic-field">
+                    <label for="inspTopicOverride">Topic 覆盖 (留空按类型自动解析)</label>
+                    <input id="inspTopicOverride" type="text" maxlength="256" placeholder="自动解析">
+                  </div>
+                </div>
+
+                <!-- 解析元数据摘要条 -->
+                <div class="insp-meta-strip">
+                  <div class="insp-meta-item insp-meta-wide">
+                    <span class="insp-meta-label">解析 Topic</span>
+                    <span id="inspResolvedTopic" class="mono insp-meta-val" style="color:var(--accent); word-break:break-all;">—</span>
+                  </div>
+                  <div class="insp-meta-item">
+                    <span class="insp-meta-label">载荷尺寸</span>
+                    <span id="inspSizeVal" class="mono insp-meta-val">—</span>
+                  </div>
+                  <div class="insp-meta-item">
+                    <span class="insp-meta-label">对象规模</span>
+                    <span id="inspCountsVal" class="mono insp-meta-val">—</span>
+                  </div>
+                  <div class="insp-meta-item">
+                    <span class="insp-meta-label">微秒时间戳</span>
+                    <span id="inspTsVal" class="mono insp-meta-val">—</span>
+                  </div>
+                </div>
+
+                <!-- 局部报文提示 (amber callout) -->
+                <div id="inspWarningsBox" class="import-warnings-box" hidden></div>
+
+                <!-- 错误提示 -->
+                <div id="inspErrorBox" class="import-inline-error" hidden></div>
+
+                <!-- 检视器 Tab 切换: 基准 JSON vs 最新微调发送报文 -->
+                <div class="insp-tabs-bar">
+                  <div class="filter-pills" style="display:flex; gap:4px;">
+                    <button type="button" class="active" data-insp-tab="baseline">基准 JSON (可编辑并重新校验)</button>
+                    <button type="button" data-insp-tab="latest">最新微调发送报文 (实时刷新)</button>
+                  </div>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <button type="button" id="inspApplyJsonBtn" class="ghost-btn sm" style="color:var(--accent); border-color:var(--accent);">
+                      <svg class="icon sm"><use href="#icon-check"></use></svg>
+                      <span>应用修改并重新校验</span>
+                    </button>
+                    <button type="button" id="inspCopyJsonBtn" class="ghost-btn sm">
+                      <svg class="icon sm"><use href="#icon-copy"></use></svg>
+                      <span>复制</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 基准 JSON 编辑器 -->
+                <div id="inspBaselineWrap" class="insp-code-wrap">
+                  <textarea id="inspBaselineTextarea" class="import-json-textarea insp-textarea" spellcheck="false" placeholder='粘贴或编辑 JSON 报文对象，然后点击“应用修改并重新校验”'></textarea>
+                </div>
+
+                <!-- 最新微调发送报文 (只读实时刷新) -->
+                <div id="inspLatestWrap" class="insp-code-wrap" hidden>
+                  <pre id="inspLatestPre" class="json-pre-box insp-latest-pre">尚未发送。点击任务卡片上的“单次发送”或“启动”后，此处将实时展示最近一次发出的微调报文。</pre>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div> <!-- /#algoImportView -->
 
       </div>
     </section>
 
-    <!-- Tab 3: SSE 实时核验 (深度对齐 wd-process 18880 最新三大流接口) -->
+    <!-- Tab 3: SSE 实时核验 (深度对齐 wd-process 18880 最新四大流接口) -->
     <section id="verificationPage" class="studio-panel" style="flex:1; min-height:0;" hidden>
       <div class="panel-header">
         <h2>
@@ -865,10 +1166,11 @@
       <div class="panel-body-scroll" style="padding:14px;">
         <!-- 1. 订阅通道切换与模式 -->
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; background:var(--surface-subtle); padding:8px 12px; border-radius:var(--radius-md); border:1px solid var(--border); flex-wrap:wrap;">
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span style="font-size:11px; font-weight:700; color:var(--text-muted);">订阅流通道:</span>
-            <div class="filter-pills" style="display:flex; gap:4px;">
-              <button type="button" class="active" data-sse-channel="points">🌊 测点原始流 (/points)</button>
+            <div class="filter-pills" style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button type="button" class="active" data-sse-channel="points">🌊 PLC 点值流 (/points)</button>
+              <button type="button" data-sse-channel="daq-points">📈 DAQ 波形流 (/daq-points)</button>
               <button type="button" data-sse-channel="features">⚡ 算法特征流 (/features)</button>
               <button type="button" data-sse-channel="overview">📊 全厂总览快照 (/overview)</button>
             </div>
@@ -1266,7 +1568,7 @@
   <div id="toast" class="notice-toast" hidden></div>
 
   <!-- 脚本 (附带版本号强防缓存) -->
-  <script src="/app.js?v=2.9.8"></script>
-  <script src="/experiments.js?v=2.9.8"></script>
+  <script src="/app.js?v=3.3.0"></script>
+  <script src="/experiments.js?v=3.3.0"></script>
 </body>
 </html>

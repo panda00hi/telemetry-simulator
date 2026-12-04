@@ -45,6 +45,13 @@ public class VerificationManager {
         if ("overview".equals(ch)) {
             String query = "clientId=" + encode(req.clientId());
             request = request(req.platform(), "/api/v1/stream/overview?" + query).header("Accept", "text/event-stream").build();
+        } else if ("daq-points".equals(ch)) {
+            if (req.ids() == null || req.ids().isEmpty() || req.ids().size() > 6 || req.ids().stream().anyMatch(x -> x == null || x <= 0)) {
+                throw new IllegalArgumentException("daq-points 通道需要提供 1～6 个有效 DAQ 测点 ID");
+            }
+            String q = "clientId=" + encode(req.clientId())
+                    + "&ids=" + encode(String.join(",", req.ids().stream().map(String::valueOf).toList()));
+            request = request(req.platform(), "/api/v1/stream/daq-points?" + q).header("Accept", "text/event-stream").build();
         } else if ("points".equals(ch) || "features".equals(ch)) {
             StringBuilder q = new StringBuilder("clientId=").append(encode(req.clientId()));
             Long compId = req.componentId();
@@ -65,7 +72,7 @@ public class VerificationManager {
             }
             request = request(req.platform(), "/api/v1/stream/" + ch + "?" + q).header("Accept", "text/event-stream").build();
         } else {
-            throw new IllegalArgumentException("订阅通道无效: " + req.channel() + "，支持: points, features, overview");
+            throw new IllegalArgumentException("订阅通道无效: " + req.channel() + "，支持: points, daq-points, features, overview");
         }
 
         SseEmitter emitter = new SseEmitter(31 * 60 * 1000L);

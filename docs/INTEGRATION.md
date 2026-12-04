@@ -65,11 +65,12 @@ DAQ：`{ts, tsMode:-1, interval, fields, values}`。PLC：`{ts:timestamps[0], ti
    - **200kHz 测点**：标准基线单次采样 200,000 点（`samples = 200000`），采样间隔 5 微秒（`intervalUs = 5`）；开发测试阶段允许自主配置（如缩减至每包 200 点，单包覆盖 1ms 时域）；
    - 时序约束：单包时间跨度（`samples * intervalUs`）不得超过上报周期（`publishMs * 1000`），确保时序不重叠。
    - 通道数：高频板卡严格遵循 1～64 个测点限制，数据矩阵按通道优先（channel-major）排列。
-2. **PLC 楼层低频采集**：
+2. **PLC 主控低频采集（统一 `PLC_MAIN`）**：
+   - 全厂共 9 路采集流（8 路 DAQ 板卡 + 1 路统一 `PLC_MAIN`，合计 507 测点），原多楼层 PLC（`PLC_FLOOR_02..06`）的 410 个测点已统一归并至 `PLC_MAIN`；
    - 生产基线默认每 50ms 上报 1 次（`publishMs = 50`，20Hz 单点即采即传）；
    - 开发测试阶段支持配置低频上报（如每秒 2 次：`publishMs = 500` 或 `publishMs = 1000, samples = 2` 等）；
-   - 时序约束：最大批次跨度必须小于上报周期。
-   - 通道数：支持多测点扩展（放宽至 256 通道）。
+   - 时序约束：最大批次跨度必须小于上报周期；严禁携带 `interval` 或 `tsMode`；
+   - 通道数：支持 `PLC_MAIN` 全量 410 测点同包上报（PLC 通道上限已放宽至 512+，DAQ 仍严格保持 1～64 通道）。
 
 ### 测点数值类型处理
 - 普通浮点（float / double）：支持各种波形（sine, drift, noise等）并可叠加连续噪声；
@@ -96,71 +97,113 @@ DAQ：`{ts, tsMode:-1, interval, fields, values}`。PLC：`{ts:timestamps[0], ti
 
 RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）、count（0持续）、topicTemplate、signals。Signal 为 code、kind、offset、amplitude、frequency、phase、noise、min、max、step、period、dataType。数值参数必须完整提供且有限；period>0。批量最多100台，每包至多100万数值。采样与发送约束见 README。
 
-## PHM / wd-process 算法统一上行与 SSE 扩展
+## PHM / wd-process 1128 算法结果协议与 SSE 扩展
 
-平台已收敛统一算法结果协议（收敛为 `MECHANICAL_ANALYSIS_V1` 与 `PROCESS_ANALYSIS_V1`，取消原 feature/up 与 diag/up 拆分上报）：
+平台自 1128 版本起全面切换为**子系统根键对象报文格式**，涵盖状态表征（`jx`）、关键控制参数（`gy`）与智能调控（`control`）三类独立主题：
 
-1. **上行 Topic 规范**：
-   - 机械算法：`process/v1/algorithm/{producerCode}/jx/result/up`
-   - 工艺算法：`process/v1/algorithm/{producerCode}/gy/result/up`
+1. **上行 Topic 与大小约束**：
+   - 状态表征（机械/电气）：`process/v1/algorithm/{producerCode}/jx/result/up`
+   - 关键控制参数（工艺）：`process/v1/algorithm/{producerCode}/gy/result/up`
+   - 智能调控（焙烧炉）：`process/v1/algorithm/{producerCode}/control/result/up`
+   - 约束：`producerCode` 严禁使用 `"PLATFORM"`；算法单包编码载荷上限 **1 MiB**（`1,048,576` bytes），MQTT 固定 QoS 1、`retain = false`。
 
-2. **上行 Payload 报文结构（根 JSON 数组）**：
+2. **状态表征（`jx`）与关键控制参数（`gy`）Payload 结构（JSON 对象）**：
+   - 根键为工艺子系统编码（共 9 个：`RSFS`, `OAFS`, `ACFS`, `WSFS`, `CNFS`, `FILT`, `FTGT`, `CAS`, `NPCS`），子键为部件编码（如 `H202`、`V101`）；`gy` 在子系统对象内另含同级 `feature_importance` 对象。
+   - 全厂共 **86 组算法、765 项特征**（39 组机械 `jx` / 661 特征 + 47 组工艺 `gy` / 104 特征）。**1128 线协议不再输出 `*_code_lst` 字段**，平台按 MySQL `feature.seq`（`0..N-1` 连续顺序）严格配对特征数组长度，单项允许 `null`。
+   - **状态表征（`jx`）部件字段**：
+     - 必填 `timestamp`（严格微秒）、`health_state`（0～3）与 `fault_alarm_flag`（0/1，二者必须成对出现）、可选 `data_len`（如 `10000`/`200000`）；
+     - 特征按物理类型分组上报（无 `*_code_lst`）：`vib_feature`、`current_feature`、`voltage_feature`、`noise_feature`、`ae_feature`、`pressure_feature`、`temp_feature`；
+     - 评分：`jx_score`（仅配置了机械评分指标的部件上报）、`dq_score`（电气评分，0～100）；
+     - 相关性：`correlate_v2v_name_lst`、`correlate_v2v`（对称方阵，对角为 `1.0`，最大 64 轴）、`top10_v2v`（`[i, j, r]` 最多 10 项）；三者同现，未触发计算时 `correlate_v2v` 与 `top10_v2v` 均为空数组 `[]`。
+   - **关键控制参数（`gy`）部件与子系统字段**：
+     - 部件字段：`timestamp`（微秒）、`gy_feature`（无 `gy_feature_code_lst`）、可选 `gy_score`（如 `CALCINER` 无评分叶子则不上报）；**严禁携带 `health_state` 或 `fault_alarm_flag`**；
+     - 子系统同级 `feature_importance`：`timestamp`、`feature_name_lst`（PLC 测点编码）、`feature_importance_lst`（权重）；无重要度输出时两数组均为空 `[]`。
+
 ```json
-[
-  {
-    "deviceCode": "CLINKER_LINE_1",
-    "components": [
-      {
-        "componentCode": "CALCINER",
-        "algorithmCode": "MECHANICAL_ANALYSIS_V1",
-        "ts": 1791600000000000,
-        "features": [12.5, 4.0, 38.2],
-        "score": 95.0,
-        "healthState": 0,
-        "faultAlarmFlag": 0
-      }
-    ]
+{
+  "CNFS": {
+    "H202": {
+      "timestamp": 1795757470245420,
+      "vib_feature": [0.6488, 0.0408],
+      "jx_score": 94.2,
+      "dq_score": 0.0,
+      "health_state": 0,
+      "data_len": 10000,
+      "correlate_v2v": [[1.0, 0.4783], [0.4783, 1.0]],
+      "top10_v2v": [[0, 1, 0.4783]],
+      "correlate_v2v_name_lst": ["H202_VIB_SEV", "H202_VIB_RMS"],
+      "fault_alarm_flag": 0
+    }
   }
-]
+}
 ```
-   - **工艺算法约束**：严禁携带 `healthState` 或 `faultAlarmFlag` 字段（平台强校验报错）；
-   - **机械算法约束**：`healthState`（0～3）与 `faultAlarmFlag`（0/1）必须成对提供；
-   - **健康评分**：支持可选 `score`（0～100 浮点数）；
-   - **时间戳与特征**：`ts` 位于 component 内部（严格微秒，与来源原始包完全一致）；`features` 必须按平台特征 `seq` 严格对齐输出。
 
-3. **算法特征双轨推流机制与周期规范**：
-   - 特征是由原始采集数据计算而来，因而其推送周期与原始数据源精确匹配：
-     - **机械算法（`MECHANICAL_ANALYSIS_V1`）**：基于板卡高频测点，默认周期 **1000ms（1秒）** 一次（`jxIntervalMs = 1000`）；
-     - **工艺算法（`PROCESS_ANALYSIS_V1`）**：基于 PLC 低频测点，默认周期 **50ms** 一次（`gyIntervalMs = 50`，即 20 次/秒）；
-   - 双轨推流在后端采用双虚拟线程（`algo-loop-jx` 与 `algo-loop-gy`）独立调度运行，互不阻塞，并在微秒时间轴上平滑向前演进。
+3. **智能调控（`control`）Payload 结构**：
+```json
+{
+  "process_ctrl": {
+    "FTGT_process": {
+      "timestamp": 1795745921829503,
+      "ctrl_para_name": ["PLC_FTGT_AIR_FLOW_SET_1", "PLC_FTGT_SCR_SPD_SET_1", "PLC_FTGT_OPEN_PCT_1", "PLC_FTGT_OPEN_PCT_3"],
+      "ctrl_para_present": [0.9, 0.9, 30.0, 30.0],
+      "ctrl_para_state": 0,
+      "ctrl_para_lower": [0.81, 0.88, 29.0, 29.0],
+      "ctrl_para_upper": [0.99, 0.92, 31.0, 31.0],
+      "ctrl_para_template_sample_weight": [-0.000015, 0.000184]
+    }
+  }
+}
+```
 
-4. **主系统 SSE 实时流校验规范 (wd-process 18880)**：
-   主系统提供三大专用实时流接口，并通过严格的白名单校验（`QueryParameterValidation.allowOnly`）：
-   - **测点原始流 (`GET /api/v1/stream/points`)**：
-     - 白名单参数：`clientId`、`componentId`（可选）、`ids`（可选测点ID列表）
-     - 事件输出：`CONNECTED`、`RAW_DATA`（DAQ高频原始波形，多测点共用时间轴）、`POINT_VALUES`（PLC实时测点值）
-   - **算法特征流 (`GET /api/v1/stream/features`)**：
-     - 白名单参数：`clientId`、`componentId`（可选）、`ids`（可选特征ID列表）、`sourceType`（`daq` 或 `plc`）
-     - 事件输出：`CONNECTED`、`FEATURE_VALUES`（各部件算法计算特征值、时序趋势与状态等级）
-   - **全厂总览快照 (`GET /api/v1/stream/overview`)**：
-     - 白名单参数：`clientId`
-     - 事件输出：`CONNECTED`、`OVERVIEW_SNAPSHOT`（全厂5大系统140部件健康评分、资产统计、采集速率、工况自控与异常监控变量）
+4. **三轨推流机制与周期规范**：
+   - **机械/状态表征 (`jx`)**：基于板卡高频测点，默认周期 **1000ms** (`jxIntervalMs = 1000`)；
+   - **工艺/关键变量 (`gy`)**：基于 PLC 低频测点，默认周期 **50ms** (`gyIntervalMs = 50`)；
+   - **智能调控 (`control`)**：默认周期 **1000ms** (`controlIntervalMs = 1000`)，可通过 `includeControl` 开关控制；
+   - 三轨在后端采用独立虚拟线程（`algo-loop-jx`、`algo-loop-gy`、`algo-loop-control`）调度运行，微秒时间轴平滑演进。
+
+5. **主系统 SSE 实时流校验规范 (wd-process 18880)**：
+   - **PLC 实时点值流 (`GET /api/v1/stream/points`)**：参数 `clientId`、`componentId`、`ids`，事件：`CONNECTED`、`POINT_VALUES`；
+   - **DAQ 高频波形流 (`GET /api/v1/stream/daq-points`)**：参数 `clientId`、`ids`（必填，1～6 个 DAQ 测点 ID），事件：`CONNECTED`、`RAW_DATA`；
+   - **算法特征流 (`GET /api/v1/stream/features`)**：参数 `clientId`、`componentId`、`ids`、`sourceType`（`daq`/`plc`），事件：`CONNECTED`、`FEATURE_VALUES`；
+   - **全厂总览快照 (`GET /api/v1/stream/overview`)**：参数 `clientId`，事件：`CONNECTED`、`OVERVIEW_SNAPSHOT`。
 
 | Method | 路径 | 请求 / 响应 |
 |---|---|---|
-| POST | /api/v1/algorithms/load | platform(PlatformReq)、devicesPath、componentsPath、featuresPath → Catalog |
-| GET | /api/v1/simulations/batches | 最近实际已确认原始包的摘要、算法发布回执 |
-| POST | /api/v1/algorithms/preview | batchId、plan → 统一算法 Packet 数组；不发布 |
-| POST | /api/v1/algorithms/send | batchId、plan → 原始来源包摘要；异步提交一次算法任务 |
-| POST | /api/v1/algorithms/push-all | producerCode、mode(all/jx/gy/device/single/selected)、deviceCode、groupKey、groupKeys、scenario、healthState、faultAlarmFlag、score、addNoise → PushAllReceipt (发送报文与数量统计) |
-| POST | /api/v1/algorithms/preview-all | 同 push-all 参数 → 预览生成的 Packet 数组，不发布 |
-| POST | /api/v1/algorithms/loop/start | 同 push-all 参数 + jxIntervalMs(100~60000) + gyIntervalMs(10~60000) → 启动全量算法双轨持续推送任务 |
-| POST | /api/v1/algorithms/loop/stop | 无参数 → 停止全量算法周期推送 |
-| GET | /api/v1/algorithms/loop/status | 无参数 → LoopStatus(running, jxIntervalMs, gyIntervalMs, packetsSent, groupsSent, lastTs, error) |
-| POST | /api/v1/verification/subscribe | platform、channel(points/features/overview)、componentId?、sourceType?、ids?、clientId → text/event-stream |
-| POST | /api/v1/verification/packet | platform、pointId、ts → PHM单测点原始包 |
+| POST | `/api/v1/algorithms/load` | platform(PlatformReq)、devicesPath、componentsPath、featuresPath → Catalog（含 `subsystemCode`/`type`/`subsystemPlcPoints`） |
+| GET | `/api/v1/simulations/batches` | 最近实际已确认原始包的摘要、算法发布回执 |
+| POST | `/api/v1/algorithms/preview` | batchId、plan → 1128 格式算法 Packet 数组；不发布 |
+| POST | `/api/v1/algorithms/send` | batchId、plan → 原始来源包摘要；异步提交一次算法任务 |
+| POST | `/api/v1/algorithms/push-all` | producerCode、mode(`all`/`jx`/`gy`/`control`/`device`/`subsystem`/`single`/`selected`)、deviceCode、subsystemCode、groupKey、groupKeys、scenario、healthState、faultAlarmFlag、jxScore、dqScore、gyScore、addNoise、includeCorrelation、includeImportance、control、faults → PushAllReceipt |
+| POST | `/api/v1/algorithms/preview-all` | 同 push-all 参数 → 预览生成的 1128 Packet 数组，不发布 |
+| POST | `/api/v1/algorithms/loop/start` | 同 push-all 参数 + `jxIntervalMs` + `gyIntervalMs` + `controlIntervalMs` + `includeControl` → 启动持续推送 |
+| POST | `/api/v1/algorithms/loop/stop` | 无参数 → 停止算法周期推送 |
+| GET | `/api/v1/algorithms/loop/status` | 无参数 → LoopStatus |
+| POST | `/api/v1/verification/subscribe` | platform、channel(`points`/`daq-points`/`features`/`overview`)、componentId?、sourceType?、ids?、clientId → text/event-stream |
+| POST | `/api/v1/verification/packet` | platform、pointId、ts → PHM 单测点原始包 |
+| POST | `/api/v1/packets/inspect` | kind(`auto`/`jx`/`gy`/`control`/`raw_daq`/`raw_plc`/`custom`)、topic?、producerCode?、collectorCode?、topicTemplate?、rewriteTimestamp、fileName?、payload → 解析预览（不发送） |
+| POST | `/api/v1/packets/publish` | 同 `/api/v1/packets/inspect` → 经当前 MQTT 连接按 QoS 1 / `retain=false` 发送并返回回执 |
+| POST | `/api/v1/packets/loop/start` | 同 `/api/v1/packets/inspect` + `taskId` + `intervalMs`(50～60000, 默认1000) + `jitterPct`(0～50, 默认2.0) + `maxCount`(可空/0持续) → 启动或替换指定 `taskId` 的持续微调发送任务并返回 `CustomPacketLoopStatus` |
+| POST | `/api/v1/packets/loop/stop` | `{ taskId }` → 停止指定 `taskId` 的持续微调发送任务并返回 `CustomPacketLoopStatus` |
+| POST | `/api/v1/packets/loops/stop-all` | 无参数 → 一次性停止所有正在运行的 JSON 基准持续微调任务并返回 `CustomPacketLoopsStatus` |
+| GET | `/api/v1/packets/loops/status` | 无参数 → 返回全部多文件任务池运行状态 `CustomPacketLoopsStatus`（`{ runningCount, tasks }`） |
 
-RunReq 新增可空 algorithm(Plan)，原客户端可省略。Plan 字段为 catalogId、groupKey、producerCode、delayMs(0～60000)、sendFeature、sendDiag、healthState、faultAlarmFlag、rules、score。Rule 为 featureId、method、pointId（计算时必填）、value（手动模拟值，有限数）。服务持有最多 8 份平台目录快照，catalogId 不可持久使用；服务重启后须重新加载。
+### 多文件 JSON 基准回放与微调契约 (`/api/v1/packets/inspect`, `/api/v1/packets/publish`, `/api/v1/packets/loop*`)
+
+用于在 Tab 2「JSON 基准回放与微调（多文件任务池）」模式中批量导入本地 `.json` 文件（例如 `wd-process/inputs/1128/` 下的真实板卡/工艺/调控示例）或粘贴 JSON 报文，与「合成算法模拟」通过顶部统一运行态总线及智能 Topic 冲突检测安全共存：
+
+- **单次请求体**（`inspect` / `publish`）：`{ kind, topic, producerCode, collectorCode, topicTemplate, rewriteTimestamp, fileName, payload }`，其中 `payload` 为解析后的 JSON 对象；`kind="auto"` 时自动识别 `jx` / `gy` / `control` / `raw_daq` / `raw_plc` / `custom`。前端多文件任务池默认使用 `producerCode = "JSON_REPLAY"` 以避免与合成引擎默认生产者冲突。
+- **单次响应 `data`**：`{ detectedKind, topic, bytes, maxBytes, timestampUs, rewrittenTimestamp, subsystems, componentCount, featureGroupCount, warnings, payload, status? }`。
+- **多任务持续微调启动请求体**（`loop/start`）：在单次请求体基础上附加 `taskId`（前端生成的稳定任务标识）、`intervalMs`（int，默认 `1000`，范围 `50..60000`；前端按识别类型默认 `gy=500ms`、其余 `1000ms`）、`jitterPct`（number，默认 `2.0`，范围 `0..50`）、`maxCount`（int 或 `null`，`0` 或留空表示持续发送直至手动停止）。
+- **单任务状态（`CustomPacketLoopStatus`）**：`{ taskId, running, detectedKind, topic, fileName, intervalMs, jitterPct, maxCount, sentCount, failedCount, lastSentAt, lastTimestampUs, lastBytes, lastError, lastPayload }`。
+- **任务池聚合状态（`CustomPacketLoopsStatus`，由 `GET /api/v1/packets/loops/status` 与 `POST /api/v1/packets/loops/stop-all` 返回）**：`{ runningCount, tasks: CustomPacketLoopStatus[] }`。页面刷新初始化时自动拉取该接口以恢复已在后端运行的任务并继续每秒轮询。
+- **冲突检测与原包结构保留原则**：
+  - 前端自动比对正在运行/已选 JSON 任务之间以及与运行中合成三轨引擎（`process/v1/algorithm/{producerCode}/{jx|gy|control}/result/up`）的目标 Topic；若发生重叠，顶部弹出琥珀色冲突预警，支持一键停止合成引擎或将未运行冲突任务切换至 `JSON_REPLAY`；
+  - 勾选 `rewriteTimestamp` 时，仅将报文内微秒级 `timestamp` / `ts` / `timestamps` 刷新为当前时刻，**不补齐、不删改原包结构与字段**；
+  - 持续微调发送以导入的原始 JSON 为固定基准（避免随机游走漂移），在 `±jitterPct%` 范围内对连续数值特征（如 `*_feature`、`values`、`ctrl_para_present` 等）及有界评分（如 `jx_score`、`dq_score`、`gy_score`，钳位在 `0..100`）施加细微扰动，并保持结构字段、整数/状态枚举（如 `health_state`、`fault_alarm_flag`、`ctrl_para_state`、`data_len`、`tsMode`、`interval`）以及相关性矩阵对角线/对称约束语义不被破坏；
+  - 对于部分子集报文（例如仅含 `CNFS` 子系统的 1128 板卡样例，或 `H206..H212` 未包含 `voltage_feature` 的局部报文），`warnings` 仅返回非阻塞提示，不影响正常预览与发送；
+  - 算法类报文（`jx`/`gy`/`control`）校验 `producerCode != "PLATFORM"` 且载荷不超过 1 MiB；原始遥测报文（`raw_daq`/`raw_plc`）载荷上限 16 MiB。
+
+RunReq 新增可空 `algorithm(Plan)`，原客户端可省略。Plan 字段为 `catalogId`、`groupKey`、`producerCode`、`delayMs`(0～60000)、`sendFeature`、`sendDiag`、`healthState`、`faultAlarmFlag`、`rules`、`score`、`dqScore`、`includeCorrelation`、`includeImportance`、`dataLen`。服务持有最多 8 份平台目录快照，catalogId 不可持久使用；服务重启后须重新加载。
 BatchInfo 状态为 raw-confirmed/pending/confirmed/cancelled/error；featurePublished/diagPublished 表示对应算法收到 Broker 确认。
 
 SSE中转保留源具名事件及data，不转换微秒业务时间。客户端订阅参数使用PHM现有规范；中转本地错误事件名为RELAY_ERROR，data为message对象。设备状态快照仍无唯一来源ts，验证页不以时间接近推断诊断来源。原始与特征的关联摘要按精确微秒ts匹配；同ts来自多个来源时仅表示当前观察到的同身份值，来源回查需结合pointId。

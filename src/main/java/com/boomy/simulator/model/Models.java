@@ -1,5 +1,6 @@
 package com.boomy.simulator.model;
 
+import com.boomy.simulator.model.AlgorithmModels.LoopStatus;
 import com.boomy.simulator.model.AlgorithmModels.Plan;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -45,7 +46,7 @@ public final class Models {
                          @Min(0) @DecimalMax("0.9") double jitter,
                          @Min(0) long count,
                          @NotBlank @Size(max = 512) String topicTemplate,
-                         @NotEmpty @Size(max = 256) List<@Valid Signal> signals, @Valid Plan algorithm) {
+                         @NotEmpty @Size(max = 1000) List<@Valid Signal> signals, @Valid Plan algorithm) {
         public RunReq(String code, String type, int samples, long intervalUs, long publishMs, double jitter,
                       long count, String topicTemplate, List<Signal> signals) {
             this(code, type, samples, intervalUs, publishMs, jitter, count, topicTemplate, signals, null);
@@ -57,7 +58,7 @@ public final class Models {
     public record LogEntry(long at, String code, String level, String message) {}
     public record RunStatus(String code, String state, long published, long bytes, long failures,
                             Long lastSentAt, long lastPacketBytes, String error) {}
-    public record Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs, int pendingAlgorithms, com.boomy.simulator.model.AlgorithmModels.LoopStatus algoLoop) {
+    public record Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs, int pendingAlgorithms, LoopStatus algoLoop) {
         public Status(boolean connected, String broker, List<RunStatus> runs, List<LogEntry> logs, int pendingAlgorithms) {
             this(connected, broker, runs, logs, pendingAlgorithms, null);
         }

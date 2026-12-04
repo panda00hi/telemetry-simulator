@@ -58,29 +58,8 @@
     },
     {
       "id": "9",
-      "code": "PLC_FLOOR_02",
-      "name": "2楼PLC",
-      "type": "plc",
-      "frequency": 20
-    },
-    {
-      "id": "10",
-      "code": "PLC_FLOOR_04",
-      "name": "4楼PLC",
-      "type": "plc",
-      "frequency": 20
-    },
-    {
-      "id": "11",
-      "code": "PLC_FLOOR_05",
-      "name": "5楼PLC",
-      "type": "plc",
-      "frequency": 20
-    },
-    {
-      "id": "12",
-      "code": "PLC_FLOOR_06",
-      "name": "6楼PLC",
+      "code": "PLC_MAIN",
+      "name": "PLC采集器",
       "type": "plc",
       "frequency": 20
     }
@@ -1155,8 +1134,8 @@
     },
     {
       "id": "1110",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_SET_1",
       "name": "勺轮流量设置1",
       "unit": "",
@@ -1166,8 +1145,8 @@
     },
     {
       "id": "1111",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_SET_2",
       "name": "勺轮流量设置2",
       "unit": "",
@@ -1177,8 +1156,8 @@
     },
     {
       "id": "1112",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_SET_3",
       "name": "勺轮流量设置3",
       "unit": "",
@@ -1188,8 +1167,8 @@
     },
     {
       "id": "1113",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_SET_4",
       "name": "勺轮流量设置4",
       "unit": "",
@@ -1199,8 +1178,8 @@
     },
     {
       "id": "1114",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_SET_5",
       "name": "勺轮流量设置5",
       "unit": "",
@@ -1210,8 +1189,8 @@
     },
     {
       "id": "1115",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_SET_6",
       "name": "勺轮流量设置6",
       "unit": "",
@@ -1221,8 +1200,8 @@
     },
     {
       "id": "1116",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_STOP_1",
       "name": "戽斗电机停止1",
       "unit": "",
@@ -1232,8 +1211,8 @@
     },
     {
       "id": "1117",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_STOP_2",
       "name": "戽斗电机停止2",
       "unit": "",
@@ -1243,8 +1222,8 @@
     },
     {
       "id": "1118",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_STOP_3",
       "name": "戽斗电机停止3",
       "unit": "",
@@ -1254,8 +1233,8 @@
     },
     {
       "id": "1119",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_STOP_4",
       "name": "戽斗电机停止4",
       "unit": "",
@@ -1265,8 +1244,8 @@
     },
     {
       "id": "1120",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_STOP_5",
       "name": "戽斗电机停止5",
       "unit": "",
@@ -1276,8 +1255,8 @@
     },
     {
       "id": "1121",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_STOP_6",
       "name": "戽斗电机停止6",
       "unit": "",
@@ -1287,8 +1266,8 @@
     },
     {
       "id": "1122",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_FWD_1",
       "name": "戽斗电机正转1",
       "unit": "",
@@ -1298,8 +1277,8 @@
     },
     {
       "id": "1123",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_FWD_2",
       "name": "戽斗电机正转2",
       "unit": "",
@@ -1309,8 +1288,8 @@
     },
     {
       "id": "1124",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_FWD_3",
       "name": "戽斗电机正转3",
       "unit": "",
@@ -1320,8 +1299,8 @@
     },
     {
       "id": "1125",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_FWD_4",
       "name": "戽斗电机正转4",
       "unit": "",
@@ -1331,8 +1310,8 @@
     },
     {
       "id": "1126",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_FWD_5",
       "name": "戽斗电机正转5",
       "unit": "",
@@ -1342,8 +1321,8 @@
     },
     {
       "id": "1127",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_FWD_6",
       "name": "戽斗电机正转6",
       "unit": "",
@@ -1353,8 +1332,8 @@
     },
     {
       "id": "1128",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_REV_1",
       "name": "戽斗电机反转1",
       "unit": "",
@@ -1364,8 +1343,8 @@
     },
     {
       "id": "1129",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_REV_2",
       "name": "戽斗电机反转2",
       "unit": "",
@@ -1375,8 +1354,8 @@
     },
     {
       "id": "1130",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_REV_3",
       "name": "戽斗电机反转3",
       "unit": "",
@@ -1386,8 +1365,8 @@
     },
     {
       "id": "1131",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_REV_4",
       "name": "戽斗电机反转4",
       "unit": "",
@@ -1397,8 +1376,8 @@
     },
     {
       "id": "1132",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_REV_5",
       "name": "戽斗电机反转5",
       "unit": "",
@@ -1408,8 +1387,8 @@
     },
     {
       "id": "1133",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_REV_6",
       "name": "戽斗电机反转6",
       "unit": "",
@@ -1419,8 +1398,8 @@
     },
     {
       "id": "1001",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_1",
       "name": "H202戽斗当前电机速度1",
       "unit": "",
@@ -1430,8 +1409,8 @@
     },
     {
       "id": "1002",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_2",
       "name": "H204戽斗当前电机速度2",
       "unit": "",
@@ -1441,8 +1420,8 @@
     },
     {
       "id": "1003",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_3",
       "name": "H206戽斗当前电机速度3",
       "unit": "",
@@ -1452,8 +1431,8 @@
     },
     {
       "id": "1004",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_4",
       "name": "H208戽斗当前电机速度4",
       "unit": "",
@@ -1463,8 +1442,8 @@
     },
     {
       "id": "1005",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_5",
       "name": "H210H戽斗当前电机速度5",
       "unit": "",
@@ -1474,8 +1453,8 @@
     },
     {
       "id": "1006",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_6",
       "name": "H212戽斗当前电机速度6",
       "unit": "",
@@ -1485,8 +1464,8 @@
     },
     {
       "id": "1134",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_TRQ_1",
       "name": "戽斗当前电机转矩1",
       "unit": "",
@@ -1496,8 +1475,8 @@
     },
     {
       "id": "1135",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_TRQ_2",
       "name": "戽斗当前电机转矩2",
       "unit": "",
@@ -1507,8 +1486,8 @@
     },
     {
       "id": "1136",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_TRQ_3",
       "name": "戽斗当前电机转矩3",
       "unit": "",
@@ -1518,8 +1497,8 @@
     },
     {
       "id": "1137",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_TRQ_4",
       "name": "戽斗当前电机转矩4",
       "unit": "",
@@ -1529,8 +1508,8 @@
     },
     {
       "id": "1138",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_TRQ_5",
       "name": "戽斗当前电机转矩5",
       "unit": "",
@@ -1540,8 +1519,8 @@
     },
     {
       "id": "1139",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_TRQ_6",
       "name": "戽斗当前电机转矩6",
       "unit": "",
@@ -1551,8 +1530,8 @@
     },
     {
       "id": "1007",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_CUR_1",
       "name": "戽斗当前电机电流1",
       "unit": "",
@@ -1562,8 +1541,8 @@
     },
     {
       "id": "1008",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_CUR_2",
       "name": "戽斗当前电机电流2",
       "unit": "",
@@ -1573,8 +1552,8 @@
     },
     {
       "id": "1009",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_CUR_3",
       "name": "戽斗当前电机电流3",
       "unit": "",
@@ -1584,8 +1563,8 @@
     },
     {
       "id": "1010",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_CUR_4",
       "name": "戽斗当前电机电流4",
       "unit": "",
@@ -1595,8 +1574,8 @@
     },
     {
       "id": "1011",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_CUR_5",
       "name": "戽斗当前电机电流5",
       "unit": "",
@@ -1606,8 +1585,8 @@
     },
     {
       "id": "1012",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_CUR_6",
       "name": "戽斗当前电机电流6",
       "unit": "",
@@ -1617,8 +1596,8 @@
     },
     {
       "id": "1140",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DRV_TEMP_1",
       "name": "戽斗当前驱动器温度1",
       "unit": "",
@@ -1628,8 +1607,8 @@
     },
     {
       "id": "1141",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DRV_TEMP_2",
       "name": "戽斗当前驱动器温度2",
       "unit": "",
@@ -1639,8 +1618,8 @@
     },
     {
       "id": "1142",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DRV_TEMP_3",
       "name": "戽斗当前驱动器温度3",
       "unit": "",
@@ -1650,8 +1629,8 @@
     },
     {
       "id": "1143",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DRV_TEMP_4",
       "name": "戽斗当前驱动器温度4",
       "unit": "",
@@ -1661,8 +1640,8 @@
     },
     {
       "id": "1144",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DRV_TEMP_5",
       "name": "戽斗当前驱动器温度5",
       "unit": "",
@@ -1672,8 +1651,8 @@
     },
     {
       "id": "1145",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DRV_TEMP_6",
       "name": "戽斗当前驱动器温度6",
       "unit": "",
@@ -1683,8 +1662,8 @@
     },
     {
       "id": "1146",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DC_VOLT_1",
       "name": "戽斗驱动器母线电压1",
       "unit": "",
@@ -1694,8 +1673,8 @@
     },
     {
       "id": "1147",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DC_VOLT_2",
       "name": "戽斗驱动器母线电压2",
       "unit": "",
@@ -1705,8 +1684,8 @@
     },
     {
       "id": "1148",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DC_VOLT_3",
       "name": "戽斗驱动器母线电压3",
       "unit": "",
@@ -1716,8 +1695,8 @@
     },
     {
       "id": "1149",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DC_VOLT_4",
       "name": "戽斗驱动器母线电压4",
       "unit": "",
@@ -1727,8 +1706,8 @@
     },
     {
       "id": "1150",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DC_VOLT_5",
       "name": "戽斗驱动器母线电压5",
       "unit": "",
@@ -1738,8 +1717,8 @@
     },
     {
       "id": "1151",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_DC_VOLT_6",
       "name": "戽斗驱动器母线电压6",
       "unit": "",
@@ -1749,8 +1728,8 @@
     },
     {
       "id": "1152",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FAULT_1",
       "name": "故障代码1",
       "unit": "",
@@ -1760,8 +1739,8 @@
     },
     {
       "id": "1153",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FAULT_2",
       "name": "故障代码2",
       "unit": "",
@@ -1771,8 +1750,8 @@
     },
     {
       "id": "1154",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FAULT_3",
       "name": "故障代码3",
       "unit": "",
@@ -1782,8 +1761,8 @@
     },
     {
       "id": "1155",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FAULT_4",
       "name": "故障代码4",
       "unit": "",
@@ -1793,8 +1772,8 @@
     },
     {
       "id": "1156",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FAULT_5",
       "name": "故障代码5",
       "unit": "",
@@ -1804,8 +1783,8 @@
     },
     {
       "id": "1157",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FAULT_6",
       "name": "故障代码6",
       "unit": "",
@@ -1815,8 +1794,8 @@
     },
     {
       "id": "1013",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_FB_1",
       "name": "勺轮流量反馈1",
       "unit": "",
@@ -1826,8 +1805,8 @@
     },
     {
       "id": "1014",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_FB_2",
       "name": "勺轮流量反馈2",
       "unit": "",
@@ -1837,8 +1816,8 @@
     },
     {
       "id": "1015",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_FB_3",
       "name": "勺轮流量反馈3",
       "unit": "",
@@ -1848,8 +1827,8 @@
     },
     {
       "id": "1016",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_FB_4",
       "name": "勺轮流量反馈4",
       "unit": "",
@@ -1859,8 +1838,8 @@
     },
     {
       "id": "1017",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_FB_5",
       "name": "勺轮流量反馈5",
       "unit": "",
@@ -1870,8 +1849,8 @@
     },
     {
       "id": "1018",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_FB_6",
       "name": "勺轮流量反馈6",
       "unit": "",
@@ -1881,8 +1860,8 @@
     },
     {
       "id": "1158",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SP_MODE_1",
       "name": "转速流量给定切换1",
       "unit": "",
@@ -1892,8 +1871,8 @@
     },
     {
       "id": "1159",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SP_MODE_2",
       "name": "转速流量给定切换2",
       "unit": "",
@@ -1903,8 +1882,8 @@
     },
     {
       "id": "1160",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SP_MODE_3",
       "name": "转速流量给定切换3",
       "unit": "",
@@ -1914,8 +1893,8 @@
     },
     {
       "id": "1161",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SP_MODE_4",
       "name": "转速流量给定切换4",
       "unit": "",
@@ -1925,8 +1904,8 @@
     },
     {
       "id": "1162",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SP_MODE_5",
       "name": "转速流量给定切换5",
       "unit": "",
@@ -1936,8 +1915,8 @@
     },
     {
       "id": "1163",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SP_MODE_6",
       "name": "转速流量给定切换6",
       "unit": "",
@@ -1947,8 +1926,8 @@
     },
     {
       "id": "1019",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_SET_1",
       "name": "电机转速设置1",
       "unit": "",
@@ -1958,8 +1937,8 @@
     },
     {
       "id": "1020",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_SET_2",
       "name": "电机转速设置2",
       "unit": "",
@@ -1969,8 +1948,8 @@
     },
     {
       "id": "1021",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_SET_3",
       "name": "电机转速设置3",
       "unit": "",
@@ -1980,8 +1959,8 @@
     },
     {
       "id": "1022",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_SET_4",
       "name": "电机转速设置4",
       "unit": "",
@@ -1991,8 +1970,8 @@
     },
     {
       "id": "1023",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_SET_5",
       "name": "电机转速设置5",
       "unit": "",
@@ -2002,8 +1981,8 @@
     },
     {
       "id": "1024",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MOT_SPD_SET_6",
       "name": "电机转速设置6",
       "unit": "",
@@ -2013,8 +1992,8 @@
     },
     {
       "id": "1164",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_1",
       "name": "Q301硝酸铈配制槽去离子水进口气动阀",
       "unit": "",
@@ -2024,8 +2003,8 @@
     },
     {
       "id": "1025",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LEVEL_1",
       "name": "硝酸铈配置槽101V液位1",
       "unit": "mm",
@@ -2035,8 +2014,8 @@
     },
     {
       "id": "1165",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LEVEL_2",
       "name": "硝酸铈配置槽101V液位2",
       "unit": "mm",
@@ -2046,8 +2025,8 @@
     },
     {
       "id": "1065",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_WEIGHT_1",
       "name": "硝酸铈配置槽101V重量",
       "unit": "kg",
@@ -2057,8 +2036,8 @@
     },
     {
       "id": "1066",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MIX_SPD_1",
       "name": "硝酸铈配置槽搅拌器转速",
       "unit": "",
@@ -2068,8 +2047,8 @@
     },
     {
       "id": "1166",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LINE_PRESS_1",
       "name": "硝酸铈提升泵102P管路压力",
       "unit": "",
@@ -2079,8 +2058,8 @@
     },
     {
       "id": "1167",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_2",
       "name": "Q302硝酸铈提升泵出口气动阀",
       "unit": "",
@@ -2090,8 +2069,8 @@
     },
     {
       "id": "1026",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LEVEL_3",
       "name": "硝酸铈供料槽102V液位",
       "unit": "mm",
@@ -2101,8 +2080,8 @@
     },
     {
       "id": "1168",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_3",
       "name": "Q451空提压空进口气动阀",
       "unit": "",
@@ -2112,8 +2091,8 @@
     },
     {
       "id": "1169",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_4",
       "name": "Q452空提压空进口气动阀",
       "unit": "",
@@ -2123,8 +2102,8 @@
     },
     {
       "id": "1170",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_5",
       "name": "Q453空提压空进口气动阀",
       "unit": "",
@@ -2134,8 +2113,8 @@
     },
     {
       "id": "1171",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_6",
       "name": "Q454空提压空进口气动阀",
       "unit": "",
@@ -2145,8 +2124,8 @@
     },
     {
       "id": "1172",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_7",
       "name": "Q455空提压空进口气动阀",
       "unit": "",
@@ -2156,8 +2135,8 @@
     },
     {
       "id": "1173",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_8",
       "name": "Q456空提压空进口气动阀",
       "unit": "",
@@ -2167,8 +2146,8 @@
     },
     {
       "id": "1174",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_IN_FLOW_1",
       "name": "V201气液分离罐进口流量",
       "unit": "Nm³/h",
@@ -2178,8 +2157,8 @@
     },
     {
       "id": "1175",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_IN_FLOW_2",
       "name": "V203气液分离罐进口流量",
       "unit": "Nm³/h",
@@ -2189,8 +2168,8 @@
     },
     {
       "id": "1176",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_IN_FLOW_3",
       "name": "V205气液分离罐进口流量",
       "unit": "Nm³/h",
@@ -2200,8 +2179,8 @@
     },
     {
       "id": "1177",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_IN_FLOW_4",
       "name": "V207气液分离罐进口流量",
       "unit": "Nm³/h",
@@ -2211,8 +2190,8 @@
     },
     {
       "id": "1178",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_IN_FLOW_5",
       "name": "V209气液分离罐进口流量",
       "unit": "Nm³/h",
@@ -2222,8 +2201,8 @@
     },
     {
       "id": "1179",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_IN_FLOW_6",
       "name": "V211气液分离罐进口流量",
       "unit": "Nm³/h",
@@ -2233,8 +2212,8 @@
     },
     {
       "id": "1180",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_FLOW_1",
       "name": "风机406W流量",
       "unit": "Nm³/h",
@@ -2244,8 +2223,8 @@
     },
     {
       "id": "1181",
-      "collectorId": "12",
-      "collectorCode": "PLC_FLOOR_06",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PRESS_1",
       "name": "风机406W压力",
       "unit": "kPa",
@@ -2255,8 +2234,8 @@
     },
     {
       "id": "1184",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_9",
       "name": "再生液配置槽108V进料口XV317阀门开闭",
       "unit": "",
@@ -2266,8 +2245,8 @@
     },
     {
       "id": "1185",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_1",
       "name": "再生液计量泵241P启停",
       "unit": "",
@@ -2277,8 +2256,8 @@
     },
     {
       "id": "1186",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FREQ_SET_1",
       "name": "再生液计量泵241P设定频率",
       "unit": "",
@@ -2288,8 +2267,8 @@
     },
     {
       "id": "1187",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_VFD_CMD_1",
       "name": "再生液计量泵241P变频器命令字",
       "unit": "",
@@ -2299,8 +2278,8 @@
     },
     {
       "id": "1188",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FREQ_TGT_1",
       "name": "再生液计量泵241P变频器目标频率",
       "unit": "",
@@ -2310,8 +2289,8 @@
     },
     {
       "id": "1189",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_10",
       "name": "再生液计量泵241P出口XV346阀门开闭",
       "unit": "",
@@ -2321,8 +2300,8 @@
     },
     {
       "id": "1067",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_2",
       "name": "再生液计量泵241P至再生液配置槽108V流量",
       "unit": "L/h",
@@ -2332,8 +2311,8 @@
     },
     {
       "id": "1190",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MIX_RUN_1",
       "name": "再生液配置槽108V搅拌启停",
       "unit": "",
@@ -2343,8 +2322,8 @@
     },
     {
       "id": "1027",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_WEIGHT_2",
       "name": "再生液配置槽108V称重",
       "unit": "kg",
@@ -2354,8 +2333,8 @@
     },
     {
       "id": "1068",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MIX_SPD_2",
       "name": "再生液配置槽108V搅拌转速",
       "unit": "",
@@ -2365,8 +2344,8 @@
     },
     {
       "id": "1192",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_11",
       "name": "再生液配置槽108V出口XV321阀门开闭",
       "unit": "",
@@ -2376,8 +2355,8 @@
     },
     {
       "id": "1193",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_2",
       "name": "硝酸计量泵239P启停",
       "unit": "",
@@ -2387,8 +2366,8 @@
     },
     {
       "id": "1194",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FREQ_SET_2",
       "name": "硝酸计量泵239P设定频率",
       "unit": "",
@@ -2398,8 +2377,8 @@
     },
     {
       "id": "1195",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_VFD_CMD_2",
       "name": "硝酸计量泵239P变频器命令字",
       "unit": "",
@@ -2409,8 +2388,8 @@
     },
     {
       "id": "1196",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FREQ_TGT_2",
       "name": "硝酸计量泵239P变频器目标频率",
       "unit": "",
@@ -2420,8 +2399,8 @@
     },
     {
       "id": "1197",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_12",
       "name": "硝酸计量泵239P出口XV322阀门开闭",
       "unit": "",
@@ -2431,8 +2410,8 @@
     },
     {
       "id": "1069",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_3",
       "name": "硝酸计量泵239P出口流量",
       "unit": "",
@@ -2442,8 +2421,8 @@
     },
     {
       "id": "1198",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_3",
       "name": "再生液提升泵238P启停",
       "unit": "",
@@ -2453,8 +2432,8 @@
     },
     {
       "id": "1199",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OUT_PRESS_1",
       "name": "再生液提升泵238P出口压力",
       "unit": "",
@@ -2464,8 +2443,8 @@
     },
     {
       "id": "1028",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LEVEL_5",
       "name": "再生液供料槽109V液位",
       "unit": "",
@@ -2475,8 +2454,8 @@
     },
     {
       "id": "1070",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_TEMP_2",
       "name": "再生液供料槽109V温度",
       "unit": "",
@@ -2486,8 +2465,8 @@
     },
     {
       "id": "1029",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_4",
       "name": "再生液计量泵237P附近流量",
       "unit": "",
@@ -2497,8 +2476,8 @@
     },
     {
       "id": "1200",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FREQ_SET_3",
       "name": "再生液计量泵237P设定频率",
       "unit": "",
@@ -2508,8 +2487,8 @@
     },
     {
       "id": "1201",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_VFD_CMD_3",
       "name": "再生液计量泵237P变频器命令字",
       "unit": "",
@@ -2519,8 +2498,8 @@
     },
     {
       "id": "1202",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FREQ_TGT_3",
       "name": "再生液计量泵237P变频器目标频率",
       "unit": "",
@@ -2530,8 +2509,8 @@
     },
     {
       "id": "1203",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_13",
       "name": "洗涤液配置槽106V进料阀门XV313开闭",
       "unit": "",
@@ -2541,8 +2520,8 @@
     },
     {
       "id": "1030",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LEVEL_6",
       "name": "洗涤液配置槽106V液位",
       "unit": "",
@@ -2552,8 +2531,8 @@
     },
     {
       "id": "1204",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MIX_RUN_2",
       "name": "洗涤液配置槽106V搅拌启停",
       "unit": "",
@@ -2563,8 +2542,8 @@
     },
     {
       "id": "1071",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_WEIGHT_3",
       "name": "洗涤液配置槽106V称重",
       "unit": "kg",
@@ -2574,8 +2553,8 @@
     },
     {
       "id": "1072",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MIX_SPD_3",
       "name": "洗涤液配置槽106V搅拌转速",
       "unit": "",
@@ -2585,8 +2564,8 @@
     },
     {
       "id": "1205",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_4",
       "name": "洗涤液提升泵236P启停",
       "unit": "",
@@ -2596,8 +2575,8 @@
     },
     {
       "id": "1206",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OUT_PRESS_2",
       "name": "洗涤液提升泵236P出口压力",
       "unit": "",
@@ -2607,8 +2586,8 @@
     },
     {
       "id": "1207",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_14",
       "name": "洗涤液供料槽107V进料口XV314阀门开闭",
       "unit": "",
@@ -2618,8 +2597,8 @@
     },
     {
       "id": "1073",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LEVEL_7",
       "name": "洗涤液供料槽107V液位",
       "unit": "",
@@ -2629,8 +2608,8 @@
     },
     {
       "id": "1208",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FREQ_SET_4",
       "name": "洗涤液计量泵235P设定频率",
       "unit": "",
@@ -2640,8 +2619,8 @@
     },
     {
       "id": "1209",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_VFD_CMD_4",
       "name": "洗涤液计量泵235P变频器命令字",
       "unit": "",
@@ -2651,8 +2630,8 @@
     },
     {
       "id": "1210",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FREQ_TGT_4",
       "name": "洗涤液计量泵235P变频器目标频率",
       "unit": "",
@@ -2662,8 +2641,8 @@
     },
     {
       "id": "1031",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_5",
       "name": "洗涤液计量泵235P附近流量",
       "unit": "",
@@ -2673,8 +2652,8 @@
     },
     {
       "id": "1032",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LEVEL_8",
       "name": "草酸配料槽103V液位",
       "unit": "mm",
@@ -2684,8 +2663,8 @@
     },
     {
       "id": "1033",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_TEMP_3",
       "name": "草酸配料槽103V温度",
       "unit": "℃",
@@ -2695,8 +2674,8 @@
     },
     {
       "id": "1211",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_15",
       "name": "草酸配料槽XV303阀门开闭",
       "unit": "",
@@ -2706,8 +2685,8 @@
     },
     {
       "id": "1212",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MIX_RUN_3",
       "name": "草酸配料槽103V搅拌状态",
       "unit": "",
@@ -2717,8 +2696,8 @@
     },
     {
       "id": "1074",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_WEIGHT_4",
       "name": "草酸配料槽103V称重",
       "unit": "",
@@ -2728,8 +2707,8 @@
     },
     {
       "id": "1075",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MIX_SPD_4",
       "name": "草酸配料槽103V电机转速",
       "unit": "",
@@ -2739,8 +2718,8 @@
     },
     {
       "id": "1213",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_5",
       "name": "草酸提升泵232P启停",
       "unit": "",
@@ -2750,8 +2729,8 @@
     },
     {
       "id": "1214",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LINE_PRESS_2",
       "name": "草酸配置槽提升泵232P管路压力",
       "unit": "",
@@ -2761,8 +2740,8 @@
     },
     {
       "id": "1215",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_16",
       "name": "XV304阀门开闭",
       "unit": "",
@@ -2772,8 +2751,8 @@
     },
     {
       "id": "1034",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LEVEL_9",
       "name": "草酸供料槽104V液位",
       "unit": "mm",
@@ -2783,8 +2762,8 @@
     },
     {
       "id": "1035",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_TEMP_4",
       "name": "草酸供料槽104V温度",
       "unit": "℃",
@@ -2794,8 +2773,8 @@
     },
     {
       "id": "1216",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_6",
       "name": "草酸供料计量泵221P_启停状态",
       "unit": "",
@@ -2805,8 +2784,8 @@
     },
     {
       "id": "1217",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SPD_1",
       "name": "草酸供料计量泵221P_转速",
       "unit": "",
@@ -2816,8 +2795,8 @@
     },
     {
       "id": "1218",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_17",
       "name": "XV305阀门启闭",
       "unit": "",
@@ -2827,8 +2806,8 @@
     },
     {
       "id": "1219",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_6",
       "name": "草酸供料计量泵221P_流量",
       "unit": "",
@@ -2838,8 +2817,8 @@
     },
     {
       "id": "1220",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_7",
       "name": "草酸供料计量泵223P_启停状态",
       "unit": "",
@@ -2849,8 +2828,8 @@
     },
     {
       "id": "1221",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SPD_2",
       "name": "草酸供料计量泵223P_转速",
       "unit": "",
@@ -2860,8 +2839,8 @@
     },
     {
       "id": "1222",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_18",
       "name": "XV306阀门启闭",
       "unit": "",
@@ -2871,8 +2850,8 @@
     },
     {
       "id": "1223",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_7",
       "name": "草酸供料计量泵223P_流量",
       "unit": "L/h",
@@ -2882,8 +2861,8 @@
     },
     {
       "id": "1224",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_8",
       "name": "草酸供料计量泵225P_启停状态",
       "unit": "",
@@ -2893,8 +2872,8 @@
     },
     {
       "id": "1225",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SPD_3",
       "name": "草酸供料计量泵225P_转速",
       "unit": "",
@@ -2904,8 +2883,8 @@
     },
     {
       "id": "1226",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_19",
       "name": "XV307阀门启闭",
       "unit": "",
@@ -2915,8 +2894,8 @@
     },
     {
       "id": "1227",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_8",
       "name": "草酸供料计量泵225P_流量",
       "unit": "",
@@ -2926,8 +2905,8 @@
     },
     {
       "id": "1228",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_9",
       "name": "草酸供料计量泵227P_启停状态",
       "unit": "",
@@ -2937,8 +2916,8 @@
     },
     {
       "id": "1076",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SPD_4",
       "name": "草酸供料计量泵227P_转速",
       "unit": "",
@@ -2948,8 +2927,8 @@
     },
     {
       "id": "1229",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_20",
       "name": "XV308阀门启闭",
       "unit": "",
@@ -2959,8 +2938,8 @@
     },
     {
       "id": "1036",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_9",
       "name": "草酸供料计量泵227P_流量",
       "unit": "",
@@ -2970,8 +2949,8 @@
     },
     {
       "id": "1230",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_10",
       "name": "草酸供料计量泵229P_启停状态",
       "unit": "",
@@ -2981,8 +2960,8 @@
     },
     {
       "id": "1077",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SPD_5",
       "name": "草酸供料计量泵229P_转速",
       "unit": "",
@@ -2992,8 +2971,8 @@
     },
     {
       "id": "1231",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_21",
       "name": "XV309阀门启闭",
       "unit": "",
@@ -3003,8 +2982,8 @@
     },
     {
       "id": "1078",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_10",
       "name": "草酸供料计量泵229P_流量",
       "unit": "",
@@ -3014,8 +2993,8 @@
     },
     {
       "id": "1232",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_11",
       "name": "草酸供料计量泵231P_启停状态",
       "unit": "",
@@ -3025,8 +3004,8 @@
     },
     {
       "id": "1079",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_SPD_6",
       "name": "草酸供料计量泵231P_转速",
       "unit": "",
@@ -3036,8 +3015,8 @@
     },
     {
       "id": "1233",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_22",
       "name": "XV310阀门启闭",
       "unit": "",
@@ -3047,8 +3026,8 @@
     },
     {
       "id": "1080",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_11",
       "name": "草酸供料计量泵231P_流量",
       "unit": "L/h",
@@ -3058,8 +3037,8 @@
     },
     {
       "id": "1081",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LEVEL_10",
       "name": "碳酸铵配置槽105V液位",
       "unit": "mm",
@@ -3069,8 +3048,8 @@
     },
     {
       "id": "1082",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_WEIGHT_5",
       "name": "碳酸铵配置槽105V称重",
       "unit": "kg",
@@ -3080,8 +3059,8 @@
     },
     {
       "id": "1234",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MIX_RUN_4",
       "name": "碳酸铵配置槽105V搅拌启停",
       "unit": "",
@@ -3091,8 +3070,8 @@
     },
     {
       "id": "1083",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_MIX_SPD_5",
       "name": "碳酸铵配置槽105V搅拌器转速",
       "unit": "r/min",
@@ -3102,8 +3081,8 @@
     },
     {
       "id": "1235",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_RUN_12",
       "name": "碳酸铵计量泵233P启停",
       "unit": "",
@@ -3113,8 +3092,8 @@
     },
     {
       "id": "1236",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_OPEN_23",
       "name": "碳酸铵计量泵233P出口XV312阀门开闭",
       "unit": "",
@@ -3124,8 +3103,8 @@
     },
     {
       "id": "1037",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FLOW_12",
       "name": "碳酸铵计量泵233P出口流量",
       "unit": "L/h",
@@ -3135,8 +3114,8 @@
     },
     {
       "id": "1237",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FREQ_SET_5",
       "name": "碳酸铵计量泵233P设定频率",
       "unit": "",
@@ -3146,8 +3125,8 @@
     },
     {
       "id": "1238",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_VFD_CMD_5",
       "name": "碳酸铵计量泵233P变频器命令字",
       "unit": "",
@@ -3157,8 +3136,8 @@
     },
     {
       "id": "1239",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_FREQ_TGT_5",
       "name": "碳酸铵计量泵233P变频器目标频率",
       "unit": "",
@@ -3168,8 +3147,8 @@
     },
     {
       "id": "1240",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_DRUM_SPD_1",
       "name": "转鼓实时转速",
       "unit": "",
@@ -3179,8 +3158,8 @@
     },
     {
       "id": "1241",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_MOT_SPD_1",
       "name": "电机实时转速",
       "unit": "",
@@ -3190,8 +3169,8 @@
     },
     {
       "id": "1242",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_DRUM_ANG_1",
       "name": "转鼓角度",
       "unit": "",
@@ -3201,8 +3180,8 @@
     },
     {
       "id": "1243",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_POINT_1",
       "name": "吹扫位过滤板过中比例",
       "unit": "",
@@ -3212,8 +3191,8 @@
     },
     {
       "id": "1244",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_DISCH_DLY_1",
       "name": "卸料阀自动关闭时间",
       "unit": "",
@@ -3223,8 +3202,8 @@
     },
     {
       "id": "1245",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FAULT_1",
       "name": "故障状态",
       "unit": "",
@@ -3234,8 +3213,8 @@
     },
     {
       "id": "1246",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_DRUM_RUN_1",
       "name": "转股运行状态",
       "unit": "",
@@ -3245,8 +3224,8 @@
     },
     {
       "id": "1247",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_READY_1",
       "name": "系统准备就绪",
       "unit": "",
@@ -3256,8 +3235,8 @@
     },
     {
       "id": "1248",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_REMOTE_1",
       "name": "远程状态",
       "unit": "",
@@ -3267,8 +3246,8 @@
     },
     {
       "id": "1249",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_DRUM_SPD_SET_1",
       "name": "转鼓速度设置",
       "unit": "",
@@ -3278,8 +3257,8 @@
     },
     {
       "id": "1250",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_DRY_VAC_1",
       "name": "吸干区真空度",
       "unit": "",
@@ -3289,8 +3268,8 @@
     },
     {
       "id": "1251",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_WASH_VAC_1",
       "name": "洗涤区真空度",
       "unit": "",
@@ -3300,8 +3279,8 @@
     },
     {
       "id": "1252",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_REGEN_VAC_1",
       "name": "再生区真空度",
       "unit": "",
@@ -3311,8 +3290,8 @@
     },
     {
       "id": "1253",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_BLOW_PRESS_1",
       "name": "吹扫区压力",
       "unit": "",
@@ -3322,8 +3301,8 @@
     },
     {
       "id": "1254",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_REM_START_1",
       "name": "远方启动指令",
       "unit": "",
@@ -3333,8 +3312,8 @@
     },
     {
       "id": "1255",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_REM_STOP_1",
       "name": "远方停止指令",
       "unit": "",
@@ -3344,8 +3323,8 @@
     },
     {
       "id": "1256",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_MOT_CUR_1",
       "name": "电机实时电流",
       "unit": "",
@@ -3355,8 +3334,8 @@
     },
     {
       "id": "1257",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_MOT_TRQ_1",
       "name": "电机实时转矩",
       "unit": "Nm",
@@ -3366,8 +3345,8 @@
     },
     {
       "id": "1258",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_BLOW_ANG_MIN_1",
       "name": "吹扫最小角度",
       "unit": "°",
@@ -3377,8 +3356,8 @@
     },
     {
       "id": "1259",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_BLOW_ANG_MAX_1",
       "name": "吹扫最大角度",
       "unit": "",
@@ -3388,8 +3367,8 @@
     },
     {
       "id": "1260",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_BLOW_PLATE_1",
       "name": "吹扫位过滤板编号",
       "unit": "",
@@ -3399,8 +3378,8 @@
     },
     {
       "id": "1261",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_BLOW_START_1",
       "name": "远程吹扫启动",
       "unit": "",
@@ -3410,8 +3389,8 @@
     },
     {
       "id": "1262",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_BLOW_STOP_1",
       "name": "远程吹扫停止",
       "unit": "",
@@ -3421,8 +3400,8 @@
     },
     {
       "id": "1263",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_BLOW_AUTO_1",
       "name": "远程吹扫自动",
       "unit": "",
@@ -3432,8 +3411,8 @@
     },
     {
       "id": "1264",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_BLOW_MAN_1",
       "name": "远程吹扫手动",
       "unit": "",
@@ -3443,8 +3422,8 @@
     },
     {
       "id": "1265",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FAULT_RST_1",
       "name": "故障复位",
       "unit": "",
@@ -3454,8 +3433,8 @@
     },
     {
       "id": "1266",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_BLOW_MODE_1",
       "name": "远程吹扫模式手自动状态",
       "unit": "",
@@ -3465,8 +3444,8 @@
     },
     {
       "id": "1267",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_REM_DRUM_1",
       "name": "远程转鼓状态",
       "unit": "",
@@ -3476,8 +3455,8 @@
     },
     {
       "id": "1268",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_1",
       "name": "XV357阀门开闭",
       "unit": "",
@@ -3487,8 +3466,8 @@
     },
     {
       "id": "1038",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_1",
       "name": "真空缓冲罐120V压力",
       "unit": "",
@@ -3498,8 +3477,8 @@
     },
     {
       "id": "1039",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_1",
       "name": "真空缓冲罐120V液位",
       "unit": "mm",
@@ -3509,8 +3488,8 @@
     },
     {
       "id": "1269",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_POS_FB_1",
       "name": "CV358阀位反馈",
       "unit": "",
@@ -3520,8 +3499,8 @@
     },
     {
       "id": "1270",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_PCT_1",
       "name": "CV358阀位开度占比",
       "unit": "",
@@ -3531,8 +3510,8 @@
     },
     {
       "id": "1271",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_2",
       "name": "XV359阀门开闭",
       "unit": "",
@@ -3542,8 +3521,8 @@
     },
     {
       "id": "1084",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_2",
       "name": "碱洗槽121V压力",
       "unit": "",
@@ -3553,8 +3532,8 @@
     },
     {
       "id": "1085",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_2",
       "name": "碱洗槽121V液位",
       "unit": "",
@@ -3564,8 +3543,8 @@
     },
     {
       "id": "1086",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FLOW_1",
       "name": "碱洗槽121V压空进气流量",
       "unit": "",
@@ -3575,8 +3554,8 @@
     },
     {
       "id": "1272",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_3",
       "name": "XV360阀门开闭",
       "unit": "",
@@ -3586,8 +3565,8 @@
     },
     {
       "id": "1273",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_4",
       "name": "XV361阀门开闭",
       "unit": "",
@@ -3597,8 +3576,8 @@
     },
     {
       "id": "1274",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_RUN_1",
       "name": "真空泵3_253P启停",
       "unit": "",
@@ -3608,8 +3587,8 @@
     },
     {
       "id": "1275",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FREQ_SET_1",
       "name": "真空泵3_253P设定频率",
       "unit": "",
@@ -3619,8 +3598,8 @@
     },
     {
       "id": "1276",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_VFD_CMD_1",
       "name": "真空泵3_253P变频器命令字",
       "unit": "",
@@ -3630,8 +3609,8 @@
     },
     {
       "id": "1277",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FREQ_TGT_1",
       "name": "真空泵3_253P变频器目标频率",
       "unit": "",
@@ -3641,8 +3620,8 @@
     },
     {
       "id": "1278",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_5",
       "name": "XV352阀门开闭",
       "unit": "",
@@ -3652,8 +3631,8 @@
     },
     {
       "id": "1087",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_3",
       "name": "真空缓冲罐118V压力",
       "unit": "",
@@ -3663,8 +3642,8 @@
     },
     {
       "id": "1088",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_3",
       "name": "真空缓冲罐118V液位",
       "unit": "",
@@ -3674,8 +3653,8 @@
     },
     {
       "id": "1279",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_POS_FB_2",
       "name": "CV353阀位反馈",
       "unit": "",
@@ -3685,8 +3664,8 @@
     },
     {
       "id": "1280",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_PCT_2",
       "name": "CV353阀位开度占比",
       "unit": "",
@@ -3696,8 +3675,8 @@
     },
     {
       "id": "1281",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_6",
       "name": "XV354阀门开闭",
       "unit": "",
@@ -3707,8 +3686,8 @@
     },
     {
       "id": "1040",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_4",
       "name": "碱洗槽119V压力",
       "unit": "kPa",
@@ -3718,8 +3697,8 @@
     },
     {
       "id": "1041",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_4",
       "name": "碱洗槽119V液位",
       "unit": "mm",
@@ -3729,8 +3708,8 @@
     },
     {
       "id": "1042",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FLOW_2",
       "name": "碱洗槽119V压空进气流量",
       "unit": "Nm³/h",
@@ -3740,8 +3719,8 @@
     },
     {
       "id": "1282",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_7",
       "name": "XV355阀门开闭",
       "unit": "",
@@ -3751,8 +3730,8 @@
     },
     {
       "id": "1283",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_8",
       "name": "XV356阀门开闭",
       "unit": "",
@@ -3762,8 +3741,8 @@
     },
     {
       "id": "1284",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_RUN_2",
       "name": "真空泵2_252P启停",
       "unit": "",
@@ -3773,8 +3752,8 @@
     },
     {
       "id": "1285",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FREQ_SET_2",
       "name": "真空泵2_252P设定频率",
       "unit": "",
@@ -3784,8 +3763,8 @@
     },
     {
       "id": "1286",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_VFD_CMD_2",
       "name": "真空泵2_252P变频器命令字",
       "unit": "",
@@ -3795,8 +3774,8 @@
     },
     {
       "id": "1287",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FREQ_TGT_2",
       "name": "真空泵2_252P变频器目标频率",
       "unit": "",
@@ -3806,8 +3785,8 @@
     },
     {
       "id": "1288",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_9",
       "name": "XV347阀门开闭",
       "unit": "",
@@ -3817,8 +3796,8 @@
     },
     {
       "id": "1289",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_5",
       "name": "真空缓冲罐116V压力",
       "unit": "",
@@ -3828,8 +3807,8 @@
     },
     {
       "id": "1089",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_5",
       "name": "真空缓冲罐116V液位",
       "unit": "",
@@ -3839,8 +3818,8 @@
     },
     {
       "id": "1290",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_POS_FB_3",
       "name": "CV348阀位反馈",
       "unit": "",
@@ -3850,8 +3829,8 @@
     },
     {
       "id": "1291",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_PCT_3",
       "name": "CV348阀位开度占比",
       "unit": "",
@@ -3861,8 +3840,8 @@
     },
     {
       "id": "1292",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_10",
       "name": "XV349阀门开闭",
       "unit": "",
@@ -3872,8 +3851,8 @@
     },
     {
       "id": "1090",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_6",
       "name": "碱洗槽117V压力",
       "unit": "",
@@ -3883,8 +3862,8 @@
     },
     {
       "id": "1091",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_6",
       "name": "碱洗槽117V液位",
       "unit": "",
@@ -3894,8 +3873,8 @@
     },
     {
       "id": "1092",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FLOW_3",
       "name": "碱洗槽117V压空进气流量",
       "unit": "",
@@ -3905,8 +3884,8 @@
     },
     {
       "id": "1293",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_11",
       "name": "XV350阀门开闭",
       "unit": "",
@@ -3916,8 +3895,8 @@
     },
     {
       "id": "1294",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_RUN_3",
       "name": "真空泵1_251P启停",
       "unit": "",
@@ -3927,8 +3906,8 @@
     },
     {
       "id": "1295",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FREQ_SET_3",
       "name": "真空泵1_251P设定频率",
       "unit": "",
@@ -3938,8 +3917,8 @@
     },
     {
       "id": "1296",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_VFD_CMD_3",
       "name": "真空泵1_251P变频器命令字",
       "unit": "",
@@ -3949,8 +3928,8 @@
     },
     {
       "id": "1297",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_FREQ_TGT_3",
       "name": "真空泵1_251P变频器目标频率",
       "unit": "",
@@ -3960,8 +3939,8 @@
     },
     {
       "id": "1298",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_12",
       "name": "XV351阀门开闭",
       "unit": "",
@@ -3971,8 +3950,8 @@
     },
     {
       "id": "1299",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_13",
       "name": "XV407阀门开闭",
       "unit": "",
@@ -3982,8 +3961,8 @@
     },
     {
       "id": "1300",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_14",
       "name": "XV408阀门开闭",
       "unit": "",
@@ -3993,8 +3972,8 @@
     },
     {
       "id": "1301",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_7",
       "name": "中间容器134V液位",
       "unit": "",
@@ -4004,8 +3983,8 @@
     },
     {
       "id": "1302",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_15",
       "name": "XV409阀门开闭",
       "unit": "",
@@ -4015,8 +3994,8 @@
     },
     {
       "id": "1303",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_16",
       "name": "XV410阀门开闭",
       "unit": "",
@@ -4026,8 +4005,8 @@
     },
     {
       "id": "1304",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_8",
       "name": "中间容器135V液位",
       "unit": "",
@@ -4037,8 +4016,8 @@
     },
     {
       "id": "1305",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_9",
       "name": "母液接收槽132V液位",
       "unit": "",
@@ -4048,8 +4027,8 @@
     },
     {
       "id": "1306",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_17",
       "name": "XV413阀门开闭",
       "unit": "",
@@ -4059,8 +4038,8 @@
     },
     {
       "id": "1307",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_18",
       "name": "XV411阀门开闭",
       "unit": "",
@@ -4070,8 +4049,8 @@
     },
     {
       "id": "1308",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_19",
       "name": "XV412阀门开闭",
       "unit": "",
@@ -4081,8 +4060,8 @@
     },
     {
       "id": "1309",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_10",
       "name": "中间容器136V液位",
       "unit": "",
@@ -4092,8 +4071,8 @@
     },
     {
       "id": "1310",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_20",
       "name": "XV414阀门开闭",
       "unit": "",
@@ -4103,8 +4082,8 @@
     },
     {
       "id": "1311",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_11",
       "name": "再生液接收槽3_133V液位",
       "unit": "",
@@ -4114,8 +4093,8 @@
     },
     {
       "id": "1312",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_21",
       "name": "XV337阀门开闭",
       "unit": "",
@@ -4125,8 +4104,8 @@
     },
     {
       "id": "1313",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_22",
       "name": "XV338阀门开闭",
       "unit": "",
@@ -4136,8 +4115,8 @@
     },
     {
       "id": "1314",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_23",
       "name": "XV339阀门开闭",
       "unit": "",
@@ -4147,8 +4126,8 @@
     },
     {
       "id": "1043",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_7",
       "name": "再生液接收槽1_114V压力",
       "unit": "",
@@ -4158,8 +4137,8 @@
     },
     {
       "id": "1044",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_12",
       "name": "再生液接收槽1_114V液位",
       "unit": "",
@@ -4169,8 +4148,8 @@
     },
     {
       "id": "1315",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_24",
       "name": "XV342阀门开闭",
       "unit": "",
@@ -4180,8 +4159,8 @@
     },
     {
       "id": "1316",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_25",
       "name": "XV343阀门开闭",
       "unit": "",
@@ -4191,8 +4170,8 @@
     },
     {
       "id": "1317",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_OPEN_26",
       "name": "XV344阀门开闭",
       "unit": "",
@@ -4202,8 +4181,8 @@
     },
     {
       "id": "1093",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_8",
       "name": "再生液接收槽2_115V压力",
       "unit": "",
@@ -4213,8 +4192,8 @@
     },
     {
       "id": "1094",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_13",
       "name": "再生液接收槽2_115V液位",
       "unit": "",
@@ -4224,8 +4203,8 @@
     },
     {
       "id": "1318",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_IN_PRESS_1",
       "name": "XV341阀门进口区域压力",
       "unit": "kPa",
@@ -4235,8 +4214,8 @@
     },
     {
       "id": "1319",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_IN_PRESS_2",
       "name": "XV326阀门进口区域压力",
       "unit": "kPa",
@@ -4246,8 +4225,8 @@
     },
     {
       "id": "1320",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_IN_PRESS_3",
       "name": "XV333阀门进口区域压力",
       "unit": "kPa",
@@ -4257,8 +4236,8 @@
     },
     {
       "id": "1045",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_9",
       "name": "滤液接收槽1_110V压力",
       "unit": "",
@@ -4268,8 +4247,8 @@
     },
     {
       "id": "1046",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_14",
       "name": "滤液接收槽1_110V液位",
       "unit": "",
@@ -4279,8 +4258,8 @@
     },
     {
       "id": "1095",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_10",
       "name": "滤液接收槽2_111V压力",
       "unit": "",
@@ -4290,8 +4269,8 @@
     },
     {
       "id": "1096",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_15",
       "name": "滤液接收槽2_111V液位",
       "unit": "",
@@ -4301,8 +4280,8 @@
     },
     {
       "id": "1097",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_11",
       "name": "吸干液接收槽1_112V压力",
       "unit": "",
@@ -4312,8 +4291,8 @@
     },
     {
       "id": "1098",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_16",
       "name": "吸干液接收槽1_112V液位",
       "unit": "",
@@ -4323,8 +4302,8 @@
     },
     {
       "id": "1321",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_PRESS_12",
       "name": "吸干液接收槽2_113V压力",
       "unit": "",
@@ -4334,8 +4313,8 @@
     },
     {
       "id": "1099",
-      "collectorId": "10",
-      "collectorCode": "PLC_FLOOR_04",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FILT_LEVEL_17",
       "name": "吸干液接收槽2_113V液位",
       "unit": "",
@@ -4346,7 +4325,7 @@
     {
       "id": "1322",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_HEAT_RUN_1",
       "name": "一区加热启停",
       "unit": "",
@@ -4357,7 +4336,7 @@
     {
       "id": "1323",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_HEAT_RUN_2",
       "name": "二区加热启停",
       "unit": "",
@@ -4368,7 +4347,7 @@
     {
       "id": "1324",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PURGE_RUN_1",
       "name": "尾气反吹启停 ",
       "unit": "",
@@ -4379,7 +4358,7 @@
     {
       "id": "1325",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SCR_MOT_EN_1",
       "name": "螺杆旋转电机使能",
       "unit": "",
@@ -4390,7 +4369,7 @@
     {
       "id": "1326",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SCR_MOT_START_1",
       "name": "螺杆旋转电机启动",
       "unit": "",
@@ -4401,7 +4380,7 @@
     {
       "id": "1327",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SCR_MOT_STOP_1",
       "name": "螺杆旋转电机停止",
       "unit": "",
@@ -4412,7 +4391,7 @@
     {
       "id": "1328",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SCR_FAULT_RST_1",
       "name": "螺杆旋转电机故障复位",
       "unit": "",
@@ -4423,7 +4402,7 @@
     {
       "id": "1329",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SCR_MOT_PAUSE_1",
       "name": "螺杆旋转电机暂停",
       "unit": "",
@@ -4434,7 +4413,7 @@
     {
       "id": "1330",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SCR_JOG_FWD_1",
       "name": "螺杆旋转电机正向点动",
       "unit": "",
@@ -4445,7 +4424,7 @@
     {
       "id": "1331",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SCR_JOG_REV_1",
       "name": "螺杆旋转电机反向点动",
       "unit": "",
@@ -4456,7 +4435,7 @@
     {
       "id": "1332",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SCR_SPD_SET_1",
       "name": "螺杆旋转转速设定",
       "unit": "",
@@ -4467,7 +4446,7 @@
     {
       "id": "1333",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_AIR_FLOW_SET_1",
       "name": "焙烧炉供气支路流量设定",
       "unit": "",
@@ -4478,7 +4457,7 @@
     {
       "id": "1334",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OVERTEMP_1",
       "name": "加热一区温控仪超温报警",
       "unit": "",
@@ -4489,7 +4468,7 @@
     {
       "id": "1335",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OVERTEMP_2",
       "name": "加热二区温控仪超温报警",
       "unit": "",
@@ -4500,7 +4479,7 @@
     {
       "id": "1336",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OVERTEMP_3",
       "name": "加热三区温控仪超温报警",
       "unit": "",
@@ -4511,7 +4490,7 @@
     {
       "id": "1337",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OVERTEMP_4",
       "name": "加热二区下温控仪超温报警",
       "unit": "",
@@ -4522,7 +4501,7 @@
     {
       "id": "1338",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OVERTEMP_5",
       "name": "加热三区上温控仪超温报警",
       "unit": "",
@@ -4533,7 +4512,7 @@
     {
       "id": "1339",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OVERTEMP_6",
       "name": "加热三区下温控仪超温报警",
       "unit": "",
@@ -4544,7 +4523,7 @@
     {
       "id": "1340",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OVERTEMP_7",
       "name": "进料口加热区温控仪超温报警",
       "unit": "",
@@ -4555,7 +4534,7 @@
     {
       "id": "1341",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PWR_FAULT_1",
       "name": "加热一区调功器故障",
       "unit": "",
@@ -4566,7 +4545,7 @@
     {
       "id": "1342",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PWR_FAULT_2",
       "name": "加热二区下调功器故障",
       "unit": "",
@@ -4577,7 +4556,7 @@
     {
       "id": "1343",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PWR_FAULT_3",
       "name": "加热三区上调功器故障",
       "unit": "",
@@ -4588,7 +4567,7 @@
     {
       "id": "1344",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PWR_FAULT_4",
       "name": "加热三区下调功器故障",
       "unit": "",
@@ -4599,7 +4578,7 @@
     {
       "id": "1345",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PWR_FAULT_5",
       "name": "进料口加热区调功器故障",
       "unit": "",
@@ -4610,7 +4589,7 @@
     {
       "id": "1346",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_MOT_WARN_1",
       "name": "加料旋转电机警告",
       "unit": "",
@@ -4621,7 +4600,7 @@
     {
       "id": "1347",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_MOT_FAULT_1",
       "name": "加料旋转电机故障",
       "unit": "",
@@ -4632,7 +4611,7 @@
     {
       "id": "1348",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_MOT_WARN_2",
       "name": "加料升降电机警告",
       "unit": "",
@@ -4643,7 +4622,7 @@
     {
       "id": "1349",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_MOT_FAULT_2",
       "name": "加料升降电机故障",
       "unit": "",
@@ -4654,7 +4633,7 @@
     {
       "id": "1350",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_MOT_WARN_3",
       "name": "螺杆旋转电机警告",
       "unit": "",
@@ -4665,7 +4644,7 @@
     {
       "id": "1351",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_MOT_FAULT_3",
       "name": "螺杆旋转电机故障",
       "unit": "",
@@ -4676,7 +4655,7 @@
     {
       "id": "1352",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_HI_TRQ_FAULT_1",
       "name": "螺杆旋转电机高扭矩故障",
       "unit": "",
@@ -4687,7 +4666,7 @@
     {
       "id": "1353",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PURGE_FB_1",
       "name": "反吹运行状态反馈",
       "unit": "",
@@ -4698,7 +4677,7 @@
     {
       "id": "1354",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_1",
       "name": "炉体1号测温点温度",
       "unit": "",
@@ -4709,7 +4688,7 @@
     {
       "id": "1355",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_2",
       "name": "炉体2号测温点温度",
       "unit": "",
@@ -4720,7 +4699,7 @@
     {
       "id": "1356",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_3",
       "name": "炉体3号测温点温度",
       "unit": "",
@@ -4731,7 +4710,7 @@
     {
       "id": "1357",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_4",
       "name": "炉体4号测温点温度",
       "unit": "",
@@ -4742,7 +4721,7 @@
     {
       "id": "1358",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_5",
       "name": "炉体5号测温点温度",
       "unit": "",
@@ -4753,7 +4732,7 @@
     {
       "id": "1359",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_6",
       "name": "炉体6号测温点温度",
       "unit": "",
@@ -4764,7 +4743,7 @@
     {
       "id": "1360",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_7",
       "name": "炉体7号测温点温度",
       "unit": "",
@@ -4775,7 +4754,7 @@
     {
       "id": "1361",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_8",
       "name": "炉体8号测温点温度",
       "unit": "",
@@ -4786,7 +4765,7 @@
     {
       "id": "1362",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_9",
       "name": "炉体9号测温点温度",
       "unit": "",
@@ -4797,7 +4776,7 @@
     {
       "id": "1363",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_10",
       "name": "炉体10号测温点温度",
       "unit": "",
@@ -4808,7 +4787,7 @@
     {
       "id": "1364",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_11",
       "name": "炉体11号测温点温度",
       "unit": "",
@@ -4819,7 +4798,7 @@
     {
       "id": "1365",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_TEMP_12",
       "name": "炉体12号测温点温度",
       "unit": "",
@@ -4830,7 +4809,7 @@
     {
       "id": "1366",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ZONE_TEMP_FB_1",
       "name": "加热一区炉体反馈温度",
       "unit": "",
@@ -4841,7 +4820,7 @@
     {
       "id": "1367",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ZONE_TEMP_FB_2",
       "name": "加热二区炉体反馈温度",
       "unit": "",
@@ -4852,7 +4831,7 @@
     {
       "id": "1368",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ZONE_TEMP_FB_3",
       "name": "加热三区炉体反馈温度",
       "unit": "",
@@ -4863,7 +4842,7 @@
     {
       "id": "1369",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ZONE_TEMP_FB_4",
       "name": "加热四区炉体反馈温度",
       "unit": "",
@@ -4874,7 +4853,7 @@
     {
       "id": "1370",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ZONE_TEMP_FB_5",
       "name": "加热五区炉体反馈温度",
       "unit": "",
@@ -4885,7 +4864,7 @@
     {
       "id": "1371",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ZONE_TEMP_FB_6",
       "name": "加热六区炉体反馈温度",
       "unit": "",
@@ -4896,7 +4875,7 @@
     {
       "id": "1372",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ZONE_TEMP_FB_7",
       "name": "进料口加热区炉体反馈温度",
       "unit": "",
@@ -4907,7 +4886,7 @@
     {
       "id": "1373",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_EXH_FAN_1",
       "name": "尾气排气风机",
       "unit": "",
@@ -4918,7 +4897,7 @@
     {
       "id": "1374",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_FILTER_DP_1",
       "name": "过滤器压差",
       "unit": "",
@@ -4929,7 +4908,7 @@
     {
       "id": "1375",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_FILT_PRESS_1",
       "name": "过滤器压力",
       "unit": "",
@@ -4940,7 +4919,7 @@
     {
       "id": "1376",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_FILT_TEMP_1",
       "name": "过滤器温度",
       "unit": "",
@@ -4951,7 +4930,7 @@
     {
       "id": "1377",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_EXH_FLOW_1",
       "name": "尾气流量",
       "unit": "",
@@ -4962,7 +4941,7 @@
     {
       "id": "1378",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_AIR_PRESS_1",
       "name": "焙烧炉供气支路压力",
       "unit": "",
@@ -4973,7 +4952,7 @@
     {
       "id": "1379",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_AIR_FLOW_1",
       "name": "焙烧炉供气支路流量",
       "unit": "",
@@ -4984,7 +4963,7 @@
     {
       "id": "1380",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SEAL_PRESS_1",
       "name": "机械密封供气支路压力",
       "unit": "",
@@ -4995,7 +4974,7 @@
     {
       "id": "1381",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SEAL_FLOW_1",
       "name": "机械密封供气支路流量",
       "unit": "",
@@ -5006,7 +4985,7 @@
     {
       "id": "1382",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_AIR_VOL_1",
       "name": "焙烧炉供气支路标况体积",
       "unit": "",
@@ -5017,7 +4996,7 @@
     {
       "id": "1383",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ASH_OPEN_1",
       "name": "卸灰阀开到位",
       "unit": "",
@@ -5028,7 +5007,7 @@
     {
       "id": "1384",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ASH_CLOSED_1",
       "name": "卸灰阀关到位",
       "unit": "",
@@ -5039,7 +5018,7 @@
     {
       "id": "1385",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ASH_FAULT_1",
       "name": "卸灰阀故障",
       "unit": "",
@@ -5050,7 +5029,7 @@
     {
       "id": "1386",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_FEED_EN_1",
       "name": "上游下料允许",
       "unit": "",
@@ -5061,7 +5040,7 @@
     {
       "id": "1387",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PURGE_STOP_1",
       "name": "尾气反吹停止",
       "unit": "",
@@ -5072,7 +5051,7 @@
     {
       "id": "1388",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ASH_START_1",
       "name": "卸灰阀启动",
       "unit": "",
@@ -5083,7 +5062,7 @@
     {
       "id": "1389",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_ASH_STOP_1",
       "name": "卸灰阀停止",
       "unit": "",
@@ -5094,7 +5073,7 @@
     {
       "id": "1390",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_VIB_START_1",
       "name": "振荡器启动",
       "unit": "",
@@ -5105,7 +5084,7 @@
     {
       "id": "1391",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_VIB_STOP_1",
       "name": "振荡器停止",
       "unit": "",
@@ -5116,7 +5095,7 @@
     {
       "id": "1392",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_BODY_PRESS_1",
       "name": "炉体压力计算值",
       "unit": "",
@@ -5127,7 +5106,7 @@
     {
       "id": "1393",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SCR_TRQ_1",
       "name": "螺杆运行扭矩",
       "unit": "",
@@ -5138,7 +5117,7 @@
     {
       "id": "1394",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SCR_SPD_1",
       "name": "螺杆运行速度",
       "unit": "",
@@ -5149,7 +5128,7 @@
     {
       "id": "1395",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_RXN_FLOW_1",
       "name": "反应气流量2(自压空储罐128V)",
       "unit": "",
@@ -5160,7 +5139,7 @@
     {
       "id": "1396",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OPEN_1",
       "name": "XV389阀门开闭",
       "unit": "",
@@ -5171,7 +5150,7 @@
     {
       "id": "1397",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_VALVE_FB_1",
       "name": "CV161阀门反馈",
       "unit": "",
@@ -5182,7 +5161,7 @@
     {
       "id": "1398",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OPEN_PCT_1",
       "name": "CV161阀门开度",
       "unit": "X%",
@@ -5193,7 +5172,7 @@
     {
       "id": "1100",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_CW_FLOW_1",
       "name": "冷凝冷却器321E进水流量",
       "unit": "L/h",
@@ -5204,7 +5183,7 @@
     {
       "id": "1047",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_IN_TEMP_1",
       "name": "过滤器至冷凝冷却器管路温度",
       "unit": "℃",
@@ -5215,7 +5194,7 @@
     {
       "id": "1048",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_IN_PRESS_1",
       "name": "过滤器至冷凝冷却器管路压力",
       "unit": "kPa",
@@ -5226,7 +5205,7 @@
     {
       "id": "1049",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_IN_FLOW_1",
       "name": "过滤器至冷凝冷却器管路流量",
       "unit": "Nm³/h",
@@ -5237,7 +5216,7 @@
     {
       "id": "1050",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_IN_TEMP_2",
       "name": "冷凝冷却器至除雾器322F区域温度",
       "unit": "℃",
@@ -5248,7 +5227,7 @@
     {
       "id": "1051",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_IN_PRESS_2",
       "name": "冷凝冷却器至除雾器322F区域压力",
       "unit": "kPa",
@@ -5259,7 +5238,7 @@
     {
       "id": "1399",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OPEN_PCT_2",
       "name": "CV390阀门开度",
       "unit": "x%",
@@ -5270,7 +5249,7 @@
     {
       "id": "1052",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PRESS_2",
       "name": "真空缓冲罐124V压力",
       "unit": "kPa",
@@ -5281,7 +5260,7 @@
     {
       "id": "1053",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_LEVEL_1",
       "name": "真空缓冲罐124V液位",
       "unit": "mm",
@@ -5292,7 +5271,7 @@
     {
       "id": "1054",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_VAC_FLOW_1",
       "name": "真空缓冲罐124V至压空喷射器261P流量",
       "unit": "Nm³/h",
@@ -5303,7 +5282,7 @@
     {
       "id": "1101",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_AIR_FLOW_2",
       "name": "空气储罐128V至压空喷射器261P流量",
       "unit": "",
@@ -5314,7 +5293,7 @@
     {
       "id": "1400",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_POS_FB_1",
       "name": "CV371阀位反馈",
       "unit": "",
@@ -5325,7 +5304,7 @@
     {
       "id": "1401",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OPEN_PCT_3",
       "name": "CV371阀门开度",
       "unit": "",
@@ -5336,7 +5315,7 @@
     {
       "id": "1402",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OPEN_2",
       "name": "XV370阀门开闭",
       "unit": "",
@@ -5347,7 +5326,7 @@
     {
       "id": "1403",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OPEN_3",
       "name": "XV365阀门开闭",
       "unit": "",
@@ -5358,7 +5337,7 @@
     {
       "id": "1404",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_POS_FB_2",
       "name": "CV366阀位反馈",
       "unit": "",
@@ -5369,7 +5348,7 @@
     {
       "id": "1405",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OPEN_PCT_4",
       "name": "CV366阀门开度",
       "unit": "",
@@ -5380,7 +5359,7 @@
     {
       "id": "1102",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_AIR_FLOW_3",
       "name": "压空喷射器262P进口流量(128V)",
       "unit": "",
@@ -5391,7 +5370,7 @@
     {
       "id": "1055",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SEP_FLOW_1",
       "name": "压空喷射器262P进口流量(气液分离罐)",
       "unit": "",
@@ -5402,7 +5381,7 @@
     {
       "id": "1056",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SEP_PRESS_1",
       "name": "压空喷射器262P进口压力(气液分离罐)",
       "unit": "",
@@ -5413,7 +5392,7 @@
     {
       "id": "1103",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SED_PRESS_1",
       "name": "压空喷射器262P进口压力(连续沉淀)",
       "unit": "",
@@ -5424,7 +5403,7 @@
     {
       "id": "1104",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_SED_FLOW_1",
       "name": "压空喷射器262P进口流量(连续沉淀)",
       "unit": "",
@@ -5435,7 +5414,7 @@
     {
       "id": "1406",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OPEN_4",
       "name": "XV362阀开闭",
       "unit": "",
@@ -5446,7 +5425,7 @@
     {
       "id": "1105",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_FILT_PRESS_2",
       "name": "压空喷射器262P进口压力(连续过滤307F)",
       "unit": "",
@@ -5457,7 +5436,7 @@
     {
       "id": "1106",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_FILT_FLOW_1",
       "name": "压空喷射器262P进口流量(连续过滤307F)",
       "unit": "",
@@ -5468,7 +5447,7 @@
     {
       "id": "1407",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OPEN_5",
       "name": "XV369阀开闭",
       "unit": "",
@@ -5479,7 +5458,7 @@
     {
       "id": "1057",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_PRESS_3",
       "name": "洗气槽125V压力",
       "unit": "",
@@ -5490,7 +5469,7 @@
     {
       "id": "1058",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_LEVEL_2",
       "name": "洗气槽125V液位",
       "unit": "",
@@ -5501,7 +5480,7 @@
     {
       "id": "1107",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_IN_PRESS_3",
       "name": "洗气槽125V至中效过滤器323F压力",
       "unit": "",
@@ -5512,7 +5491,7 @@
     {
       "id": "1059",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OUT_FLOW_1",
       "name": "中效过滤器出口流量",
       "unit": "",
@@ -5523,7 +5502,7 @@
     {
       "id": "1060",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OUT_PRESS_1",
       "name": "风机406W出口压力",
       "unit": "",
@@ -5534,7 +5513,7 @@
     {
       "id": "1061",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_OUT_FLOW_2",
       "name": "风机406W出口流量",
       "unit": "",
@@ -5545,7 +5524,7 @@
     {
       "id": "1408",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FTGT_RUN_1",
       "name": "风机406W启停状态",
       "unit": "",
@@ -5556,7 +5535,7 @@
     {
       "id": "1108",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_CAS_HDR_PRESS_1",
       "name": "压空缓冲罐126V母管压力",
       "unit": "kPa",
@@ -5567,7 +5546,7 @@
     {
       "id": "1062",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_CAS_PRESS_1",
       "name": "压空缓冲罐126V压力",
       "unit": "kPa",
@@ -5578,7 +5557,7 @@
     {
       "id": "1409",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_CAS_LEVEL_SW_1",
       "name": "压空缓冲罐126V液位开关",
       "unit": "",
@@ -5589,7 +5568,7 @@
     {
       "id": "1063",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_CAS_PRESS_2",
       "name": "压空缓冲罐127V压力",
       "unit": "",
@@ -5600,7 +5579,7 @@
     {
       "id": "1109",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_CAS_TEMP_1",
       "name": "压空缓冲罐127V温度",
       "unit": "",
@@ -5611,7 +5590,7 @@
     {
       "id": "1410",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_CAS_LEVEL_SW_2",
       "name": "压空缓冲罐127V液位开关",
       "unit": "",
@@ -5622,7 +5601,7 @@
     {
       "id": "1064",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_CAS_PRESS_3",
       "name": "压空缓冲罐128V压力",
       "unit": "",
@@ -5633,7 +5612,7 @@
     {
       "id": "1411",
       "collectorId": "9",
-      "collectorCode": "PLC_FLOOR_02",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_CAS_LEVEL_SW_3",
       "name": "压空缓冲罐128V液位开关",
       "unit": "",
@@ -5643,8 +5622,8 @@
     },
     {
       "id": "1412",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_LEVEL_4",
       "name": "再生液供料槽108V液位",
       "unit": "",
@@ -5654,8 +5633,8 @@
     },
     {
       "id": "1413",
-      "collectorId": "11",
-      "collectorCode": "PLC_FLOOR_05",
+      "collectorId": "9",
+      "collectorCode": "PLC_MAIN",
       "code": "PLC_FEED_TEMP_1",
       "name": "再生液供料槽108V温度",
       "unit": "",
@@ -5670,980 +5649,1260 @@
       "deviceCode": "FEED",
       "code": "H202",
       "name": "202H空提-戽斗",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 2,
       "deviceCode": "FEED",
       "code": "H204",
       "name": "204H空提-戽斗",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 3,
       "deviceCode": "FEED",
       "code": "H206",
       "name": "206H空提-戽斗",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 4,
       "deviceCode": "FEED",
       "code": "H208",
       "name": "208H空提-戽斗",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 5,
       "deviceCode": "FEED",
       "code": "H210",
       "name": "210H空提-戽斗",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 6,
       "deviceCode": "FEED",
       "code": "H212",
       "name": "212H空提-戽斗",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 7,
       "deviceCode": "FEED",
       "code": "P221",
       "name": "草酸计量泵221P",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 8,
       "deviceCode": "FEED",
       "code": "P223",
       "name": "草酸计量泵223P",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 9,
       "deviceCode": "FEED",
       "code": "P225",
       "name": "草酸计量泵225P",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 10,
       "deviceCode": "FEED",
       "code": "P227",
       "name": "草酸计量泵227P",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 11,
       "deviceCode": "FEED",
       "code": "P229",
       "name": "草酸计量泵229P",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 12,
       "deviceCode": "FEED",
       "code": "P231",
       "name": "草酸计量泵231P",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 13,
       "deviceCode": "FEED",
       "code": "P233",
       "name": "碳酸铵计量泵233P",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "ACFS",
+      "subsystemName": "碳酸铵供料系统"
     },
     {
       "id": 14,
       "deviceCode": "FEED",
       "code": "P235",
       "name": "洗涤液计量泵235P",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "WSFS",
+      "subsystemName": "洗涤液供料系统"
     },
     {
       "id": 15,
       "deviceCode": "FEED",
       "code": "P237",
       "name": "再生液计量泵237P",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "RSFS",
+      "subsystemName": "再生液供料系统"
     },
     {
       "id": 16,
       "deviceCode": "FEED",
       "code": "P239",
       "name": "碳酸计量泵239P",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "RSFS",
+      "subsystemName": "再生液供料系统"
     },
     {
       "id": 17,
       "deviceCode": "FEED",
       "code": "P241",
       "name": "再生液计量泵241P",
-      "location": "3F"
+      "location": "3F",
+      "subsystemCode": "RSFS",
+      "subsystemName": "再生液供料系统"
     },
     {
       "id": 18,
       "deviceCode": "FEED",
       "code": "V103",
       "name": "0.6M草酸配置槽103V",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 19,
       "deviceCode": "FEED",
       "code": "V101",
       "name": "硝酸铈配制槽101V",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 20,
       "deviceCode": "FEED",
       "code": "V106",
       "name": "洗涤液配制槽106V",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "WSFS",
+      "subsystemName": "洗涤液供料系统"
     },
     {
       "id": 21,
       "deviceCode": "FEED",
       "code": "V108",
       "name": "再生液配制槽108V",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "RSFS",
+      "subsystemName": "再生液供料系统"
     },
     {
       "id": 22,
       "deviceCode": "FEED",
       "code": "V105",
       "name": "碳酸铵配制槽105V",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "ACFS",
+      "subsystemName": "碳酸铵供料系统"
     },
     {
       "id": 23,
       "deviceCode": "FEED",
       "code": "V104",
       "name": "0.6M草酸供料槽104V",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 24,
       "deviceCode": "FEED",
       "code": "V102",
       "name": "硝酸铈供料槽102V",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 25,
       "deviceCode": "FEED",
       "code": "V107",
       "name": "洗涤液供料槽107V",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "WSFS",
+      "subsystemName": "洗涤液供料系统"
     },
     {
       "id": 26,
       "deviceCode": "FEED",
       "code": "V109",
       "name": "再生液供料槽109V",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "RSFS",
+      "subsystemName": "再生液供料系统"
     },
     {
       "id": 27,
       "deviceCode": "FILT",
       "code": "P251",
       "name": "真空泵251P",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 28,
       "deviceCode": "FILT",
       "code": "P252",
       "name": "真空泵252P",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 29,
       "deviceCode": "FILT",
       "code": "P253",
       "name": "真空泵253P",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 30,
       "deviceCode": "FILT",
       "code": "V117",
       "name": "碱洗槽117V",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 31,
       "deviceCode": "FILT",
       "code": "V119",
       "name": "碱洗槽119V",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 32,
       "deviceCode": "FILT",
       "code": "V121",
       "name": "碱洗槽121V",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 33,
       "deviceCode": "FILT",
       "code": "V116",
       "name": "真空缓冲罐116V",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 34,
       "deviceCode": "FILT",
       "code": "V118",
       "name": "真空缓冲罐118V",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 35,
       "deviceCode": "FILT",
       "code": "V120",
       "name": "真空缓冲罐120V",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 36,
       "deviceCode": "FILT",
       "code": "V110",
       "name": "滤液接收槽110V",
-      "location": "3F"
+      "location": "3F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 37,
       "deviceCode": "FILT",
       "code": "V111",
       "name": "滤液接收槽111V",
-      "location": "3F"
+      "location": "3F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 38,
       "deviceCode": "FILT",
       "code": "V112",
       "name": "吸干液接收槽112V",
-      "location": "3F"
+      "location": "3F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 39,
       "deviceCode": "FILT",
       "code": "V113",
       "name": "吸干液接收槽113V",
-      "location": "3F"
+      "location": "3F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 40,
       "deviceCode": "FILT",
       "code": "V114",
       "name": "再生液接收槽114V",
-      "location": "3F"
+      "location": "3F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 41,
       "deviceCode": "FILT",
       "code": "V115",
       "name": "再生液接收槽115V",
-      "location": "3F"
+      "location": "3F",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 42,
       "deviceCode": "FTGT",
       "code": "E321",
       "name": "冷凝冷却器321E",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 43,
       "deviceCode": "FTGT",
       "code": "F322",
       "name": "除雾器322F",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 44,
       "deviceCode": "FTGT",
       "code": "V124",
       "name": "真空缓冲罐124V",
-      "location": null
+      "location": "",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 45,
       "deviceCode": "FTGT",
       "code": "F323",
       "name": "中效过滤器323F",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 46,
       "deviceCode": "FTGT",
       "code": "P261",
       "name": "压空喷射器261P",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 47,
       "deviceCode": "FTGT",
       "code": "P262",
       "name": "压空喷射器262P",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 48,
       "deviceCode": "FTGT",
       "code": "V125",
       "name": "洗气槽125V",
-      "location": null
+      "location": "",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 49,
       "deviceCode": "FTGT",
       "code": "W406",
       "name": "风机406W",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 50,
       "deviceCode": "CAS",
       "code": "V126",
       "name": "压空缓冲罐126V",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "CAS",
+      "subsystemName": "压空系统"
     },
     {
       "id": 51,
       "deviceCode": "CAS",
       "code": "V127",
       "name": "压空缓冲罐127V",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "CAS",
+      "subsystemName": "压空系统"
     },
     {
       "id": 52,
       "deviceCode": "CAS",
       "code": "V128",
       "name": "压空缓冲罐128V",
-      "location": "6F"
+      "location": "6F",
+      "subsystemCode": "CAS",
+      "subsystemName": "压空系统"
     },
     {
       "id": 53,
       "deviceCode": "NPCS",
       "code": "LXCD",
       "name": "连续沉淀箱室",
-      "location": "5F"
+      "location": "5F",
+      "subsystemCode": "NPCS",
+      "subsystemName": "负压控制系统"
     },
     {
       "id": 54,
       "deviceCode": "NPCS",
       "code": "F307",
       "name": "连续过滤箱室",
-      "location": "4F"
+      "location": "4F",
+      "subsystemCode": "NPCS",
+      "subsystemName": "负压控制系统"
     },
     {
       "id": 55,
       "deviceCode": "NPCS",
       "code": "B308",
       "name": "连续焙烧箱室",
-      "location": "3F"
+      "location": "3F",
+      "subsystemCode": "NPCS",
+      "subsystemName": "负压控制系统"
     },
     {
       "id": 56,
       "deviceCode": "NPCS",
       "code": "QY",
       "name": "取样箱室",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "NPCS",
+      "subsystemName": "负压控制系统"
     },
     {
       "id": 57,
       "deviceCode": "NPCS",
       "code": "FP",
       "name": "分配室",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "NPCS",
+      "subsystemName": "负压控制系统"
     },
     {
       "id": 58,
       "deviceCode": "NPCS",
       "code": "YHA",
       "name": "匀化箱室A",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "NPCS",
+      "subsystemName": "负压控制系统"
     },
     {
       "id": 59,
       "deviceCode": "NPCS",
       "code": "YHB",
       "name": "匀化箱室B",
-      "location": "2F"
+      "location": "2F",
+      "subsystemCode": "NPCS",
+      "subsystemName": "负压控制系统"
     },
     {
       "id": 60,
       "deviceCode": "FEED",
       "code": "Q301",
       "name": "Q301阀门",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 61,
       "deviceCode": "FEED",
       "code": "P102",
       "name": "硝酸铈提升泵102P",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 62,
       "deviceCode": "FEED",
       "code": "Q302",
       "name": "Q302阀门",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 63,
       "deviceCode": "FEED",
       "code": "Q451",
       "name": "Q451阀门",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 64,
       "deviceCode": "FEED",
       "code": "Q452",
       "name": "Q452阀门",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 65,
       "deviceCode": "FEED",
       "code": "Q453",
       "name": "Q453阀门",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 66,
       "deviceCode": "FEED",
       "code": "Q455",
       "name": "Q455阀门",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 67,
       "deviceCode": "FEED",
       "code": "Q456",
       "name": "Q456阀门",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 68,
       "deviceCode": "FEED",
       "code": "V201",
       "name": "V201气液分离罐",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 69,
       "deviceCode": "FEED",
       "code": "V203",
       "name": "V203气液分离罐",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 70,
       "deviceCode": "FEED",
       "code": "V205",
       "name": "V205气液分离罐",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 71,
       "deviceCode": "FEED",
       "code": "V207",
       "name": "V207气液分离罐",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 72,
       "deviceCode": "FEED",
       "code": "V209",
       "name": "V209气液分离罐",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 73,
       "deviceCode": "FEED",
       "code": "V211",
       "name": "V211气液分离罐",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     },
     {
       "id": 75,
       "deviceCode": "FEED",
       "code": "XV317",
       "name": "XV317阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "RSFS",
+      "subsystemName": "再生液供料系统"
     },
     {
       "id": 76,
       "deviceCode": "FEED",
       "code": "XV346",
       "name": "XV346阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "RSFS",
+      "subsystemName": "再生液供料系统"
     },
     {
       "id": 77,
       "deviceCode": "FEED",
       "code": "XV321",
       "name": "XV321阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "RSFS",
+      "subsystemName": "再生液供料系统"
     },
     {
       "id": 78,
       "deviceCode": "FEED",
       "code": "XV322",
       "name": "XV322阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "RSFS",
+      "subsystemName": "再生液供料系统"
     },
     {
       "id": 79,
       "deviceCode": "FEED",
       "code": "P238",
       "name": "再生液提升泵238P",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "RSFS",
+      "subsystemName": "再生液供料系统"
     },
     {
       "id": 80,
       "deviceCode": "FEED",
       "code": "XV313",
       "name": "XV313阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "WSFS",
+      "subsystemName": "洗涤液供料系统"
     },
     {
       "id": 81,
       "deviceCode": "FEED",
       "code": "P236",
       "name": "洗涤液提升泵236P",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "WSFS",
+      "subsystemName": "洗涤液供料系统"
     },
     {
       "id": 82,
       "deviceCode": "FEED",
       "code": "XV314",
       "name": "XV314阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "WSFS",
+      "subsystemName": "洗涤液供料系统"
     },
     {
       "id": 83,
       "deviceCode": "FEED",
       "code": "XV303",
       "name": "XV303阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 84,
       "deviceCode": "FEED",
       "code": "P232",
       "name": "草酸提升泵232P",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 85,
       "deviceCode": "FEED",
       "code": "XV304",
       "name": "XV304阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 86,
       "deviceCode": "FEED",
       "code": "XV305",
       "name": "XV305阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 87,
       "deviceCode": "FEED",
       "code": "XV306",
       "name": "XV306阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 88,
       "deviceCode": "FEED",
       "code": "XV307",
       "name": "XV307阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 89,
       "deviceCode": "FEED",
       "code": "XV308",
       "name": "XV308阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 90,
       "deviceCode": "FEED",
       "code": "XV309",
       "name": "XV309阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 91,
       "deviceCode": "FEED",
       "code": "XV310",
       "name": "XV310阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "OAFS",
+      "subsystemName": "草酸供料系统"
     },
     {
       "id": 92,
       "deviceCode": "FEED",
       "code": "XV312",
       "name": "XV312阀门",
-      "location": "5楼"
+      "location": "5楼",
+      "subsystemCode": "ACFS",
+      "subsystemName": "碳酸铵供料系统"
     },
     {
       "id": 93,
       "deviceCode": "FILT",
       "code": "FILTER_UNIT",
       "name": "过滤装置",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 94,
       "deviceCode": "FILT",
       "code": "XV357",
       "name": "XV357阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 95,
       "deviceCode": "FILT",
       "code": "CV358",
       "name": "CV358阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 96,
       "deviceCode": "FILT",
       "code": "XV359",
       "name": "XV359阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 97,
       "deviceCode": "FILT",
       "code": "XV360",
       "name": "XV360阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 98,
       "deviceCode": "FILT",
       "code": "XV361",
       "name": "XV361阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 99,
       "deviceCode": "FILT",
       "code": "XV352",
       "name": "XV352阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 100,
       "deviceCode": "FILT",
       "code": "CV353",
       "name": "CV353阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 101,
       "deviceCode": "FILT",
       "code": "XV354",
       "name": "XV354阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 102,
       "deviceCode": "FILT",
       "code": "XV355",
       "name": "XV355阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 103,
       "deviceCode": "FILT",
       "code": "XV356",
       "name": "XV356阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 104,
       "deviceCode": "FILT",
       "code": "XV347",
       "name": "XV347阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 105,
       "deviceCode": "FILT",
       "code": "CV348",
       "name": "CV348阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 106,
       "deviceCode": "FILT",
       "code": "XV349",
       "name": "XV349阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 107,
       "deviceCode": "FILT",
       "code": "XV350",
       "name": "XV350阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 108,
       "deviceCode": "FILT",
       "code": "XV351",
       "name": "XV351阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 109,
       "deviceCode": "FILT",
       "code": "XV407",
       "name": "XV407阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 110,
       "deviceCode": "FILT",
       "code": "XV408",
       "name": "XV408阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 111,
       "deviceCode": "FILT",
       "code": "V134",
       "name": "中间容器134V",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 112,
       "deviceCode": "FILT",
       "code": "XV409",
       "name": "XV409阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 113,
       "deviceCode": "FILT",
       "code": "XV410",
       "name": "XV410阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 114,
       "deviceCode": "FILT",
       "code": "V135",
       "name": "中间容器135V",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 115,
       "deviceCode": "FILT",
       "code": "V132",
       "name": "母液接收槽132V",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 116,
       "deviceCode": "FILT",
       "code": "XV413",
       "name": "XV413阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 117,
       "deviceCode": "FILT",
       "code": "XV411",
       "name": "XV411阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 118,
       "deviceCode": "FILT",
       "code": "XV412",
       "name": "XV412阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 119,
       "deviceCode": "FILT",
       "code": "V136",
       "name": "中间容器136V",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 120,
       "deviceCode": "FILT",
       "code": "XV414",
       "name": "XV414阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 121,
       "deviceCode": "FILT",
       "code": "V133",
       "name": "再生液接收槽3_133V",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 122,
       "deviceCode": "FILT",
       "code": "XV337",
       "name": "XV337阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 123,
       "deviceCode": "FILT",
       "code": "XV338",
       "name": "XV338阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 124,
       "deviceCode": "FILT",
       "code": "XV339",
       "name": "XV339阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 125,
       "deviceCode": "FILT",
       "code": "XV342",
       "name": "XV342阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 126,
       "deviceCode": "FILT",
       "code": "XV343",
       "name": "XV343阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 127,
       "deviceCode": "FILT",
       "code": "XV344",
       "name": "XV344阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 128,
       "deviceCode": "FILT",
       "code": "XV341",
       "name": "XV341阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 129,
       "deviceCode": "FILT",
       "code": "XV326",
       "name": "XV326阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 130,
       "deviceCode": "FILT",
       "code": "XV333",
       "name": "XV333阀门",
-      "location": "4楼"
+      "location": "4楼",
+      "subsystemCode": "FILT",
+      "subsystemName": "过滤系统"
     },
     {
       "id": 131,
       "deviceCode": "FTGT",
       "code": "CALCINER",
       "name": "焙烧炉",
-      "location": "2楼"
+      "location": "2楼",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 132,
       "deviceCode": "FTGT",
       "code": "XV389",
       "name": "XV389阀门",
-      "location": "2楼"
+      "location": "2楼",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 133,
       "deviceCode": "FTGT",
       "code": "CV161",
       "name": "CV161阀门",
-      "location": "2楼"
+      "location": "2楼",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 134,
       "deviceCode": "FTGT",
       "code": "CV390",
       "name": "CV390阀门",
-      "location": "2楼"
+      "location": "2楼",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 135,
       "deviceCode": "FTGT",
       "code": "CV371",
       "name": "CV371阀门",
-      "location": "2楼"
+      "location": "2楼",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 136,
       "deviceCode": "FTGT",
       "code": "XV370",
       "name": "XV370阀门",
-      "location": "2楼"
+      "location": "2楼",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 137,
       "deviceCode": "FTGT",
       "code": "XV365",
       "name": "XV365阀门",
-      "location": "2楼"
+      "location": "2楼",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 138,
       "deviceCode": "FTGT",
       "code": "CV366",
       "name": "CV366阀门",
-      "location": "2楼"
+      "location": "2楼",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 139,
       "deviceCode": "FTGT",
       "code": "XV362",
       "name": "XV362阀门",
-      "location": "2楼"
+      "location": "2楼",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 140,
       "deviceCode": "FTGT",
       "code": "XV369",
       "name": "XV369阀门",
-      "location": "2楼"
+      "location": "2楼",
+      "subsystemCode": "FTGT",
+      "subsystemName": "炉尾气处理系统"
     },
     {
       "id": 141,
       "deviceCode": "FEED",
       "code": "Q454",
       "name": "Q454阀门",
-      "location": "6楼"
+      "location": "6楼",
+      "subsystemCode": "CNFS",
+      "subsystemName": "硝酸铈供料系统"
     }
   ]
 }
