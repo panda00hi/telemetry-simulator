@@ -11,7 +11,7 @@ mvn clean package
 java -jar target/telemetry-simulator-1.0.0.jar
 ```
 
-打开 http://127.0.0.1:19090 。macOS/Linux 可运行 `./start.sh`，Windows 运行 `start.cmd`。启动脚本仅在 JAR 不存在时构建；修改源码后应重新执行 `mvn package`。
+打开 http://127.0.0.1:19090 。Windows 独立单 JAR 部署可将 `service.cmd` 与 JAR 放在同一目录下，双击运行菜单或使用 `service.cmd start|stop|restart|status`。
 
 更换端口：`java -jar target/telemetry-simulator-1.0.0.jar --server.port=19100`。
 
@@ -54,15 +54,7 @@ mvn test
 node --check src/main/resources/static/app.js && node --check src/main/resources/static/experiments.js
 ```
 
-测试使用随机回环端口启动 HTTP fixture 和 MQTT 测试端，验证真实 CONNECT/PUBLISH/PUBACK 字节交互。测试不是生产 EMQX 集成验证。
-
-无需真实平台即可试用：
-
-```sh
-python3 scripts/dev_peer.py
-```
-
-将工作台平台地址设为 `http://127.0.0.1:19091`、MQTT 设为 `127.0.0.1:19092`，点击读取并连接。此脚本是本机测试端，只返回固定资产并确认收到报文，不存储、不转发、不计算报警。若端口被占用，应先更换脚本中的测试端口。也可直接使用“体验示例配置”仅体验编辑和预览。
+测试使用随机回环端口启动 HTTP fixture 和 MQTT 测试端，验证真实 CONNECT/PUBLISH/PUBACK 字节交互。测试不是生产 EMQX 集成验证。无需真实平台时也可直接在页面使用内置离线基线（`baseline_assets.json` / `baseline_algorithms.json`）或“体验示例配置”体验编辑和预览。
 
 ## 代码结构
 
@@ -73,10 +65,10 @@ src/main/java/com/boomy/simulator/
   model/          Record 请求/响应模型
 src/main/resources/static/   原生 HTML/CSS/JavaScript 工作台
 src/test/                    协议、时间、网络与接口测试
-scripts/dev_peer.py          仅本机的开发测试端
+service.cmd                  Windows 单 JAR 启停脚本
 ```
 
-当前不包含跨采集器同步算法来源、二进制协议、平台自动建表或资产写入。开发交接与实际验证记录位于 `reviews/`。
+当前不包含跨采集器同步算法来源、二进制协议、平台自动建表或资产写入。
 
 
 ## 算法仿真与 SSE 验证
