@@ -1685,17 +1685,18 @@
     });
 
     listEl.querySelectorAll('[data-task-delete]').forEach(btn => {
-      btn.onclick = () => {
+      btn.onclick = () => action(async () => {
         const id = btn.dataset.taskDelete;
         const t = getImportTask(id);
         if (!t || t.running) return;
         if (t.baselineText && t.baselineText.trim() && !confirm(`确认移除任务 [${t.fileName}]？`)) return;
+        await api('/packets/loop/remove', { taskId: id });
         importTasks = importTasks.filter(x => x.taskId !== id);
         if (selectedImportTaskId === id) {
           selectedImportTaskId = importTasks[0]?.taskId || null;
         }
         renderImportDeck();
-      };
+      }, btn);
     });
 
     listEl.querySelectorAll('[data-task-field]').forEach(inp => {
@@ -2120,6 +2121,7 @@
       seenIds.add(s.taskId);
       let local = getImportTask(s.taskId);
       if (!local) {
+        if (!s.running) continue;
         const extractedProd = extractProducerFromTopic(s.topic) || 'JSON_REPLAY';
         local = createImportTask({
           taskId: s.taskId,
@@ -2365,10 +2367,11 @@
   }
 
   if ($('importClearIdleBtn')) {
-    $('importClearIdleBtn').onclick = () => {
+    $('importClearIdleBtn').onclick = () => action(async () => {
       const idleCount = importTasks.filter(t => !t.running).length;
       if (!idleCount) return;
       if (!confirm(`确认清空全部 ${idleCount} 个未运行的 JSON 回放任务？`)) return;
+      await api('/packets/loops/clear-idle', {});
       importTasks = importTasks.filter(t => t.running);
       if (!importTasks.some(t => t.taskId === selectedImportTaskId)) {
         selectedImportTaskId = importTasks[0]?.taskId || null;
@@ -2376,7 +2379,7 @@
       showImportGlobalError('');
       renderImportDeck();
       toast(`已清空 ${idleCount} 个未运行的 JSON 任务`);
-    };
+    }, $('importClearIdleBtn'));
   }
 
   // 检视器字段编辑

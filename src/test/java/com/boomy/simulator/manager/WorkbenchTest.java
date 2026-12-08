@@ -17,6 +17,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -212,18 +213,148 @@ class WorkbenchTest {
         boolean hasFraction = floatRow.stream().anyMatch(v -> v != Math.rint(v));
         assertTrue(hasFraction, "浮点测点可以保留小数");
     }
+    @Test void businessTimestampsNeverExceedWallClock() throws Exception {
+        for (int i = 0; i < 50; i++) {
+            Instant before = Instant.now();
+            long us = SimulationManager.currentMicroseconds();
+            Instant after = Instant.now();
+            long afterUs = after.getEpochSecond() * 1_000_000L + after.getNano() / 1_000L;
+            long beforeUs = before.getEpochSecond() * 1_000_000L + before.getNano() / 1_000L;
+            assertNotEquals(0L, us % 1000L, "currentMicroseconds must not end in 000");
+            assertTrue(us >= beforeUs - 1L && us <= afterUs, "currentMicroseconds must not exceed Instant.now()");
+        }
+        try (FakeBroker broker = new FakeBroker()) {
+            SimulationManager manager = new SimulationManager(generator, mapper, new AlgorithmManager(new PlatformManager(mapper)));
+            try {
+                manager.connect(new BrokerReq("127.0.0.1", broker.port(), "", "", false));
+                RunReq daq = new RunReq("DAQ_SYNC", "daq", 10, 1000, 20, 0, 4,
+                        "process/v1/collector/{collectorCode}/telemetry/up", List.of(signal("ACC_1")));
+                RunReq plc = new RunReq("PLC_SYNC", "plc", 2, 5000, 20, 0.2, 4,
+                        "process/v1/collector/{collectorCode}/telemetry/up", List.of(signal("TEMP_1")));
+                manager.start(List.of(daq, plc));
+                await(() -> manager.status().runs().size() == 2 && manager.status().runs().stream().allMatch(r -> r.state().equals("stopped")));
+                assertEquals(8, broker.packets.size());
+                List<Long> daqTs = new ArrayList<>();
+                for (int i = 0; i < broker.packets.size(); i++) {
+                    var json = mapper.readTree(broker.packets.get(i));
+                    long wallAtReceiveUs = broker.receivedWallUs.get(i);
+                    if (json.has("interval")) {
+                        long ts = json.get("ts").asLong();
+                        daqTs.add(ts);
+                        assertTrue(ts <= wallAtReceiveUs, "DAQ ts must not exceed wall clock at receipt");
+                    } else {
+                        var times = json.get("timestamps");
+                        long lastTs = times.get(times.size() - 1).asLong();
+                        assertTrue(lastTs <= wallAtReceiveUs, "PLC last timestamp must not exceed wall clock at receipt");
+                    }
+                }
+                assertEquals(4, daqTs.size());
+                for (int i = 1; i < daqTs.size(); i++) {
+                    assertEquals(20_000L, daqTs.get(i) - daqTs.get(i - 1), "DAQ packets must remain contiguous");
+                }
+            } finally {
+                manager.disconnect();
+            }
+        }
+    }
+    @Test void collectorsUseDedicatedMqttChannels() throws Exception {
+        try (FakeBroker broker = new FakeBroker()) {
+            SimulationManager manager = new SimulationManager(generator, mapper, new AlgorithmManager(new PlatformManager(mapper)));
+            try {
+                manager.connect(new BrokerReq("127.0.0.1", broker.port(), "", "", false));
+                manager.start(List.of(req("DAQ_A", "daq", 2), req("PLC_A", "plc", 2)));
+                await(() -> manager.status().runs().size() == 2 && manager.status().runs().stream().allMatch(r -> r.state().equals("stopped")));
+                assertEquals(4, broker.packets.size());
+                assertEquals(3, broker.clientIds.stream().distinct().count(), "Control client + 2 collectors should each use a dedicated MQTT client");
+                assertTrue(broker.clientIds.stream().anyMatch(id -> id.startsWith("sim-DAQ_A-")));
+                assertTrue(broker.clientIds.stream().anyMatch(id -> id.startsWith("sim-PLC_A-")));
+            } finally {
+                manager.disconnect();
+            }
+        }
+    }
     void await(BooleanSupplier done) throws InterruptedException {
         assertTimeoutPreemptively(Duration.ofSeconds(8),()->{while(!done.getAsBoolean())Thread.sleep(10);});
     }
-    // A small MQTT 3.1.1 test peer exercises actual TCP CONNECT, PUBLISH and PUBACK bytes.
+    // A small MQTT 3.1.1 test peer exercises actual TCP CONNECT, PUBLISH and PUBACK bytes across concurrent clients.
     static class FakeBroker implements AutoCloseable {
-        final ServerSocket server = new ServerSocket(0,10,InetAddress.getLoopbackAddress());
+        final ServerSocket server = new ServerSocket(0,50,InetAddress.getLoopbackAddress());
         final List<String> packets=new CopyOnWriteArrayList<>();
         final List<Integer> headers=new CopyOnWriteArrayList<>();
+        final List<Long> receivedWallUs=new CopyOnWriteArrayList<>();
+        final List<String> clientIds=new CopyOnWriteArrayList<>();
+        final List<Socket> sockets=new CopyOnWriteArrayList<>();
         volatile Socket socket;
         final Thread thread;
-        FakeBroker() throws Exception {thread=Thread.ofVirtual().start(()->{while(!server.isClosed()){try(Socket accepted=server.accept()){socket=accepted;InputStream in=accepted.getInputStream();OutputStream out=accepted.getOutputStream();while(true){int header=in.read();if(header<0)break;int len=0,mult=1,b;do{b=in.read();if(b<0)return;len+=(b&127)*mult;mult*=128;}while((b&128)!=0);byte[] data=in.readNBytes(len);if((header>>4)==1){out.write(new byte[]{0x20,2,0,0});out.flush();}else if((header>>4)==3){int topicLen=((data[0]&255)<<8)|(data[1]&255);int pos=2+topicLen;headers.add(header);packets.add(new String(data,pos+2,data.length-pos-2,StandardCharsets.UTF_8));out.write(new byte[]{0x40,2,data[pos],data[pos+1]});out.flush();}else if((header>>4)==12){out.write(new byte[]{(byte)0xd0,0});out.flush();}else if((header>>4)==14)break;}}catch(Exception ignored){}}});}
+        FakeBroker() throws Exception {
+            thread = Thread.ofVirtual().start(() -> {
+                while (!server.isClosed()) {
+                    try {
+                        Socket accepted = server.accept();
+                        socket = accepted;
+                        sockets.add(accepted);
+                        Thread.ofVirtual().start(() -> handleClient(accepted));
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+        }
+        private void handleClient(Socket accepted) {
+            try (Socket clientSocket = accepted) {
+                InputStream in = clientSocket.getInputStream();
+                OutputStream out = clientSocket.getOutputStream();
+                while (true) {
+                    int header = in.read();
+                    if (header < 0) break;
+                    int len = 0, mult = 1, b;
+                    do {
+                        b = in.read();
+                        if (b < 0) return;
+                        len += (b & 127) * mult;
+                        mult *= 128;
+                    } while ((b & 128) != 0);
+                    byte[] data = in.readNBytes(len);
+                    if ((header >> 4) == 1) {
+                        if (data.length >= 2) {
+                            int protoLen = ((data[0] & 255) << 8) | (data[1] & 255);
+                            int pos = 2 + protoLen + 4;
+                            if (pos + 2 <= data.length) {
+                                int cidLen = ((data[pos] & 255) << 8) | (data[pos + 1] & 255);
+                                if (pos + 2 + cidLen <= data.length) {
+                                    clientIds.add(new String(data, pos + 2, cidLen, StandardCharsets.UTF_8));
+                                }
+                            }
+                        }
+                        out.write(new byte[]{0x20, 2, 0, 0});
+                        out.flush();
+                    } else if ((header >> 4) == 3) {
+                        int topicLen = ((data[0] & 255) << 8) | (data[1] & 255);
+                        int pos = 2 + topicLen;
+                        Instant now = Instant.now();
+                        receivedWallUs.add(now.getEpochSecond() * 1_000_000L + now.getNano() / 1_000L);
+                        headers.add(header);
+                        packets.add(new String(data, pos + 2, data.length - pos - 2, StandardCharsets.UTF_8));
+                        out.write(new byte[]{0x40, 2, data[pos], data[pos + 1]});
+                        out.flush();
+                    } else if ((header >> 4) == 12) {
+                        out.write(new byte[]{(byte) 0xd0, 0});
+                        out.flush();
+                    } else if ((header >> 4) == 14) {
+                        break;
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                sockets.remove(accepted);
+            }
+        }
         int port(){return server.getLocalPort();}
-        public void close() throws Exception {if(socket!=null)socket.close();server.close();thread.join(1000);}
+        public void close() throws Exception {
+            for (Socket s : List.copyOf(sockets)) {
+                try { s.close(); } catch (Exception ignored) {}
+            }
+            server.close();
+            thread.join(1000);
+        }
     }
 }

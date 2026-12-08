@@ -102,6 +102,16 @@ public class ExperimentController {
     public Result<CustomPacketLoopsStatus> stopAllPacketLoops(HttpServletRequest http) {
         WorkbenchController.checkOrigin(http);return Result.ok(packetImport.stopAllLoops());
     }
+    @PostMapping("/packets/loop/remove")
+    public Result<CustomPacketLoopsStatus> removePacketLoop(@RequestBody(required = false) CustomPacketLoopStopReq req, HttpServletRequest http) {
+        WorkbenchController.checkOrigin(http);
+        String taskId = req != null ? req.taskId() : null;
+        return Result.ok(packetImport.removeLoop(taskId));
+    }
+    @PostMapping("/packets/loops/clear-idle")
+    public Result<CustomPacketLoopsStatus> clearIdlePacketLoops(HttpServletRequest http) {
+        WorkbenchController.checkOrigin(http);return Result.ok(packetImport.clearStoppedLoops());
+    }
     @GetMapping("/packets/loop/status")
     public Result<CustomPacketLoopStatus> packetLoopStatus(@RequestParam(required = false) String taskId) {
         return Result.ok(taskId != null && !taskId.isBlank() ? packetImport.loopStatus(taskId) : packetImport.loopStatus());

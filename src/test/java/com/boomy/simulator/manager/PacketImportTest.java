@@ -1006,4 +1006,46 @@ class PacketImportTest {
                 "control", null, "ALGO_SIM", null, null, false, null, ctrlNullWeights
         )).detectedKind());
     }
+
+    @Test
+    void removesStoppedLoopAndClearsIdleLoopsWithoutAffectingRunning() throws Exception {
+        var algorithms = new AlgorithmManager(new PlatformManager(mapper), mapper);
+        var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
+        var importer = new PacketImportManager(algorithms, simulation, mapper);
+
+        JsonNode jxPayload = mapper.readTree("""
+                {"CNFS":{"H202":{"timestamp":1795757470245420,"jx_score":95.0}}}
+                """);
+        JsonNode gyPayload = mapper.readTree("""
+                {"CNFS":{"H202":{"timestamp":1795763148546158,"gy_score":91.0}}}
+                """);
+
+        try (WorkbenchTest.FakeBroker broker = new WorkbenchTest.FakeBroker()) {
+            try {
+                simulation.connect(new BrokerReq("127.0.0.1", broker.port(), "", "", false));
+                importer.startLoop(new CustomPacketLoopReq(
+                        "task-keep", "jx", null, "MULTI_SIM", null, null, true, "keep.json", jxPayload, 80, 2.0, null
+                ));
+                importer.startLoop(new CustomPacketLoopReq(
+                        "task-clear", "gy", null, "MULTI_SIM", null, null, true, "clear.json", gyPayload, 80, 2.0, null
+                ));
+                assertEquals(2, importer.loopsStatus().tasks().size());
+
+                importer.stopLoop("task-clear");
+                assertThrows(IllegalArgumentException.class, () -> importer.removeLoop("task-keep"));
+
+                var afterClearIdle = importer.clearStoppedLoops();
+                assertEquals(1, afterClearIdle.tasks().size());
+                assertEquals("task-keep", afterClearIdle.tasks().getFirst().taskId());
+                assertTrue(afterClearIdle.tasks().getFirst().running());
+
+                importer.stopLoop("task-keep");
+                var afterRemove = importer.removeLoop("task-keep");
+                assertTrue(afterRemove.tasks().isEmpty());
+            } finally {
+                importer.stopAllLoops();
+                simulation.disconnect();
+            }
+        }
+    }
 }

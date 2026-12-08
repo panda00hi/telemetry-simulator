@@ -6,6 +6,11 @@ server:
 spring:
   main:
     allow-circular-references: false
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true
   threads:
     virtual:
       enabled: true

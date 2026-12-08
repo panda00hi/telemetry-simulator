@@ -291,7 +291,7 @@ public class PacketImportManager {
                                 activeSlot.lastBytes = bytes;
                                 activeSlot.lastError = "";
                                 lastLoggedError = "";
-                                activeSlot.lastPayload = bytes <= MAX_RETAINED_PAYLOAD_BYTES ? tickPayload : null;
+                                activeSlot.lastPayload = (activeSlot.running.get() && bytes <= MAX_RETAINED_PAYLOAD_BYTES) ? tickPayload : null;
                                 if (maxCount != null && sent >= maxCount) {
                                     break;
                                 }
@@ -386,6 +386,9 @@ public class PacketImportManager {
                     }
                 }
             }
+            for (LoopSlot slot : loopSlots.values()) {
+                slot.lastPayload = null;
+            }
         }
         return loopsStatus();
     }
@@ -426,6 +429,30 @@ public class PacketImportManager {
                 .toList();
         int runningCount = (int) tasks.stream().filter(CustomPacketLoopStatus::running).count();
         return new CustomPacketLoopsStatus(runningCount, tasks);
+    }
+
+    public CustomPacketLoopsStatus removeLoop(String taskId) {
+        if (taskId == null || taskId.isBlank()) {
+            return clearStoppedLoops();
+        }
+        String normalized = normalizeTaskId(taskId);
+        synchronized (loopLifecycleLock) {
+            LoopSlot slot = loopSlots.get(normalized);
+            if (slot != null) {
+                if (slot.running.get()) {
+                    throw new IllegalArgumentException("任务仍在运行，请先停止后再移除: " + normalized);
+                }
+                loopSlots.remove(normalized, slot);
+            }
+        }
+        return loopsStatus();
+    }
+
+    public CustomPacketLoopsStatus clearStoppedLoops() {
+        synchronized (loopLifecycleLock) {
+            loopSlots.entrySet().removeIf(entry -> !entry.getValue().running.get());
+        }
+        return loopsStatus();
     }
 
     private void stopSlot(LoopSlot slot) {

@@ -35,6 +35,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
@@ -50,6 +51,7 @@ public class SimulationManager {
     public static final int MAX_RAW_BYTES = 16_777_216;
     private static final int MAX_BATCHES_PER_COLLECTOR = 6;
     private static final long MAX_BATCH_BYTES = 32_000_000L;
+    private static final long MAX_CLOCK_ROLLBACK_WAIT_US = 10_000_000L;
 
     private final PacketGenerator generator;
     private final ObjectMapper mapper;
@@ -65,8 +67,17 @@ public class SimulationManager {
     private final Set<Runnable> stopAllHooks = ConcurrentHashMap.newKeySet();
     private final ArrayDeque<LogEntry> logs = new ArrayDeque<>();
     private volatile MqttAsyncClient client;
+    private volatile BrokerConfig brokerConfig;
     private volatile String broker = "";
     private volatile IntSupplier packetLoopRunningCountSupplier = () -> 0;
+
+    private record BrokerConfig(String uri, String username, char[] password) {
+        void clearSecret() {
+            if (password != null) {
+                Arrays.fill(password, '\0');
+            }
+        }
+    }
 
     // 算法全量持续循环状态 (机械 1s + 工艺 50ms + 智能调控 1s)
     private volatile Thread algorithmLoopThreadJx = null;
@@ -88,10 +99,13 @@ public class SimulationManager {
         Instant now = Instant.now();
         long micros = now.getEpochSecond() * 1_000_000L + now.getNano() / 1_000L;
         if (micros % 1000L == 0) {
-            long sub = now.getNano() % 1_000L;
-            micros += (sub != 0 ? sub : ThreadLocalRandom.current().nextLong(1, 1000));
+            micros -= 1L;
         }
         return micros;
+    }
+
+    private static long maxBatchSpanUs(RunReq req) {
+        return (long) Math.ceil((req.samples() - 1) * req.intervalUs() * (1 + (req.type().equals("plc") ? req.jitter() : 0)));
     }
 
     public static long resolveTimestamp(Long requestedTs) {
@@ -117,19 +131,35 @@ public class SimulationManager {
         disconnect();
         String host = req.host().contains(":") && !req.host().startsWith("[") ? "[" + req.host() + "]" : req.host();
         String uri = (req.tls() ? "ssl://" : "tcp://") + host + ":" + req.port();
-        MqttAsyncClient candidate = new MqttAsyncClient(uri, "sim-" + UUID.randomUUID().toString().substring(0, 12), new MemoryPersistence());
+        String username = req.username() != null && !req.username().isBlank() ? req.username() : null;
+        char[] password = req.password() != null && !req.password().isEmpty() ? req.password().toCharArray() : null;
+        BrokerConfig config = new BrokerConfig(uri, username, password);
+        try {
+            MqttAsyncClient candidate = openClient(config, "sim-" + UUID.randomUUID().toString().substring(0, 12), "");
+            client = candidate;
+            brokerConfig = config;
+            broker = uri;
+            log("", "info", "MQTT 已连接 " + uri);
+        } catch (Exception ex) {
+            config.clearSecret();
+            throw new IllegalArgumentException("MQTT 连接失败，请检查地址、端口、认证及 TLS 设置");
+        }
+    }
+
+    private MqttAsyncClient openClient(BrokerConfig config, String clientId, String logCode) throws Exception {
+        MqttAsyncClient candidate = new MqttAsyncClient(config.uri(), clientId, new MemoryPersistence());
         candidate.setCallback(new MqttCallbackExtended() {
             @Override
             public void connectComplete(boolean reconnect, String serverURI) {
                 if (reconnect) {
-                    log("", "info", "MQTT 自动重连成功 " + serverURI);
+                    log(logCode, "info", "MQTT 自动重连成功 " + serverURI);
                 }
             }
 
             @Override
             public void connectionLost(Throwable cause) {
                 String detail = cause != null && cause.getMessage() != null ? ": " + cause.getMessage() : "";
-                log("", "warn", "MQTT 连接已断开，等待自动重连" + detail);
+                log(logCode, "warn", "MQTT 连接已断开，等待自动重连" + detail);
             }
 
             @Override
@@ -143,28 +173,45 @@ public class SimulationManager {
             }
         });
         MqttConnectOptions options = new MqttConnectOptions();
-        options.setConnectionTimeout(5); options.setKeepAliveInterval(30);
-        options.setAutomaticReconnect(true); options.setCleanSession(true); options.setMaxInflight(512);
-        if (req.username() != null && !req.username().isBlank()) options.setUserName(req.username());
-        if (req.password() != null && !req.password().isEmpty()) options.setPassword(req.password().toCharArray());
+        options.setConnectionTimeout(5);
+        options.setKeepAliveInterval(30);
+        options.setAutomaticReconnect(true);
+        options.setCleanSession(true);
+        options.setMaxInflight(512);
+        if (config.username() != null) options.setUserName(config.username());
+        if (config.password() != null) options.setPassword(config.password().clone());
         try {
             candidate.connect(options).waitForCompletion(7000);
-            client = candidate; broker = uri; log("", "info", "MQTT 已连接 " + uri);
+            return candidate;
         } catch (Exception ex) {
-            try {
-                if (candidate.isConnected()) candidate.disconnectForcibly(1000, 1000);
-            } catch (Exception ignored) {
-            }
-            try {
-                candidate.close(true);
-            } catch (Exception ignored) {
-            }
-            throw new IllegalArgumentException("MQTT 连接失败，请检查地址、端口、认证及 TLS 设置");
+            closeClientQuietly(candidate);
+            throw ex;
         }
     }
 
+    private static void closeClientQuietly(MqttAsyncClient mqtt) {
+        if (mqtt == null) return;
+        try {
+            if (mqtt.isConnected()) mqtt.disconnectForcibly(1000, 1000);
+        } catch (Exception ignored) {
+        }
+        try {
+            mqtt.close(true);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String collectorClientId(String collectorCode) {
+        String safe = collectorCode.replaceAll("[^A-Za-z0-9_-]", "_");
+        if (safe.length() > 24) {
+            safe = safe.substring(0, 24);
+        }
+        return "sim-" + safe + "-" + UUID.randomUUID().toString().substring(0, 8);
+    }
+
     public synchronized void start(List<RunReq> requests) {
-        if (client == null || !client.isConnected()) throw new IllegalArgumentException("请先连接 MQTT");
+        BrokerConfig config = brokerConfig;
+        if (client == null || !client.isConnected() || config == null) throw new IllegalArgumentException("请先连接 MQTT");
         HashSet<String> codes = new HashSet<>();
         for (RunReq r : requests) {
             generator.validate(r);
@@ -176,10 +223,32 @@ public class SimulationManager {
         if (jobs.values().stream().filter(j -> j.running).count() + requests.size() > 100) {
             throw new IllegalArgumentException("最多同时运行 100 台采集器");
         }
-        // All requests are checked before any job is started.
-        for (RunReq r : requests) {
-            Job job = new Job(r); jobs.put(r.code(), job);
-            job.thread.start(); log(r.code(), "info", "开始发送，QoS 1 / retain=false");
+        // All requests are checked before any dedicated MQTT channel or job is started.
+        List<MqttAsyncClient> opened = new ArrayList<>(requests.size());
+        try {
+            for (RunReq r : requests) {
+                opened.add(openClient(config, collectorClientId(r.code()), r.code()));
+            }
+        } catch (Exception ex) {
+            for (MqttAsyncClient mqtt : opened) {
+                closeClientQuietly(mqtt);
+            }
+            throw new IllegalArgumentException("采集器独立 MQTT 通道连接失败，请检查 Broker 状态");
+        }
+        long staggerDaqCount = requests.stream().filter(r -> "daq".equals(r.type()) && r.publishMs() >= 500).count();
+        int daqIndex = 0;
+        for (int i = 0; i < requests.size(); i++) {
+            RunReq r = requests.get(i);
+            long initialDelayMs = 0L;
+            if (staggerDaqCount > 1 && "daq".equals(r.type()) && r.publishMs() >= 500) {
+                long stepMs = Math.min(125L, r.publishMs() / staggerDaqCount);
+                initialDelayMs = daqIndex * stepMs;
+                daqIndex++;
+            }
+            Job job = new Job(r, opened.get(i), initialDelayMs);
+            jobs.put(r.code(), job);
+            job.thread.start();
+            log(r.code(), "info", "开始发送，独立 MQTT 通道，QoS 1 / retain=false");
         }
     }
 
@@ -250,20 +319,16 @@ public class SimulationManager {
         }
         algorithmTasks.forEach(Thread::interrupt);
         for (Job j : jobs.values()) if (j.thread.isAlive()) j.thread.join(1500);
+        for (Job j : jobs.values()) j.closeClient();
         for (Thread t : List.copyOf(algorithmTasks)) t.join(1500);
         MqttAsyncClient current = client;
+        BrokerConfig oldConfig = brokerConfig;
+        brokerConfig = null;
+        if (oldConfig != null) oldConfig.clearSecret();
         if (current != null) {
-            try {
-                if (current.isConnected()) current.disconnectForcibly(1000, 1000);
-            } catch (Exception ignored) {
-            } finally {
-                try {
-                    current.close(true);
-                } catch (Exception ignored) {
-                }
-                client = null;
-                broker = "";
-            }
+            closeClientQuietly(current);
+            client = null;
+            broker = "";
         }
         jobs.clear();
         synchronized (batches) {
@@ -667,38 +732,77 @@ public class SimulationManager {
 
     private final class Job {
         final RunReq req;
+        final MqttAsyncClient mqttClient;
+        final long initialDelayMs;
         final Thread thread;
+        final AtomicBoolean clientClosed = new AtomicBoolean(false);
         volatile boolean running = true, cancelled;
         final Set<Thread> pending=ConcurrentHashMap.newKeySet();
         volatile long published, bytes, failures, lastPacketBytes;
         volatile Long lastSentAt;
         volatile String error = "";
         volatile String phase = "running";
-        Job(RunReq req) { this.req = req; thread = Thread.ofVirtual().name("collector-" + req.code()).unstarted(this::run); }
+        Job(RunReq req, MqttAsyncClient mqttClient, long initialDelayMs) {
+            this.req = req;
+            this.mqttClient = mqttClient;
+            this.initialDelayMs = initialDelayMs;
+            this.thread = Thread.ofVirtual().name("collector-" + req.code()).unstarted(this::run);
+        }
+        void closeClient() {
+            if (clientClosed.compareAndSet(false, true)) {
+                closeClientQuietly(mqttClient);
+            }
+        }
         String state() { if(!running&&!pending.isEmpty())return "finishing"; return running ? phase : thread.isAlive() ? "stopping" : error.isEmpty() ? "stopped" : "error"; }
         void run() {
-            long intervalNs = req.publishMs() * 1000000;
-            long deadline = System.nanoTime();
-            long start = currentMicroseconds() - (long) Math.ceil((req.samples() - 1) * req.intervalUs() * (1 + (req.type().equals("plc") ? req.jitter() : 0)));
+            long intervalNs = req.publishMs() * 1000000L;
+            long spanUs = maxBatchSpanUs(req);
             long offset = 0;
             boolean paused = false;
             try {
+                if (initialDelayMs > 0) {
+                    Thread.sleep(initialDelayMs);
+                }
+                long deadline = System.nanoTime();
+                long start = currentMicroseconds() - spanUs;
                 while (running && (req.count() == 0 || published < req.count())) {
-                    MqttAsyncClient mqtt = client;
-                    if (mqtt == null || !mqtt.isConnected()) {
+                    if (!mqttClient.isConnected()) {
                         phase = "reconnecting"; paused = true; Thread.sleep(250); continue;
                     }
                     if (paused) {
                         // Resume at current time rather than replaying an unbounded offline backlog.
-                        start = Math.max(start, currentMicroseconds() - (long) Math.ceil((req.samples() - 1) * req.intervalUs() * (1 + (req.type().equals("plc") ? req.jitter() : 0))));
+                        start = Math.max(start, currentMicroseconds() - spanUs);
                         deadline = System.nanoTime(); paused = false;
+                    }
+                    long endTs = start + spanUs;
+                    long nowUs = currentMicroseconds();
+                    if (endTs > nowUs) {
+                        if (endTs - nowUs > MAX_CLOCK_ROLLBACK_WAIT_US) {
+                            log(req.code(), "warn", "检测到系统时钟大幅回拨，已按当前系统时间重置采样窗口");
+                            start = nowUs - spanUs;
+                            deadline = System.nanoTime();
+                        } else {
+                            while (running && !Thread.currentThread().isInterrupted()) {
+                                nowUs = currentMicroseconds();
+                                long remainingUs = endTs - nowUs;
+                                if (remainingUs <= 0) {
+                                    break;
+                                }
+                                long waitNs = Math.min(remainingUs * 1000L, 250_000_000L);
+                                Thread.sleep(waitNs / 1_000_000L, (int) (waitNs % 1_000_000L));
+                            }
+                            if (!running || Thread.currentThread().isInterrupted()) {
+                                break;
+                            }
+                            deadline = System.nanoTime();
+                        }
                     }
                     phase = "running";
                     Packet packet = generator.generate(req, start, offset);
                     byte[] payload = mapper.writeValueAsBytes(packet.payload());
                     if (payload.length > MAX_RAW_BYTES) throw new IllegalArgumentException("报文超过 16MB，请减少测点或点数");
                     try {
-                        mqtt.publish(packet.topic(), payload, 1, false).waitForCompletion(5000);
+                        mqttClient.publish(packet.topic(), payload, 1, false).waitForCompletion(5000);
                     } catch (Exception ex) {
                         if (!running || Thread.currentThread().isInterrupted()) break;
                         failures++; error = "MQTT 发布未确认，已停止；平台是否接收需要核对，避免自动重复发送";
@@ -728,7 +832,9 @@ public class SimulationManager {
             } catch (Exception ex) {
                 failures++; error = "生成或发送失败: " + ex.getClass().getSimpleName(); log(req.code(), "error", error);
             } finally {
-                running = false; log(req.code(), "info", "已停止，Broker 确认 " + published + " 包");
+                running = false;
+                closeClient();
+                log(req.code(), "info", "已停止，Broker 确认 " + published + " 包");
             }
         }
     }
