@@ -150,9 +150,9 @@
     const jxCount = catalog.groups.filter(g => g.sourceType !== 'plc' && !g.algorithmCode.includes('PROCESS')).length;
     const gyCount = catalog.groups.filter(g => g.sourceType === 'plc' || g.algorithmCode.includes('PROCESS')).length;
     const jxBtnSpan = $('pushJxBtn')?.querySelector('span');
-    if (jxBtnSpan) jxBtnSpan.textContent = `仅推机械 (${jxCount} 组)`;
+    if (jxBtnSpan) jxBtnSpan.textContent = `仅机械 (${jxCount})`;
     const gyBtnSpan = $('pushGyBtn')?.querySelector('span');
-    if (gyBtnSpan) gyBtnSpan.textContent = `仅推工艺 (${gyCount} 组)`;
+    if (gyBtnSpan) gyBtnSpan.textContent = `仅工艺 (${gyCount})`;
 
     // 动态同步筛选胶囊的组数
     const allPill = document.querySelector('[data-algo-filter="all"]');
@@ -659,17 +659,11 @@
     renderInspector();
   }
 
-  function updateCategoryPushButtons(activeMode) {
-    const jxBtn = $('pushJxBtn');
-    const gyBtn = $('pushGyBtn');
-    const ctrlBtn = $('pushControlBtn');
-    const devBtn = $('pushDeviceBtn');
-    const selBtn = $('pushSelectedBtn');
-    if (jxBtn) jxBtn.classList.toggle('active', activeMode === 'jx');
-    if (gyBtn) gyBtn.classList.toggle('active', activeMode === 'gy');
-    if (ctrlBtn) ctrlBtn.classList.toggle('active', activeMode === 'control');
-    if (devBtn) devBtn.classList.toggle('active', activeMode === 'device' || activeMode === 'subsystem');
-    if (selBtn) selBtn.classList.toggle('active', activeMode === 'selected');
+  function updateCategoryPushButtons() {
+    ['pushJxBtn', 'pushGyBtn', 'pushControlBtn', 'pushDeviceBtn', 'pushSelectedBtn'].forEach(id => {
+      const el = $(id);
+      if (el) el.classList.remove('active');
+    });
   }
 
   function updateMatrixFilterPills() {
@@ -699,7 +693,7 @@
     if (!content) return;
 
     if (!lastReceipt) {
-      content.innerHTML = '<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:180px;">点击“⚡ 推送所选”、“🎛️ 推送智能调控”或“🔍 预览 1128 报文”，在此实时查看符合主系统 18880 1128 契约的 JSON 报文与确认回执。</pre>';
+      content.innerHTML = '<pre id="algorithmPacket" class="json-pre-box" style="margin:0; max-height:180px;">点击“单次推送”、“仅调控 (FTGT)”或“预览 1128 报文”，在此实时查看符合主系统 18880 1128 契约的 JSON 报文与确认回执。</pre>';
       if (meta) meta.textContent = '等待推送';
       return;
     }
@@ -849,27 +843,18 @@
   }
 
   $('pushJxBtn').onclick = () => action(async () => {
-    updateCategoryPushButtons('jx');
     switchInspectorTab('jx');
-    matrixFilter = 'mechanical';
-    updateMatrixFilterPills();
-    renderMatrix();
     await pushAlgorithms({ mode: 'jx' });
   }, $('pushJxBtn'));
 
   $('pushGyBtn').onclick = () => action(async () => {
-    updateCategoryPushButtons('gy');
     switchInspectorTab('gy');
-    matrixFilter = 'process';
-    updateMatrixFilterPills();
-    renderMatrix();
     await pushAlgorithms({ mode: 'gy' });
   }, $('pushGyBtn'));
 
   const pushCtrlBtn = $('pushControlBtn');
   if (pushCtrlBtn) {
     pushCtrlBtn.onclick = () => action(async () => {
-      updateCategoryPushButtons('control');
       switchInspectorTab('control');
       await pushAlgorithms({ mode: 'control' });
     }, pushCtrlBtn);
@@ -879,9 +864,6 @@
   if (pushDevBtn) {
     pushDevBtn.onclick = () => action(async () => {
       const sel = $('algoDeviceFilter').value;
-      matrixFilter = sel;
-      updateMatrixFilterPills();
-      renderMatrix();
       if (sel === 'all') {
         await pushAlgorithms({ mode: 'all' });
       } else if (sel.startsWith('sub:')) {
@@ -889,7 +871,6 @@
       } else {
         await pushAlgorithms({ mode: 'device', deviceCode: sel });
       }
-      updateCategoryPushButtons('device');
     }, pushDevBtn);
   }
 
@@ -899,7 +880,6 @@
       if (!selectedKeys.size) return;
       const keys = Array.from(selectedKeys);
       await pushAlgorithms({ mode: 'selected', groupKeys: keys });
-      updateCategoryPushButtons('selected');
     }, pushSelBtn);
   }
 
@@ -1088,6 +1068,7 @@
       btn.setAttribute('aria-selected', String(isAct));
     });
     if (shouldSave) window.fieldlabUiState?.save?.({ algoView: activeAlgoView });
+    renderLiveBus();
   }
 
   document.querySelectorAll('[data-algo-view]').forEach(btn => {
@@ -1242,7 +1223,7 @@
         synthPill.textContent = '○ 空闲';
       }
     }
-    if (stopSynthBtn) stopSynthBtn.hidden = !synthRunning;
+    if (stopSynthBtn) stopSynthBtn.hidden = !(synthRunning && activeAlgoView !== 'synthetic');
     if (synthDot) synthDot.hidden = !synthRunning;
 
     // 2. JSON 基准回放池状态槽
@@ -1261,7 +1242,7 @@
       poolBadge.textContent = `${runningTasks.length}/${totalTasks}`;
       poolBadge.classList.toggle('has-running', runningTasks.length > 0);
     }
-    if (stopAllImportBtn) stopAllImportBtn.hidden = runningTasks.length === 0;
+    if (stopAllImportBtn) stopAllImportBtn.hidden = !(runningTasks.length > 0 && activeAlgoView !== 'import');
 
     if (chipsWrap) {
       chipsWrap.innerHTML = runningTasks.map(t => {
@@ -1281,10 +1262,12 @@
       });
     }
 
-    // 3. 全局 Tab-2 停止按钮
+    // 3. 全局 Tab-2 停止按钮（仅当两套引擎同时运行时显示，避免与单模式停止按钮重复）
     const globalStopBtn = $('algoStopAllEnginesBtn');
     if (globalStopBtn) {
-      globalStopBtn.disabled = !anyActive;
+      const bothRunning = synthRunning && runningTasks.length > 0;
+      globalStopBtn.hidden = !bothRunning;
+      globalStopBtn.disabled = !bothRunning;
     }
 
     // 4. 冲突检测横幅
