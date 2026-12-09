@@ -1,4 +1,4 @@
-# FieldLab — 采集模拟工作台
+# PulseBench — 工业遥测与算法仿真工作台
 
 独立运行的 PLC / DAQ MQTT 模拟工具。通过 HTTP 读取目标项目的采集器与测点，在网页中选择资产、配置模拟信号，并通过普通 MQTT TCP/TLS 发送。PHM 是首个接入协议。
 

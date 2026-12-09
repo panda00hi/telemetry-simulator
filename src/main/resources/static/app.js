@@ -1226,97 +1226,6 @@ $('injectLeak').onclick = () => injectAnomaly('leak');
 $('injectZero').onclick = () => injectAnomaly('zero');
 $('injectRestore').onclick = () => injectAnomaly('restore');
 
-/* 预置场景载入逻辑 */
-$('applyPresetBtn').onclick = () => {
-  const scenario = $('scenarioPreset').value;
-  if (!collectors().length) {
-    toast('请先载入基线或读取资产', true);
-    return;
-  }
-  switch (scenario) {
-    case 'normal':
-      project.selected = collectors().filter(c => points(c.code).length > 0).map(c => c.code);
-      collectors().forEach(c => {
-        const cfg = config(c.code);
-        const is200K = c.code.includes('200K');
-        cfg.samples = c.type === 'daq' ? (is200K ? 200000 : 10000) : 1;
-        cfg.intervalUs = c.type === 'daq' ? (is200K ? 5 : 100) : 50000;
-        cfg.publishMs = c.type === 'daq' ? 1000 : 50;
-        cfg.jitter = 0;
-        const pts = points(c.code);
-        cfg.signals.forEach((s, i) => {
-          const p = pts.find(pt => pt.code === s.code) || pts[i];
-          if (p) Object.assign(s, defaultSignal(p, c.type, i));
-        });
-      });
-      toast('🟢 场景 1: 全厂采集器平稳运转基线已载入');
-      break;
-    case 'dev_lite':
-      project.selected = collectors().filter(c => points(c.code).length > 0).map(c => c.code);
-      collectors().forEach(c => {
-        const cfg = config(c.code);
-        if (c.type === 'daq') {
-          const is200K = c.code.includes('200K');
-          cfg.samples = is200K ? 200 : 10;
-          cfg.intervalUs = is200K ? 5 : 100;
-          cfg.publishMs = 1000;
-          cfg.jitter = 0;
-        } else if (c.type === 'plc') {
-          cfg.samples = 1;
-          cfg.publishMs = 500; // 每秒 2 次上报
-          cfg.intervalUs = 50000;
-          cfg.jitter = 0;
-        }
-      });
-      toast('🧪 场景 2: 开发调测轻量模式 (10k:10点/包, 200k:200点/包, PLC:2次/秒)');
-      break;
-    case 'h202_warn':
-      const h202Collector = collectors().find(c => c.code.includes('CAB05_R01')) || collectors()[0];
-      project.selected = [h202Collector.code];
-      currentCode = h202Collector.code;
-      const cfgH202 = config(currentCode);
-      cfgH202.signals.forEach(s => {
-        if (s.code.includes('ACC')) { s.amplitude = 4.2; s.offset = 1.0; }
-        if (s.code.includes('CUR_U')) { s.amplitude = 14.5; }
-      });
-      toast('🟡 场景 2: H202 供料戽斗振动异常抬升 (+300%)');
-      break;
-    case 'v126_leak':
-      const plcMain = collectors().find(c => c.code === 'PLC_MAIN') || collectors().find(c => c.type === 'plc');
-      const ae200k = collectors().find(c => c.code.includes('CAB05_R02_200K'));
-      const casCollectors = [plcMain, ae200k].filter(Boolean);
-      project.selected = casCollectors.map(c => c.code);
-      if (casCollectors.length) currentCode = casCollectors[0].code;
-      casCollectors.forEach(c => {
-        const cfgCas = config(c.code);
-        cfgCas.signals.forEach(s => {
-          if (s.code.includes('CAS_PRESS') || s.code.includes('PRESSURE') || s.code.includes('V126')) { s.offset = 240; }
-          if (s.code.includes('AE')) { s.amplitude = 1.8; s.offset = 0.5; }
-        });
-      });
-      toast('🔴 场景 3: 压空缓冲罐 V126 压力泄漏与声发射告警 (PLC_MAIN + CAB05_R02_200K)');
-      break;
-    case 'plc_loss':
-      const plcColls = collectors().filter(c => c.type === 'plc' && points(c.code).length > 0);
-      project.selected = plcColls.map(c => c.code);
-      plcColls.forEach(c => {
-        const cfg = config(c.code);
-        cfg.samples = 16;
-        cfg.intervalUs = 50000;
-        cfg.jitter = 0.4;
-        cfg.publishMs = 2000;
-      });
-      toast('⚪ 场景 4: PLC 主控 (PLC_MAIN) 数据 40% 抖动延迟');
-      break;
-    default:
-      toast('请先选择一个预置演练场景');
-      return;
-  }
-  persist();
-  renderProject();
-  setTimeout(() => { if ($('previewBtn')) $('previewBtn').click(); }, 120);
-};
-
 /* 项目设置对话框 */
 function openSettings() {
   if (anyRunning()) { toast('请先停止全部推流', true); return; }
@@ -1836,8 +1745,8 @@ $('stopAll').onclick = () => action(async () => {
 const bannerStopBtn = $('bannerStopAllBtn');
 if (bannerStopBtn) bannerStopBtn.onclick = () => $('stopAll').click();
 
-if ($('exportLogs')) $('exportLogs').onclick = () => download('fieldlab-events.json', runtime.logs);
-$('exportBtn').onclick = () => download('fieldlab-projects.json', { version: 1, activeId: project.id, projects });
+if ($('exportLogs')) $('exportLogs').onclick = () => download('pulsebench-events.json', runtime.logs);
+$('exportBtn').onclick = () => download('pulsebench-projects.json', { version: 1, activeId: project.id, projects });
 $('importBtn').onclick = () => $('importFile').click();
 
 function stripProjectSecrets(raw) {
@@ -1873,7 +1782,7 @@ $('importFile').onchange = async e => {
       ? data.projects
       : (data && typeof data === 'object' && (data.platform || data.broker || data.configs) ? [data] : null);
     if (!importedList || !importedList.length) {
-      throw Error('JSON 文件不是有效的 FieldLab 项目配置格式');
+      throw Error('JSON 文件不是有效的 PulseBench 项目配置格式');
     }
     const existingIds = new Set(projects.map(p => p.id));
     const added = [];
@@ -1911,8 +1820,11 @@ $('importFile').onchange = async e => {
 };
 
 // 主题初始化与切换
-const savedTheme = localStorage.getItem('fieldlab.theme') || 'dark';
+const savedTheme = localStorage.getItem('fieldlab.theme') || 'light';
 document.documentElement.setAttribute('data-theme', savedTheme);
+if ($('serverPort')) {
+  $('serverPort').textContent = location.port || (location.protocol === 'https:' ? '443' : '80');
+}
 
 function redrawScope() {
   if (latestPacket?.payload?.fields && latestPacket.payload.values) {
@@ -1925,7 +1837,7 @@ function redrawScope() {
 
 if ($('themeToggleBtn')) {
   $('themeToggleBtn').onclick = () => {
-    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    const current = document.documentElement.getAttribute('data-theme') || 'light';
     const next = current === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem('fieldlab.theme', next);
@@ -1979,6 +1891,121 @@ if (dockLogFilterEl) {
   };
 }
 
+// 底部监控台拖拽调高、视图切换与折叠/展开
+const DOCK_DEFAULT_HEIGHT = 168;
+const DOCK_MIN_HEIGHT = 110;
+const DOCK_WORKSPACE_MIN = 200;
+
+function getDockMaxHeight() {
+  const dock = $('telemetryDock');
+  const parentHeight = dock?.parentElement?.clientHeight || (window.innerHeight - 120);
+  return Math.max(DOCK_MIN_HEIGHT, Math.round(parentHeight - DOCK_WORKSPACE_MIN));
+}
+
+function updateExpandDockBtn(heightPx) {
+  const btn = $('expandDockBtn');
+  if (!btn) return;
+  const maxH = getDockMaxHeight();
+  const isExpanded = heightPx >= Math.min(maxH - 12, Math.max(DOCK_DEFAULT_HEIGHT + 80, Math.round(maxH * 0.58)));
+  btn.textContent = isExpanded ? '还原' : '放大';
+  btn.classList.toggle('active', isExpanded);
+}
+
+function applyDockHeight(px, shouldSave = true) {
+  const dock = $('telemetryDock');
+  if (!dock) return DOCK_DEFAULT_HEIGHT;
+  const clamped = Math.max(DOCK_MIN_HEIGHT, Math.min(getDockMaxHeight(), Math.round(px || DOCK_DEFAULT_HEIGHT)));
+  dock.style.height = clamped + 'px';
+  updateExpandDockBtn(clamped);
+  if (shouldSave) saveUiState({ dockHeight: clamped });
+  requestAnimationFrame(() => redrawScope());
+  return clamped;
+}
+
+function applyDockView(mode, shouldSave = true) {
+  const validMode = ['split', 'runs', 'logs'].includes(mode) ? mode : 'split';
+  const tabs = $('dockViewTabs');
+  if (tabs) {
+    tabs.querySelectorAll('.segment-btn').forEach(b => {
+      const active = b.dataset.dockView === validMode;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+  }
+  const body = $('dockBody');
+  if (body) {
+    body.classList.toggle('view-runs', validMode === 'runs');
+    body.classList.toggle('view-logs', validMode === 'logs');
+  }
+  if (shouldSave) saveUiState({ dockView: validMode });
+}
+
+const dockViewTabsEl = $('dockViewTabs');
+if (dockViewTabsEl) {
+  dockViewTabsEl.onclick = e => {
+    const btn = e.target.closest('[data-dock-view]');
+    if (!btn) return;
+    applyDockView(btn.dataset.dockView, true);
+    const dock = $('telemetryDock');
+    if (dock?.classList.contains('collapsed')) applyDockCollapsed(false, true);
+  };
+}
+
+function toggleDockExpanded() {
+  const dock = $('telemetryDock');
+  if (!dock) return;
+  if (dock.classList.contains('collapsed')) applyDockCollapsed(false, true);
+  const currentH = Math.round(dock.getBoundingClientRect().height) || DOCK_DEFAULT_HEIGHT;
+  const maxH = getDockMaxHeight();
+  const expandedH = Math.min(maxH, Math.max(DOCK_MIN_HEIGHT + 60, Math.round((dock.parentElement?.clientHeight || 780) * 0.52)));
+  const isAlreadyExpanded = currentH >= expandedH - 24;
+  applyDockHeight(isAlreadyExpanded ? DOCK_DEFAULT_HEIGHT : expandedH, true);
+}
+
+if ($('expandDockBtn')) {
+  $('expandDockBtn').onclick = toggleDockExpanded;
+}
+
+const dockResizerEl = $('dockResizer');
+if (dockResizerEl) {
+  let dragState = null;
+  dockResizerEl.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const dock = $('telemetryDock');
+    if (!dock) return;
+    const wasCollapsed = dock.classList.contains('collapsed');
+    const startHeight = wasCollapsed ? 38 : Math.round(dock.getBoundingClientRect().height);
+    if (wasCollapsed) applyDockCollapsed(false, false);
+    dock.classList.add('resizing');
+    document.body.style.cursor = 'ns-resize';
+    dragState = { pointerId: e.pointerId, startY: e.clientY, startHeight };
+    dockResizerEl.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+  });
+
+  dockResizerEl.addEventListener('pointermove', e => {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const nextHeight = dragState.startHeight + (dragState.startY - e.clientY);
+    applyDockHeight(nextHeight, false);
+  });
+
+  const finishDrag = e => {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dock = $('telemetryDock');
+    if (dock) {
+      dock.classList.remove('resizing');
+      const finalH = applyDockHeight(Math.round(dock.getBoundingClientRect().height), true);
+      saveUiState({ dockCollapsed: false, dockHeight: finalH });
+    }
+    document.body.style.cursor = '';
+    try { dockResizerEl.releasePointerCapture?.(e.pointerId); } catch {}
+    dragState = null;
+  };
+  dockResizerEl.addEventListener('pointerup', finishDrag);
+  dockResizerEl.addEventListener('pointercancel', finishDrag);
+  dockResizerEl.addEventListener('dblclick', toggleDockExpanded);
+}
+
 // 底部监控抽屉折叠/展开
 function applyDockCollapsed(collapsed, shouldSave = true) {
   const dock = $('telemetryDock');
@@ -2002,6 +2029,8 @@ if ($('toggleDockBtn')) {
 // 恢复工作区视图持久化状态 (不含任何敏感凭据)
 const initialUiState = loadUiState();
 if (initialUiState.inspectorView) applyInspectorView(initialUiState.inspectorView, false);
+if (initialUiState.dockView) applyDockView(initialUiState.dockView, false);
+if (initialUiState.dockHeight) applyDockHeight(initialUiState.dockHeight, false);
 if (initialUiState.dockCollapsed) applyDockCollapsed(true, false);
 
 // 窗口尺寸变化时防抖重绘示波器与 SSE 画布 (防 DPR 模糊)
@@ -2009,6 +2038,10 @@ let resizeRedrawTimer = null;
 window.addEventListener('resize', () => {
   clearTimeout(resizeRedrawTimer);
   resizeRedrawTimer = setTimeout(() => {
+    const dock = $('telemetryDock');
+    if (dock && !dock.classList.contains('collapsed') && dock.style.height) {
+      applyDockHeight(parseInt(dock.style.height, 10), false);
+    }
     redrawScope();
     window.lab?.redrawCanvases?.();
   }, 120);
@@ -2056,7 +2089,7 @@ setInterval(() => {
     const nowUs = (typeof performance !== 'undefined' && performance.timeOrigin)
       ? Math.round((performance.timeOrigin + performance.now()) * 1000)
       : Date.now() * 1000;
-    liveEl.textContent = nowUs.toLocaleString() + ' μs';
+    liveEl.textContent = nowUs + ' μs';
   }
 }, 100);
 

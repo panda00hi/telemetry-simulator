@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FieldLab — Industrial Telemetry Instrument & Algorithm Simulation Studio
+   PulseBench — Industrial Telemetry & Algorithm Simulation Workbench
    Modern Engineering Design System (Dark Slate Default + Light Theme Toggle)
    ========================================================================== */
 
@@ -85,7 +85,7 @@
   --surface-hover: #e2e8f0;
   --surface-active: #cbd5e1;
 
-  --border: #e2e8f0;
+  --border: #dbe3ee;
   --border-subtle: #edf2f7;
   --border-strong: #cbd5e1;
   --border-focus: #0284c7;
@@ -127,6 +127,10 @@
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .brand-badge {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
 }
 
 /* ==========================================================================
@@ -224,24 +228,24 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
+  padding: 0 12px;
   user-select: none;
   z-index: 100;
-  gap: 12px;
+  gap: 8px;
   box-shadow: var(--shadow-sm);
 }
 
 .brand-section {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .brand-logo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   text-decoration: none;
   color: inherit;
 }
@@ -259,6 +263,12 @@ body {
   font-size: 12px;
   border-radius: var(--radius-md);
   box-shadow: 0 2px 6px var(--accent-glow);
+}
+
+.brand-badge svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .brand-title {
@@ -302,7 +312,8 @@ body {
 .comm-station {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -311,9 +322,9 @@ body {
 .station-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: 30px;
-  padding: 0 10px;
+  padding: 0 8px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
@@ -360,30 +371,17 @@ body {
   font-weight: 600;
 }
 
+#liveMicros {
+  font-size: 10.5px;
+  letter-spacing: -0.2px;
+}
+
 /* Action Station (Right Controls) */
 .action-station {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
-}
-
-.preset-picker {
-  height: 30px;
-  max-width: 210px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  color: var(--text-main);
-  font-size: 11px;
-  padding: 0 8px;
-  outline: none;
-  cursor: pointer;
-  text-overflow: ellipsis;
-  transition: border-color var(--transition-fast);
-}
-.preset-picker:focus {
-  border-color: var(--border-focus);
 }
 
 /* Modern Ghost & Hero Buttons */
@@ -704,7 +702,7 @@ main {
 .workspace-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: 280px 1fr 460px;
+  grid-template-columns: 260px 1fr 430px;
   min-height: 0;
   overflow: hidden;
 }
@@ -1755,10 +1753,12 @@ select option {
 }
 
 /* ==========================================================================
-   Bottom Telemetry Dock (Runs & Event Logs, Collapsible)
+   Bottom Telemetry Dock (Runs & Event Logs, Collapsible & Resizable)
    ========================================================================== */
 .telemetry-dock {
-  height: 130px;
+  flex-shrink: 0;
+  height: 168px;
+  min-height: 38px;
   border-top: 1px solid var(--border);
   background: var(--surface);
   display: flex;
@@ -1770,8 +1770,39 @@ select option {
   transition: height var(--transition-normal);
 }
 
+.telemetry-dock.resizing {
+  transition: none !important;
+  user-select: none;
+}
+
 .telemetry-dock.collapsed {
-  height: 30px !important;
+  height: 38px !important;
+}
+
+.dock-resizer {
+  height: 8px;
+  flex-shrink: 0;
+  cursor: ns-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-subtle);
+  touch-action: none;
+}
+
+.dock-resizer-grip {
+  width: 40px;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  transition: background var(--transition-fast), width var(--transition-fast);
+}
+
+.dock-resizer:hover .dock-resizer-grip,
+.telemetry-dock.resizing .dock-resizer-grip {
+  width: 56px;
+  background: var(--accent);
 }
 
 .dock-header {
@@ -1844,14 +1875,36 @@ select option {
 .dock-body {
   flex: 1;
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
+  grid-template-columns: 1.25fr 0.75fr;
   min-height: 0;
   overflow: hidden;
 }
 
+.dock-body.view-runs,
+.dock-body.view-logs {
+  grid-template-columns: 1fr;
+}
+
+.dock-body.view-runs [data-dock-pane="logs"],
+.dock-body.view-logs [data-dock-pane="runs"] {
+  display: none;
+}
+
+.dock-body.view-runs [data-dock-pane="runs"] {
+  border-right: none;
+}
+
 .dock-pane {
-  overflow-y: auto;
+  overflow: auto;
   min-height: 0;
+  min-width: 0;
+}
+
+.dock-pane .channel-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-raised);
 }
 
 .dock-pane.border-right {
@@ -1859,12 +1912,14 @@ select option {
 }
 
 .dock-logs-console {
-  padding: 6px 10px;
+  padding: 8px 12px;
   font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.45;
+  font-size: 11px;
+  line-height: 1.55;
   color: var(--text-muted);
-  height: 100%;
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-height: 100%;
 }
 
 .log-line {
@@ -3284,9 +3339,6 @@ dialog.modal-dialog::backdrop {
     padding: 0 10px;
     gap: 8px;
   }
-  .preset-picker {
-    max-width: 170px;
-  }
   .sub-strip {
     padding: 0 10px;
     gap: 8px;
@@ -3313,9 +3365,6 @@ dialog.modal-dialog::backdrop {
 @media (max-width: 1280px) {
   .workspace-grid {
     grid-template-columns: 250px 1fr 370px;
-  }
-  .preset-picker {
-    max-width: 140px;
   }
   .nav-tab-btn {
     padding: 0 7px;
@@ -3352,8 +3401,11 @@ dialog.modal-dialog::backdrop {
     flex-wrap: wrap;
     padding: 8px 12px;
   }
+  .dock-resizer {
+    display: none;
+  }
   .telemetry-dock {
-    height: auto;
+    height: auto !important;
   }
   .dock-body {
     grid-template-columns: 1fr;
