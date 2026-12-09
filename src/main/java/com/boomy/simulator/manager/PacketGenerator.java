@@ -9,15 +9,24 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.regex.Pattern;
 
 @Component
 public class PacketGenerator {
+    private static final Pattern CODE_PATTERN = Pattern.compile("[A-Za-z_][A-Za-z0-9_]{0,63}");
+    private static final Set<String> VALID_TYPES = Set.of("daq", "plc");
+    private static final Set<String> VALID_KINDS = Set.of("constant", "sine", "noise", "drift", "toggle", "counter");
+    private static final Set<String> RESERVED_FIELDS = Set.of(
+            "timestamp", "ts", "sample_index", "sample_count", "sample_start_us", "interval_us", "collector_code", "type"
+    );
+
     public void validate(RunReq r) {
-        if (!r.code().matches("[A-Za-z_][A-Za-z0-9_]{0,63}")) throw new IllegalArgumentException("采集器 code 格式不正确");
-        if (!List.of("daq", "plc").contains(r.type())) throw new IllegalArgumentException("不支持的采集器类型");
+        if (!CODE_PATTERN.matcher(r.code()).matches()) throw new IllegalArgumentException("采集器 code 格式不正确");
+        if (!VALID_TYPES.contains(r.type())) throw new IllegalArgumentException("不支持的采集器类型");
         if (r.samples() < 1 || r.samples() > 1000000 || r.intervalUs() < 1 || r.intervalUs() > Integer.MAX_VALUE
                 || r.publishMs() < 10 || r.publishMs() > 86400000 || r.count() < 0
                 || !Double.isFinite(r.jitter()) || r.jitter() < 0 || r.jitter() > 0.9) {
@@ -42,11 +51,11 @@ public class PacketGenerator {
         }
         HashSet<String> fields = new HashSet<>();
         for (Signal s : r.signals()) {
-            if (!s.code().matches("[A-Za-z_][A-Za-z0-9_]{0,63}") || !fields.add(s.code())
-                    || List.of("timestamp", "ts", "sample_index", "sample_count", "sample_start_us", "interval_us", "collector_code", "type").contains(s.code().toLowerCase(Locale.ROOT))) {
+            if (!CODE_PATTERN.matcher(s.code()).matches() || !fields.add(s.code())
+                    || RESERVED_FIELDS.contains(s.code().toLowerCase(Locale.ROOT))) {
                 throw new IllegalArgumentException("测点 code 非法、重复或为保留字段: " + s.code());
             }
-            if (!List.of("constant", "sine", "noise", "drift", "toggle", "counter").contains(s.kind())) {
+            if (!VALID_KINDS.contains(s.kind())) {
                 throw new IllegalArgumentException("未知信号类型: " + s.kind());
             }
             for (double v : new double[]{s.offset(), s.amplitude(), s.frequency(), s.phase(), s.noise(), s.min(), s.max(), s.step(), s.period()}) {
@@ -60,21 +69,46 @@ public class PacketGenerator {
     }
 
     public Packet generate(RunReq r, long startUs, long sampleOffset) {
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        boolean isPlc = r.type().equals("plc");
         List<Long> times = new ArrayList<>(r.samples());
         long current = startUs;
         for (int i = 0; i < r.samples(); i++) {
             if (i > 0) {
-                double jitter = r.type().equals("plc") ? ThreadLocalRandom.current().nextDouble(-1, 1) * r.jitter() : 0;
+                double jitter = isPlc ? rng.nextDouble(-1, 1) * r.jitter() : 0;
                 current = Math.addExact(current, Math.max(1, Math.round(r.intervalUs() * (1 + jitter))));
             }
             times.add(current);
         }
-        List<List<Double>> values = new ArrayList<>();
+        double intervalSec = r.intervalUs() / 1_000_000.0;
+        List<List<Double>> values = new ArrayList<>(r.signals().size());
         for (Signal signal : r.signals()) {
+            int normMode = resolveNormMode(signal.dataType());
+            double omega = 2 * Math.PI * signal.frequency();
+            double phaseRad = Math.toRadians(signal.phase());
+            double driftOmega = 2 * Math.PI / signal.period();
+            double noiseAmp = signal.noise();
             List<Double> row = new ArrayList<>(r.samples());
             for (int i = 0; i < r.samples(); i++) {
-                double seconds = (sampleOffset + i) * r.intervalUs() / 1000000.0;
-                row.add(value(signal, seconds, sampleOffset + i));
+                long index = sampleOffset + i;
+                double seconds = index * intervalSec;
+                double val = switch (signal.kind()) {
+                    case "constant" -> signal.offset();
+                    case "sine" -> signal.offset() + signal.amplitude() * Math.sin(omega * seconds + phaseRad)
+                            + (noiseAmp > 0 ? rng.nextDouble(-1, 1) * noiseAmp : 0.0);
+                    case "noise" -> signal.offset() + rng.nextDouble(-1, 1) * signal.amplitude();
+                    case "drift" -> signal.offset() + signal.amplitude() * Math.sin(driftOmega * seconds)
+                            + (noiseAmp > 0 ? rng.nextDouble(-1, 1) * noiseAmp : 0.0);
+                    case "toggle" -> ((long) Math.floor(seconds / signal.period()) % 2 == 0) ? signal.min() : signal.max();
+                    case "counter" -> signal.offset() + signal.step() * index;
+                    default -> throw new IllegalArgumentException("未知信号类型");
+                };
+                if (normMode == 1) {
+                    val = Math.rint(val);
+                } else if (normMode == 2) {
+                    val = val > 0.5 ? 1.0 : 0.0;
+                }
+                row.add(val);
             }
             values.add(row);
         }
@@ -89,26 +123,17 @@ public class PacketGenerator {
         return new Packet(r.topicTemplate().replace("{collectorCode}", r.code()), body);
     }
 
-    private double value(Signal s, double seconds, long index) {
-        double random = ThreadLocalRandom.current().nextDouble(-1, 1);
-        double val = switch (s.kind()) {
-            case "constant" -> s.offset();
-            case "sine" -> s.offset() + s.amplitude() * Math.sin(2 * Math.PI * s.frequency() * seconds + Math.toRadians(s.phase())) + random * s.noise();
-            case "noise" -> s.offset() + random * s.amplitude();
-            case "drift" -> s.offset() + s.amplitude() * Math.sin(2 * Math.PI * seconds / s.period()) + random * s.noise();
-            case "toggle" -> ((long) Math.floor(seconds / s.period()) % 2 == 0) ? s.min() : s.max();
-            case "counter" -> s.offset() + s.step() * index;
-            default -> throw new IllegalArgumentException("未知信号类型");
-        };
-        if (s.dataType() != null) {
-            String dt = s.dataType().toLowerCase(Locale.ROOT);
-            if (dt.equals("integer") || dt.equals("int")) {
-                return Math.rint(val);
-            }
-            if (dt.equals("boolean") || dt.equals("bool")) {
-                return val > 0.5 ? 1.0 : 0.0;
-            }
+    private static int resolveNormMode(String dataType) {
+        if (dataType == null) {
+            return 0;
         }
-        return val;
+        String dt = dataType.toLowerCase(Locale.ROOT);
+        if (dt.equals("integer") || dt.equals("int")) {
+            return 1;
+        }
+        if (dt.equals("boolean") || dt.equals("bool")) {
+            return 2;
+        }
+        return 0;
     }
 }

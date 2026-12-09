@@ -8,12 +8,12 @@
 
 ```sh
 mvn clean package
-java -jar target/telemetry-simulator-1.0.0.jar
+java -jar target/telemetry-simulator-2.0.0.jar
 ```
 
-打开 http://127.0.0.1:19090 。Windows 独立单 JAR 部署可将 `service.cmd` 与 JAR 放在同一目录下，双击运行菜单或使用 `service.cmd start|stop|restart|status`。
+打开 http://127.0.0.1:19090 。
 
-更换端口：`java -jar target/telemetry-simulator-1.0.0.jar --server.port=19100`。
+更换端口：`java -jar target/telemetry-simulator-2.0.0.jar --server.port=19100`。
 
 发布时可以只携带 JAR 和 Java 21 运行环境。工具默认仅监听回环地址，面向单人在本机浏览器使用。一个服务进程只有一套 MQTT 运行状态，多标签页共享；关闭页面不会停止后台发送，退出前应点击“停止全部”或关闭 Java 进程。
 
@@ -65,7 +65,6 @@ src/main/java/com/boomy/simulator/
   model/          Record 请求/响应模型
 src/main/resources/static/   原生 HTML/CSS/JavaScript 工作台
 src/test/                    协议、时间、网络与接口测试
-service.cmd                  Windows 单 JAR 启停脚本
 ```
 
 当前不包含跨采集器同步算法来源、二进制协议、平台自动建表或资产写入。

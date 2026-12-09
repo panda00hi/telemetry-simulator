@@ -116,12 +116,14 @@ public class PlatformManager {
                 String retryPath = (pathOnly.endsWith("/") ? pathOnly + "list" : pathOnly + "/list") + queryPart;
                 try {
                     URI retryUri = base.resolve(retryPath.startsWith("/") ? retryPath : "./" + retryPath);
-                    HttpRequest.Builder retryBuilder = HttpRequest.newBuilder(retryUri).timeout(Duration.ofSeconds(15)).GET();
-                    if (token != null && !token.isBlank()) retryBuilder.header("Authorization", "Bearer " + token);
-                    HttpResponse<String> retryResp = http.send(retryBuilder.build(), HttpResponse.BodyHandlers.ofString());
-                    if (retryResp.statusCode() == 200) {
-                        response = retryResp;
-                        endpoint = retryUri.getScheme() + "://" + retryUri.getAuthority() + retryUri.getPath();
+                    if (base.getScheme().equals(retryUri.getScheme()) && base.getAuthority().equals(retryUri.getAuthority())) {
+                        HttpRequest.Builder retryBuilder = HttpRequest.newBuilder(retryUri).timeout(Duration.ofSeconds(15)).GET();
+                        if (token != null && !token.isBlank()) retryBuilder.header("Authorization", "Bearer " + token);
+                        HttpResponse<String> retryResp = http.send(retryBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                        if (retryResp.statusCode() == 200) {
+                            response = retryResp;
+                            endpoint = retryUri.getScheme() + "://" + retryUri.getAuthority() + retryUri.getPath();
+                        }
                     }
                 } catch (Exception ignored) {}
             }

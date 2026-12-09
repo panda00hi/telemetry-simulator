@@ -2,5 +2,4 @@
 /.idea/
 /.openidea/
 *.log
-*.pid
 .DS_Store

@@ -185,6 +185,8 @@ RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）�
 | POST | `/api/v1/packets/loop/start` | 同 `/api/v1/packets/inspect` + `taskId` + `intervalMs`(50～60000, 默认1000) + `jitterPct`(0～50, 默认2.0) + `maxCount`(可空/0持续) → 启动或替换指定 `taskId` 的持续微调发送任务并返回 `CustomPacketLoopStatus` |
 | POST | `/api/v1/packets/loop/stop` | `{ taskId }` → 停止指定 `taskId` 的持续微调发送任务并返回 `CustomPacketLoopStatus` |
 | POST | `/api/v1/packets/loops/stop-all` | 无参数 → 一次性停止所有正在运行的 JSON 基准持续微调任务并返回 `CustomPacketLoopsStatus` |
+| POST | `/api/v1/packets/loop/remove` | `{ taskId }` → 移除指定非运行中的 JSON 基准任务并返回 `CustomPacketLoopsStatus` |
+| POST | `/api/v1/packets/loops/clear-idle` | 无参数 → 批量清理全部已停止的 JSON 基准任务并返回 `CustomPacketLoopsStatus` |
 | GET | `/api/v1/packets/loops/status` | 可选查询参数 `?includePayload=false\|true`（默认 `false`，轻量 1s 轮询省略 `lastPayload`）→ 返回全部多文件任务池运行状态 `CustomPacketLoopsStatus`（`{ runningCount, tasks }`） |
 | GET | `/api/v1/packets/loop/status` | 必填查询参数 `?taskId=<id>` → 返回指定任务的完整 `CustomPacketLoopStatus`（含 `lastPayload`），供检视器“最新微调报文”按需拉取 |
 
