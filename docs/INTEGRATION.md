@@ -60,17 +60,17 @@ DAQ：`{ts, tsMode:-1, interval, fields, values}`。PLC：`{ts:timestamps[0], ti
 ### 工业数采采样点数与频度规范
 严格对齐工业现场数采与采集卡硬件规格，同时支持开发调测自由配置点数与周期：
 1. **板卡高频采集（DAQ）**：
-   - 生产基线默认每秒上报 1 次（`publishMs = 1000`）；
-   - **10kHz 测点**：标准基线单次采样 10,000 点（`samples = 10000`），采样间隔 100 微秒（`intervalUs = 100`）；开发测试阶段允许自主配置（如缩减至每包 10 点，单包覆盖 1ms 时域）；
-   - **200kHz 测点**：标准基线单次采样 200,000 点（`samples = 200000`），采样间隔 5 微秒（`intervalUs = 5`）；开发测试阶段允许自主配置（如缩减至每包 200 点，单包覆盖 1ms 时域）；
-   - 时序约束：单包时间跨度（`samples * intervalUs`）不得超过上报周期（`publishMs * 1000`），确保时序不重叠。
+   - 模拟器生产基线默认每秒上报 1 次（`publishMs = 1000`），同时支持按现场 2 秒打包规格（`publishMs = 2000`、10kHz `20,000` 点 / 200kHz `400,000` 点）手动调参；
+   - **10kHz 测点**：默认单次采样 10,000 点（`samples = 10000`），采样间隔 100 微秒（`intervalUs = 100`）；开发测试阶段允许自主配置（如缩减至每包 10 点，或扩展至 2 秒 20,000 点）；
+   - **200kHz 测点**：默认单次采样 200,000 点（`samples = 200000`），采样间隔 5 微秒（`intervalUs = 5`）；开发测试阶段允许自主配置（如缩减至每包 200 点，或扩展至现场 2 秒 400,000 点）；
+   - 时序约束：单包时间跨度（`samples * intervalUs`）不得超过上报周期（`publishMs * 1000`），确保时序不重叠。单包原始报文上限放宽至 64 MiB（JSON 回放单通道上限 400,000 点）。
    - 通道数：高频板卡严格遵循 1～64 个测点限制，数据矩阵按通道优先（channel-major）排列。
-2. **PLC 主控低频采集（统一 `PLC_MAIN`）**：
-   - 全厂共 9 路采集流（8 路 DAQ 板卡 + 1 路统一 `PLC_MAIN`，合计 507 测点），原多楼层 PLC（`PLC_FLOOR_02..06`）的 410 个测点已统一归并至 `PLC_MAIN`；
+2. **PLC 子系统低频采集（8 路子系统采集器）**：
+   - 全厂共 16 路采集流（8 路 DAQ 板卡 + 8 路子系统 PLC：`PLC_CNFS`、`PLC_OAFS`、`PLC_ACFS`、`PLC_WSFS`、`PLC_RSFS`、`PLC_FILT`、`PLC_FTGT`、`PLC_CAS`，合计 507 测点，其中 PLC 410 点）；
    - 生产基线默认每 50ms 上报 1 次（`publishMs = 50`，20Hz 单点即采即传）；
    - 开发测试阶段支持配置低频上报（如每秒 2 次：`publishMs = 500` 或 `publishMs = 1000, samples = 2` 等）；
-   - 时序约束：最大批次跨度必须小于上报周期；严禁携带 `interval` 或 `tsMode`；
-   - 通道数：支持 `PLC_MAIN` 全量 410 测点同包上报（PLC 通道上限已放宽至 512+，DAQ 仍严格保持 1～64 通道）。
+   - 时序约束：模拟器发送器固定使用 `timestamps` + `ts = timestamps[0]`，最大批次跨度必须小于上报周期；JSON 加载回放同时兼容现场真实包格式（单样本仅 `ts`、多样本 `timestamps` 或显式 `interval`+`tsMode` 0/-1，以及 `values` 中的 JSON 布尔值 `true`/`false`）；
+   - 通道数：支持单子系统全量 PLC 测点同包上报（PLC 通道上限已放宽至 1000，DAQ 仍严格保持 1～64 通道）。
 
 ### 测点数值类型处理
 - 普通浮点（float / double）：支持各种波形（sine, drift, noise等）并可叠加连续噪声；
@@ -109,7 +109,7 @@ RunReq 为 code、type、samples、intervalUs、publishMs、jitter（0～0.9）�
 
 2. **状态表征（`jx`）与关键控制参数（`gy`）Payload 结构（JSON 对象）**：
    - 根键为工艺子系统编码（共 9 个：`RSFS`, `OAFS`, `ACFS`, `WSFS`, `CNFS`, `FILT`, `FTGT`, `CAS`, `NPCS`），子键为部件编码（如 `H202`、`V101`）；`gy` 在子系统对象内另含同级 `feature_importance` 对象。
-   - 全厂共 **86 组算法、765 项特征**（39 组机械 `jx` / 661 特征 + 47 组工艺 `gy` / 104 特征，128 条 PLC 显式输入绑定）。**1128 线协议不再输出 `*_code_lst` 字段**，平台按 MySQL `feature.seq`（`0..N-1` 连续顺序）严格配对特征数组长度，单项允许 `null`。六台戽斗 `gy_feature` 顺序为 `H2xx_FLW_DEV`（勺轮流量偏差）、`H2xx_SPD`（驱动转速）、`H2xx_SPD_DEV_RATE`（转速偏差率）；`F323` 第 2 项振动特征编码为 `F323_VIB_RMS`；104 项 PLC 特征 `type` 统一为 `process`。
+   - 全厂共 **86 组算法、767 项特征**（39 组机械 `jx` / 661 特征 + 47 组工艺 `gy` / 106 特征，130 条 PLC 显式输入绑定；过滤系统 `V116`/`V113` 含 `seq=0` 压力特征 `V116_PRES`/`V113_PRES` 与 `seq=1` 液位特征 `V116_LVL`/`V113_LVL`）。**1128 线协议不再输出 `*_code_lst` 字段**，平台按 MySQL `feature.seq`（`0..N-1` 连续顺序）严格配对特征数组长度，单项允许 `null`。六台戽斗 `gy_feature` 顺序为 `H2xx_FLW_DEV`（勺轮流量偏差）、`H2xx_SPD`（驱动转速）、`H2xx_SPD_DEV_RATE`（转速偏差率）；`F323` 第 2 项振动特征编码为 `F323_VIB_RMS`；106 项 PLC 特征 `type` 统一为 `process`。
    - **状态表征（`jx`）部件字段**：
      - 必填 `timestamp`（严格微秒）、`health_state`（0～3）与 `fault_alarm_flag`（0/1，二者必须成对出现）、可选 `data_len`（如 `10000`/`200000`）；
      - 特征按物理类型分组上报（无 `*_code_lst`）：`vib_feature`、`current_feature`、`voltage_feature`、`noise_feature`、`ae_feature`、`pressure_feature`、`temp_feature`；

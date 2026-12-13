@@ -114,7 +114,7 @@ public class PacketImportManager {
         }
 
         ObjectNode working = (ObjectNode) req.payload().deepCopy();
-        String detectedKind = "auto".equals(requestedKind) ? detectKind(working) : requestedKind;
+        String detectedKind = "auto".equals(requestedKind) ? detectKind(working, req) : requestedKind;
         String topic = resolveTopic(detectedKind, req);
         int maxBytes = isAlgorithmKind(detectedKind)
                 ? SimulationManager.MAX_ALGORITHM_BYTES
@@ -777,7 +777,12 @@ public class PacketImportManager {
             if (!(rowNode instanceof ArrayNode row) || row.isEmpty()) continue;
             boolean allBinary = true;
             boolean allInteger = true;
+            boolean hasBoolean = false;
             for (JsonNode el : row) {
+                if (el != null && el.isBoolean()) {
+                    hasBoolean = true;
+                    continue;
+                }
                 if (el == null || !el.isNumber()) {
                     allBinary = false;
                     allInteger = false;
@@ -796,7 +801,7 @@ public class PacketImportManager {
                     allInteger = false;
                 }
             }
-            if (allBinary) continue;
+            if (allBinary || hasBoolean) continue;
             for (int i = 0; i < row.size(); i++) {
                 JsonNode el = row.get(i);
                 if (el != null && el.isNumber()) {
@@ -873,7 +878,9 @@ public class PacketImportManager {
         return "jx".equals(kind) || "gy".equals(kind) || "control".equals(kind);
     }
 
-    private String detectKind(ObjectNode root) {
+    private static final int MAX_RAW_SAMPLES = 400_000;
+
+    private String detectKind(ObjectNode root, CustomPacketReq req) {
         if (root.has("process_ctrl") && root.get("process_ctrl").isObject()
                 && root.get("process_ctrl").has("FTGT_process")) {
             return "control";
@@ -882,6 +889,23 @@ public class PacketImportManager {
                 && root.has("values") && root.get("values").isArray()) {
             if (root.has("timestamps") && root.get("timestamps").isArray()) {
                 return "raw_plc";
+            }
+            String collectorHint = req != null && req.collectorCode() != null ? req.collectorCode().trim() : "";
+            String topicHint = req != null && req.topic() != null ? req.topic().trim() : "";
+            if (collectorHint.toUpperCase(Locale.ROOT).startsWith("PLC_")
+                    || topicHint.toUpperCase(Locale.ROOT).contains("/PLC_")) {
+                return "raw_plc";
+            }
+            JsonNode fields = root.get("fields");
+            if (fields.size() > 64) {
+                return "raw_plc";
+            }
+            if (!root.has("interval") && !root.has("tsMode")) {
+                for (JsonNode f : fields) {
+                    if (f != null && f.isTextual() && f.asText().toUpperCase(Locale.ROOT).startsWith("PLC_")) {
+                        return "raw_plc";
+                    }
+                }
             }
             return "raw_daq";
         }
@@ -1066,7 +1090,11 @@ public class PacketImportManager {
 
     private Catalog resolveCatalog(String catalogId) {
         if (catalogId != null && !catalogId.isBlank()) {
-            return algorithms.catalog(catalogId);
+            try {
+                return algorithms.catalog(catalogId);
+            } catch (IllegalArgumentException ignored) {
+                return algorithms.defaultCatalog();
+            }
         }
         return algorithms.defaultCatalog();
     }
@@ -1428,14 +1456,18 @@ public class PacketImportManager {
         if (root.has("timestamps")) {
             throw new IllegalArgumentException("DAQ 原始报文不能包含 timestamps 字段");
         }
-        JsonNode interval = root.get("interval");
-        if (interval == null || !interval.isIntegralNumber() || interval.asLong() <= 0) {
-            throw new IllegalArgumentException("DAQ 原始报文 interval 必须为正整数");
+        if (root.has("interval")) {
+            JsonNode interval = root.get("interval");
+            if (interval == null || !interval.isIntegralNumber()
+                    || interval.asLong() <= 0 || interval.asLong() > Integer.MAX_VALUE) {
+                throw new IllegalArgumentException("DAQ 原始报文 interval 必须为正整数");
+            }
         }
         if (root.has("tsMode")) {
             JsonNode tsMode = root.get("tsMode");
-            if (!tsMode.isIntegralNumber() || tsMode.asInt() != -1) {
-                throw new IllegalArgumentException("DAQ 原始报文 tsMode 必须为 -1");
+            if (tsMode == null || !tsMode.isIntegralNumber()
+                    || (tsMode.asInt() != -1 && tsMode.asInt() != 0)) {
+                throw new IllegalArgumentException("DAQ 原始报文 tsMode 必须为 0 或 -1");
             }
         }
         if (root.has("ts") && (!root.get("ts").isIntegralNumber() || root.get("ts").asLong() < 0)) {
@@ -1456,60 +1488,113 @@ public class PacketImportManager {
             if (!row.isArray() || row.isEmpty()) {
                 throw new IllegalArgumentException("DAQ 原始报文 values 每行必须为非空数组");
             }
+            if (row.size() > MAX_RAW_SAMPLES) {
+                throw new IllegalArgumentException("DAQ 原始报文单通道采样点数超过上限 (" + MAX_RAW_SAMPLES + ")");
+            }
             if (expectedLen < 0) expectedLen = row.size();
             else if (row.size() != expectedLen) {
                 throw new IllegalArgumentException("DAQ 原始报文 values 各通道采样长度必须一致");
             }
-            requireFiniteNumberArray(row, "DAQ.values[" + r + "]", false);
+            requireFiniteNumberOrBooleanArray(row, "DAQ.values[" + r + "]");
         }
         return new int[]{1, fields.size()};
     }
 
     private int[] validateRawPlc(ObjectNode root) {
-        if (root.has("interval") || root.has("tsMode")) {
-            throw new IllegalArgumentException("PLC 原始报文不能包含 interval 或 tsMode 字段");
-        }
         JsonNode fields = root.get("fields");
         JsonNode values = root.get("values");
-        JsonNode timestamps = root.get("timestamps");
         if (fields == null || !fields.isArray() || fields.isEmpty()) {
             throw new IllegalArgumentException("PLC 原始报文 fields 必须为非空数组");
         }
         validateUniqueFieldNames(fields, "PLC");
-        if (timestamps == null || !timestamps.isArray() || timestamps.isEmpty()) {
-            throw new IllegalArgumentException("PLC 原始报文 timestamps 必须为非空数组");
-        }
-        long prev = -1;
-        for (JsonNode ts : timestamps) {
-            if (!ts.isIntegralNumber() || ts.asLong() < 0) {
-                throw new IllegalArgumentException("PLC timestamps 必须为非负整数微秒时间戳");
-            }
-            long cur = ts.asLong();
-            if (prev >= 0 && cur <= prev) {
-                throw new IllegalArgumentException("PLC timestamps 必须严格递增");
-            }
-            prev = cur;
-        }
-        if (root.has("ts")) {
-            JsonNode ts = root.get("ts");
-            if (!ts.isIntegralNumber() || ts.asLong() < 0) {
-                throw new IllegalArgumentException("PLC 原始报文 ts 必须为非负整数微秒时间戳");
-            }
-            if (ts.asLong() != timestamps.get(0).asLong()) {
-                throw new IllegalArgumentException("PLC 原始报文 ts 必须与 timestamps[0] 一致");
-            }
-        }
         if (values == null || !values.isArray() || values.size() != fields.size()) {
             throw new IllegalArgumentException("PLC 原始报文 values 行数必须与 fields 数量一致");
         }
+        int sampleCount = -1;
         for (int r = 0; r < values.size(); r++) {
             JsonNode row = values.get(r);
-            if (!row.isArray() || row.size() != timestamps.size()) {
+            if (!row.isArray() || row.isEmpty()) {
+                throw new IllegalArgumentException("PLC 原始报文 values 每行必须为非空数组");
+            }
+            if (row.size() > MAX_RAW_SAMPLES) {
+                throw new IllegalArgumentException("PLC 原始报文单通道采样点数超过上限 (" + MAX_RAW_SAMPLES + ")");
+            }
+            if (sampleCount < 0) sampleCount = row.size();
+            else if (row.size() != sampleCount) {
+                throw new IllegalArgumentException("PLC 原始报文 values 各通道采样长度必须一致");
+            }
+            requireFiniteNumberOrBooleanArray(row, "PLC.values[" + r + "]");
+        }
+
+        if (root.has("timestamps")) {
+            if (root.has("interval") || root.has("tsMode")) {
+                throw new IllegalArgumentException("PLC 原始报文使用 timestamps 时不能同时包含 interval 或 tsMode 字段");
+            }
+            JsonNode timestamps = root.get("timestamps");
+            if (timestamps == null || !timestamps.isArray() || timestamps.isEmpty()) {
+                throw new IllegalArgumentException("PLC 原始报文 timestamps 必须为非空数组");
+            }
+            if (timestamps.size() != sampleCount) {
                 throw new IllegalArgumentException("PLC 原始报文 values 每行长度必须与 timestamps 一致");
             }
-            requireFiniteNumberArray(row, "PLC.values[" + r + "]", false);
+            long prev = -1;
+            for (JsonNode ts : timestamps) {
+                if (!ts.isIntegralNumber() || ts.asLong() < 0) {
+                    throw new IllegalArgumentException("PLC timestamps 必须为非负整数微秒时间戳");
+                }
+                long cur = ts.asLong();
+                if (prev >= 0 && cur <= prev) {
+                    throw new IllegalArgumentException("PLC timestamps 必须严格递增");
+                }
+                prev = cur;
+            }
+            if (root.has("ts")) {
+                JsonNode ts = root.get("ts");
+                if (!ts.isIntegralNumber() || ts.asLong() < 0) {
+                    throw new IllegalArgumentException("PLC 原始报文 ts 必须为非负整数微秒时间戳");
+                }
+                if (ts.asLong() != timestamps.get(0).asLong()) {
+                    throw new IllegalArgumentException("PLC 原始报文 ts 必须与 timestamps[0] 一致");
+                }
+            }
+        } else {
+            JsonNode ts = root.get("ts");
+            if (ts == null || !ts.isIntegralNumber() || ts.asLong() < 0) {
+                throw new IllegalArgumentException("PLC 原始报文省略 timestamps 时必须提供非负整数微秒 ts");
+            }
+            if (root.has("tsMode")) {
+                JsonNode tsMode = root.get("tsMode");
+                if (tsMode == null || !tsMode.isIntegralNumber()
+                        || (tsMode.asInt() != -1 && tsMode.asInt() != 0)) {
+                    throw new IllegalArgumentException("PLC 原始报文 tsMode 必须为 0 或 -1");
+                }
+            }
+            if (root.has("interval")) {
+                JsonNode interval = root.get("interval");
+                if (interval == null || !interval.isIntegralNumber()
+                        || interval.asLong() <= 0 || interval.asLong() > Integer.MAX_VALUE) {
+                    throw new IllegalArgumentException("PLC 原始报文 interval 必须为正整数");
+                }
+            } else if (sampleCount > 1) {
+                throw new IllegalArgumentException("PLC 多样本报文必须提供 timestamps 或明确 interval");
+            }
         }
         return new int[]{1, fields.size()};
+    }
+
+    private static void requireFiniteNumberOrBooleanArray(JsonNode arr, String path) {
+        for (int i = 0; i < arr.size(); i++) {
+            JsonNode el = arr.get(i);
+            if (el == null || el.isNull()) {
+                throw new IllegalArgumentException(path + "[" + i + "] 不能为 null");
+            }
+            if (el.isBoolean()) {
+                continue;
+            }
+            if (!el.isNumber() || !Double.isFinite(el.asDouble())) {
+                throw new IllegalArgumentException(path + "[" + i + "] 必须为有限数字或布尔值");
+            }
+        }
     }
 
     private static void requireFiniteNumberArray(JsonNode arr, String path, boolean allowNull) {

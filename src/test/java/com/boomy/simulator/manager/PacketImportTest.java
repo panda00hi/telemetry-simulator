@@ -1048,4 +1048,58 @@ class PacketImportTest {
             }
         }
     }
+
+    @Test
+    void supportsFieldPlcTsOnlyBooleansAndDaqOptionalIntervalAndTsModeZero() throws Exception {
+        var algorithms = new AlgorithmManager(new PlatformManager(mapper), mapper);
+        var simulation = new SimulationManager(new PacketGenerator(), mapper, algorithms);
+        var importer = new PacketImportManager(algorithms, simulation, mapper);
+
+        // 1. Field PLC single-sample packet: ts only + JSON boolean values + auto detect
+        JsonNode fieldPlc = mapper.readTree("""
+                {"ts":1791600000000000,"fields":["PLC_FEED_MOT_SPD_3","PLC_FEED_RUN_STATUS"],"values":[[12.5],[true]]}
+                """);
+        CustomPacketInspection plcIns = importer.inspect(new CustomPacketReq(
+                "auto", null, null, "PLC_CNFS", null, true, "field-plc.json", fieldPlc
+        ));
+        assertEquals("raw_plc", plcIns.detectedKind());
+        assertEquals("process/v1/collector/PLC_CNFS/telemetry/up", plcIns.topic());
+        assertTrue(plcIns.rewrittenTimestamp());
+        assertTrue(plcIns.payload().at("/values/1/0").isBoolean());
+        assertTrue(plcIns.payload().at("/values/1/0").asBoolean());
+
+        // Perturbation must preserve boolean channel values intact
+        ObjectNode plcCopy = (ObjectNode) fieldPlc.deepCopy();
+        importer.perturbPayload("raw_plc", plcCopy, 10.0);
+        assertTrue(plcCopy.at("/values/1/0").isBoolean());
+        assertTrue(plcCopy.at("/values/1/0").asBoolean());
+
+        // 2. Multi-sample PLC with explicit interval & tsMode=0
+        JsonNode multiPlcWithInterval = mapper.readTree("""
+                {"ts":1791600000000000,"interval":50000,"tsMode":0,"fields":["PLC_FEED_MOT_SPD_3"],"values":[[12.5,12.6]]}
+                """);
+        CustomPacketInspection multiPlcIns = importer.inspect(new CustomPacketReq(
+                "raw_plc", null, null, "PLC_CNFS", null, false, null, multiPlcWithInterval
+        ));
+        assertEquals("raw_plc", multiPlcIns.detectedKind());
+
+        // 3. Multi-sample PLC without timestamps or interval must fail
+        JsonNode badMultiPlc = mapper.readTree("""
+                {"ts":1791600000000000,"fields":["PLC_FEED_MOT_SPD_3"],"values":[[12.5,12.6]]}
+                """);
+        assertThrows(IllegalArgumentException.class, () -> importer.inspect(new CustomPacketReq(
+                "raw_plc", null, null, "PLC_CNFS", null, false, null, badMultiPlc
+        )));
+
+        // 4. Field DAQ packet omitting interval + tsMode=0
+        JsonNode fieldDaq = mapper.readTree("""
+                {"ts":1791600000000000,"tsMode":0,"fields":["HD202_MOTOR_ACC"],"values":[[0.12,0.15,0.11]]}
+                """);
+        CustomPacketInspection daqIns = importer.inspect(new CustomPacketReq(
+                "auto", null, null, "CAB05_R01_10K", null, true, "field-daq.json", fieldDaq
+        ));
+        assertEquals("raw_daq", daqIns.detectedKind());
+        assertEquals("process/v1/collector/CAB05_R01_10K/telemetry/up", daqIns.topic());
+        assertTrue(daqIns.rewrittenTimestamp());
+    }
 }

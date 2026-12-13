@@ -340,7 +340,7 @@ public class AlgorithmManager {
                 c = defaultCatalog();
             }
             if (c == null) {
-                throw new IllegalArgumentException("未找到指定的算法配置字典: " + catalogId);
+                throw new IllegalArgumentException("未找到指定的算法配置字典 (" + catalogId + ")，服务可能已重启，请点击「载入 86 组基准」或「同步主系统字典」");
             }
             return c;
         }
@@ -484,7 +484,6 @@ public class AlgorithmManager {
      * Tab 2 / 全厂推送及持续循环：严格按 1128 报文结构生成 jx / gy / control 三类主题报文。
      */
     public List<Packet> buildAllPackets(PushAllReq req, long tsUs, long elapsedSeconds) {
-        Catalog cat = catalog(req.catalogId());
         String producer = validateProducerCode((req.producerCode() != null && !req.producerCode().isBlank()) ? req.producerCode() : "ALG_SIM_01");
         String mode = (req.mode() != null && !req.mode().isBlank()) ? req.mode().trim().toLowerCase(Locale.ROOT) : "all";
         if (!ALLOWED_MODES.contains(mode)) {
@@ -512,6 +511,8 @@ public class AlgorithmManager {
         if ("control".equals(mode)) {
             return List.of(buildControlPacket(producer, req.control(), tsUs, addNoise));
         }
+
+        Catalog cat = catalog(req.catalogId());
 
         List<Group> selected = new ArrayList<>();
         for (Group g : cat.groups()) {

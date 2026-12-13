@@ -1,6 +1,6 @@
 {
   "version": "1128-v4",
-  "updatedAt": 1796407132501,
+  "updatedAt": "2026-12-10",
   "groups": [
     {
       "key": "FEED|H202|MECHANICAL_ANALYSIS_V1",
@@ -12250,13 +12250,28 @@
       "sourceType": "plc",
       "type": "process",
       "scoreMetric": "FILT_V116_PROCESS",
-      "length": 1,
+      "length": 2,
       "features": [
+        {
+          "id": "1104",
+          "code": "V116_PRES",
+          "name": "压力",
+          "seq": 0,
+          "type": "process",
+          "unit": "kPa",
+          "points": [
+            {
+              "id": 1289,
+              "code": "PLC_FILT_PRESS_5",
+              "name": "真空缓冲罐116V压力"
+            }
+          ]
+        },
         {
           "id": "20145",
           "code": "V116_LVL",
           "name": "液位",
-          "seq": 0,
+          "seq": 1,
           "type": "process",
           "unit": "mm",
           "points": [
@@ -12511,13 +12526,28 @@
       "sourceType": "plc",
       "type": "process",
       "scoreMetric": "FILT_V113_PROCESS",
-      "length": 1,
+      "length": 2,
       "features": [
+        {
+          "id": "1105",
+          "code": "V113_PRES",
+          "name": "压力",
+          "seq": 0,
+          "type": "process",
+          "unit": "kPa",
+          "points": [
+            {
+              "id": 1321,
+              "code": "PLC_FILT_PRESS_12",
+              "name": "吸干液接收槽2_113V压力"
+            }
+          ]
+        },
         {
           "id": "20161",
           "code": "V113_LVL",
           "name": "液位",
-          "seq": 0,
+          "seq": 1,
           "type": "process",
           "unit": "mm",
           "points": [

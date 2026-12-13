@@ -31,9 +31,15 @@
   const healthNames = ['0 · 正常', '1 · 关注', '2 · 预警', '3 · 报警'];
   const platform = () => {
     let base = 'http://127.0.0.1:18880';
+    let collectorsPath = '/api/v1/collectors/list';
+    let pointsPath = '/api/v1/points/list';
+    let mapping = {};
     try {
-      if (typeof project !== 'undefined' && project && project.platform && project.platform.baseUrl) {
-        base = project.platform.baseUrl;
+      if (typeof project !== 'undefined' && project && project.platform) {
+        if (project.platform.baseUrl) base = project.platform.baseUrl;
+        if (project.platform.collectorsPath) collectorsPath = project.platform.collectorsPath;
+        if (project.platform.pointsPath) pointsPath = project.platform.pointsPath;
+        if (project.platform.mapping && typeof project.platform.mapping === 'object') mapping = project.platform.mapping;
       }
     } catch (_) {}
     let token = '';
@@ -44,10 +50,10 @@
     } catch (_) {}
     return {
       baseUrl: base,
-      collectorsPath: '/api/v1/collectors/list',
-      pointsPath: '/api/v1/points/list',
+      collectorsPath,
+      pointsPath,
       bearerToken: token,
-      mapping: {}
+      mapping
     };
   };
   function profileKey() { return project.id + '|' + platformSignature(); }
@@ -85,7 +91,7 @@
   document.querySelectorAll('.nav-tabs [data-view]').forEach(b => b.onclick = () => switchView(b.dataset.view));
   $('sseClient').value = 'fieldlab-' + crypto.randomUUID().slice(0, 8);
 
-  /* 载入生产级 86 组算法字典基准 (39 机械 + 47 工艺，共 765 特征，1128 子系统分组) */
+  /* 载入生产级 86 组算法字典基准 (39 机械 + 47 工艺，共 767 特征，1128 子系统分组) */
   async function loadAlgorithmBaseline() {
     try {
       const res = await fetch('/baseline_algorithms.json');
@@ -596,11 +602,13 @@
   };
 
   async function ensureBrokerConnected() {
-    if (runtime && runtime.connected) return;
+    const expectedUri = window.fieldlabExpectedBrokerUri ? window.fieldlabExpectedBrokerUri() : null;
+    if (runtime && runtime.connected && (!expectedUri || !runtime.broker || runtime.broker === expectedUri)) return;
     const brokerLabel = `${project.broker.host}:${project.broker.port}`;
+    window.fieldlabEnsureBrokerPassword?.();
     notice(`正在连接 MQTT Broker (${brokerLabel})...`);
     try {
-      const pwd = secret().password || 'wd';
+      const pwd = secret().password ?? '';
       await api('/brokers/connect', { ...project.broker, password: pwd });
       await refreshStatus();
       notice('');
@@ -989,8 +997,9 @@
     const brokerText = $('algoBrokerText');
     if (brokerPill && brokerText) {
       const isConn = !!runtime?.connected;
+      const connectedLabel = window.fieldlabFormatBroker ? window.fieldlabFormatBroker(runtime?.broker) : `${project.broker.host}:${project.broker.port}`;
       brokerPill.className = 'badge-tag ' + (isConn ? 'success' : 'danger');
-      brokerText.textContent = isConn ? `MQTT 已连接 (${project.broker.port})` : 'MQTT 未连接 (点击连接)';
+      brokerText.textContent = isConn ? `MQTT 已连接 (${connectedLabel})` : 'MQTT 未连接 (点击连接)';
     }
   }
 
@@ -1002,8 +1011,9 @@
         await api('/brokers/disconnect', {});
         toast('已断开 MQTT 连接');
       } else {
+        window.fieldlabEnsureBrokerPassword?.();
         notice(`正在连接 MQTT Broker (${brokerLabel})...`);
-        await api('/brokers/connect', { ...project.broker, password: secret().password || 'wd' });
+        await api('/brokers/connect', { ...project.broker, password: secret().password ?? '' });
         notice('');
         toast(`⚡ MQTT Broker (${brokerLabel}) 连接成功`);
       }
@@ -1561,7 +1571,7 @@
 
         <div class="task-card-controls">
           ${isRaw
-            ? `<label class="task-inline-field"><span>采集器</span><input type="text" class="inp-code" data-task-field="collectorCode" data-id="${escapeHtml(task.taskId)}" value="${escapeHtml(task.collectorCode || '')}" placeholder="PLC_MAIN" maxlength="64" ${disabledAttr}></label>`
+            ? `<label class="task-inline-field"><span>采集器</span><input type="text" class="inp-code" data-task-field="collectorCode" data-id="${escapeHtml(task.taskId)}" value="${escapeHtml(task.collectorCode || '')}" placeholder="PLC_CNFS" maxlength="64" ${disabledAttr}></label>`
             : `<label class="task-inline-field"><span>生产者</span><input type="text" class="inp-code" data-task-field="producerCode" data-id="${escapeHtml(task.taskId)}" value="${escapeHtml(task.producerCode || 'JSON_REPLAY')}" placeholder="JSON_REPLAY" maxlength="64" ${disabledAttr}></label>`
           }
           <label class="task-inline-field"><span>间隔(ms)</span><input type="number" class="inp-ms" data-task-field="intervalMs" data-id="${escapeHtml(task.taskId)}" value="${escapeHtml(task.intervalMs)}" min="50" max="60000" step="50" ${disabledAttr}></label>
@@ -2833,7 +2843,7 @@
       const col = cols.find(c => String(c.id) === String(pt.collectorId) || (pt.collectorCode && c.code === pt.collectorCode));
       const baseCol = baselineCollectors.find(c => (pt.collectorCode && c.code === pt.collectorCode) || String(c.id) === String(pt.collectorId));
       const effCol = col || baseCol;
-      const type = effCol?.type || (pt.collectorCode === 'PLC_MAIN' ? 'plc' : 'daq');
+      const type = effCol?.type || (/^PLC_/i.test(pt.collectorCode || '') ? 'plc' : 'daq');
       const frequencyHz = type === 'daq'
         ? (effCol?.frequency || (effCol?.code?.endsWith('_200K') ? 200000 : 10000))
         : null;

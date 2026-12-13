@@ -277,8 +277,27 @@ class WorkbenchTest {
         assertTimeoutPreemptively(Duration.ofSeconds(8),()->{while(!done.getAsBoolean())Thread.sleep(10);});
     }
     // A small MQTT 3.1.1 test peer exercises actual TCP CONNECT, PUBLISH and PUBACK bytes across concurrent clients.
+    @Test void connectReportsClearDiagnosticForAuthFailureAndUnreachableBroker() throws Exception {
+        SimulationManager manager = new SimulationManager(generator, mapper, new AlgorithmManager(new PlatformManager(mapper)));
+        try (FakeBroker authFailBroker = new FakeBroker(4)) {
+            IllegalArgumentException authEx = assertThrows(IllegalArgumentException.class,
+                    () -> manager.connect(new BrokerReq("127.0.0.1", authFailBroker.port(), "dev1", "wrong", false)));
+            assertTrue(authEx.getMessage().contains("认证失败"), authEx.getMessage());
+            assertFalse(authEx.getMessage().contains("wrong"));
+        }
+
+        int closedPort;
+        try (ServerSocket tmp = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
+            closedPort = tmp.getLocalPort();
+        }
+        IllegalArgumentException netEx = assertThrows(IllegalArgumentException.class,
+                () -> manager.connect(new BrokerReq("127.0.0.1", closedPort, "dev1", "dev1", false)));
+        assertTrue(netEx.getMessage().contains("无法连接到 Broker"), netEx.getMessage());
+    }
+
     static class FakeBroker implements AutoCloseable {
         final ServerSocket server = new ServerSocket(0,50,InetAddress.getLoopbackAddress());
+        final int connackCode;
         final List<String> packets=new CopyOnWriteArrayList<>();
         final List<Integer> headers=new CopyOnWriteArrayList<>();
         final List<Long> receivedWallUs=new CopyOnWriteArrayList<>();
@@ -287,6 +306,10 @@ class WorkbenchTest {
         volatile Socket socket;
         final Thread thread;
         FakeBroker() throws Exception {
+            this(0);
+        }
+        FakeBroker(int connackCode) throws Exception {
+            this.connackCode = connackCode;
             thread = Thread.ofVirtual().start(() -> {
                 while (!server.isClosed()) {
                     try {
@@ -325,7 +348,7 @@ class WorkbenchTest {
                                 }
                             }
                         }
-                        out.write(new byte[]{0x20, 2, 0, 0});
+                        out.write(new byte[]{0x20, 2, 0, (byte) connackCode});
                         out.flush();
                     } else if ((header >> 4) == 3) {
                         int topicLen = ((data[0] & 255) << 8) | (data[1] & 255);

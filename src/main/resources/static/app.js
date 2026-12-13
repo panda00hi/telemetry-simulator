@@ -82,7 +82,7 @@ function newProject(name = '工艺系统 (WD-Process) 生产环境') {
       pointsPath: '/api/v1/points/list',
       mapping: { ...defaultMapping }
     },
-    broker: { host: '127.0.0.1', port: 1883, username: 'wd-process', tls: false },
+    broker: { host: '127.0.0.1', port: 1883, username: 'mock', tls: false },
     topicTemplate: topicDefault,
     assets: null,
     configs: {},
@@ -112,23 +112,26 @@ for (const p of projects) {
     }
   }
   if (p.broker) {
-    if (!p.broker.username || p.broker.username === 'mock') p.broker.username = 'wd-process';
+    if (!p.broker.username || p.broker.username === 'wd-process') p.broker.username = 'mock';
   }
-  // 迁移旧版多楼层 PLC (PLC_FLOOR_02..06) 缓存至统一 PLC_MAIN
-  const legacyPlcCodes = new Set(['PLC_FLOOR_02', 'PLC_FLOOR_03', 'PLC_FLOOR_04', 'PLC_FLOOR_05', 'PLC_FLOOR_06']);
+  // 迁移旧版 PLC (PLC_FLOOR_02..06 / 单路 PLC_MAIN) 缓存至最新 8 子系统 PLC 采集器
+  const legacyPlcCodes = new Set(['PLC_MAIN', 'PLC_FLOOR_02', 'PLC_FLOOR_03', 'PLC_FLOOR_04', 'PLC_FLOOR_05', 'PLC_FLOOR_06']);
+  const subsystemPlcCodes = ['PLC_CNFS', 'PLC_OAFS', 'PLC_ACFS', 'PLC_WSFS', 'PLC_RSFS', 'PLC_FILT', 'PLC_FTGT', 'PLC_CAS'];
   const hasLegacyPlcCollector = p.assets?.collectors?.some(c => legacyPlcCodes.has(c.code));
   if (hasLegacyPlcCollector) {
-    // 重置旧资产缓存，启动时自动载入最新 9 流 (8 DAQ + PLC_MAIN) 基线
+    // 重置旧资产缓存，启动时自动载入最新 16 流 (8 DAQ + 8 子系统 PLC) 基线
     p.assets = null;
   }
   if (Array.isArray(p.selected)) {
     const migratedSelected = [];
-    let addedPlcMain = false;
+    let addedSubsystemPlcs = false;
     for (const code of p.selected) {
       if (legacyPlcCodes.has(code)) {
-        if (!addedPlcMain) {
-          migratedSelected.push('PLC_MAIN');
-          addedPlcMain = true;
+        if (!addedSubsystemPlcs) {
+          for (const plcCode of subsystemPlcCodes) {
+            if (!migratedSelected.includes(plcCode)) migratedSelected.push(plcCode);
+          }
+          addedSubsystemPlcs = true;
         }
       } else if (!migratedSelected.includes(code)) {
         migratedSelected.push(code);
@@ -284,12 +287,49 @@ async function action(fn, button) {
 }
 
 function secret() {
-  if (!credentials.has(project.id)) credentials.set(project.id, { bearerToken: '', password: 'wd', brokerPassword: 'wd' });
+  if (!credentials.has(project.id)) {
+    credentials.set(project.id, { bearerToken: '', password: 'mock', brokerPassword: 'mock', userEntered: false });
+  }
   const cred = credentials.get(project.id);
-  if (!cred.password || cred.password === 'mock') cred.password = 'wd';
+  if (!cred.userEntered && (!cred.password || cred.password === 'wd')) {
+    cred.password = 'mock';
+  }
   cred.brokerPassword = cred.password;
   return cred;
 }
+
+function isLoopbackHost(host) {
+  const h = String(host || '').trim().toLowerCase();
+  return h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1';
+}
+
+function ensureBrokerPasswordReady() {
+  const cred = secret();
+  const user = String(project.broker?.username || '').trim();
+  const needsReenter = user && (user !== 'mock' || !isLoopbackHost(project.broker?.host));
+  if (needsReenter && !cred.userEntered) {
+    openSettings();
+    if ($('settingPassword')) $('settingPassword').value = '';
+    if ($('settingError')) {
+      $('settingError').textContent = '页面刷新后密码不会保存在本地，请重新填写当前 Broker 的密码并保存后再连接';
+    }
+    throw Error('请先在设置中重新填写 MQTT 密码并保存（刷新页面后密码需重新输入）');
+  }
+}
+function expectedBrokerUri() {
+  const h = String(project.broker?.host || '').trim();
+  const formattedHost = h.includes(':') && !h.startsWith('[') ? `[${h}]` : h;
+  return `${project.broker?.tls ? 'ssl' : 'tcp'}://${formattedHost}:${project.broker?.port}`;
+}
+
+function formatBrokerLabel(uri) {
+  if (!uri) return `${project.broker?.host || ''}:${project.broker?.port || ''}`;
+  return String(uri).replace(/^(tcp|ssl):\/\//i, '');
+}
+
+window.fieldlabEnsureBrokerPassword = ensureBrokerPasswordReady;
+window.fieldlabExpectedBrokerUri = expectedBrokerUri;
+window.fieldlabFormatBroker = formatBrokerLabel;
 
 function collectors() { return project.assets?.collectors || []; }
 function points(code) {
@@ -902,8 +942,12 @@ function updateRuntime() {
     }
   }
 
-  // Broker 状态与按钮
-  $('brokerStatus').textContent = runtime.connected ? `已连接 (${project.broker.port})` : runningCount ? '重连中' : '未连接';
+  // Broker 状态与按钮（展示后端实际连接的 host:port，防止多 IP 切换混淆）
+  const activeBrokerLabel = formatBrokerLabel(runtime.broker);
+  $('brokerStatus').textContent = runtime.connected ? `已连接 (${activeBrokerLabel})` : runningCount ? '重连中' : '未连接';
+  if ($('brokerAddress')) {
+    $('brokerAddress').textContent = runtime.connected && runtime.broker ? activeBrokerLabel : `${project.broker.host}:${project.broker.port}`;
+  }
   const brokerDot = $('brokerDot');
   if (brokerDot) brokerDot.className = 'status-dot ' + (runtime.connected ? 'active' : runningCount ? 'warning' : '');
 
@@ -1281,7 +1325,7 @@ if ($('deleteProject')) {
     invalidatePreview();
     await refreshStatus();
     await loadProductionBaseline();
-    toast('已重置为出厂默认配置与 9 流生产基线');
+    toast('已重置为出厂默认配置与 16 流生产基线');
   });
 }
 
@@ -1308,7 +1352,7 @@ $('settingsForm').onsubmit = async event => {
       tls: !!$('settingTls')?.checked
     };
     const pwd = $('settingPassword').value;
-    credentials.set(project.id, { bearerToken: $('settingToken').value, password: pwd, brokerPassword: pwd });
+    credentials.set(project.id, { bearerToken: $('settingToken').value, password: pwd, brokerPassword: pwd, userEntered: true });
     project.topicTemplate = topic;
     persist();
     invalidatePreview();
@@ -1352,15 +1396,15 @@ $('loadAssets').onclick = () => action(async () => {
   } catch (error) {
     assetReadState.set(project.id, 'failed');
     renderAssetState();
-    notice(`主系统 18880 暂未连接 (${error.message})，已为您保留出厂 9 流 507 测点生产基线供正常调测。`);
+    notice(`主系统 18880 暂未连接 (${error.message})，已为您保留出厂 16 流 507 测点生产基线供正常调测。`);
     toast('主系统未连接，继续使用离线生产基线', true);
   }
 }, $('loadAssets'));
 
-/* 载入出厂全量 9 采集流与 507 测点生产基线 */
+/* 载入出厂全量 16 采集流与 507 测点生产基线 */
 async function loadProductionBaseline() {
   action(async () => {
-    notice('正在载入全量 9 采集来源与 507 测点生产基线…');
+    notice('正在载入全量 16 采集来源与 507 测点生产基线…');
     const resp = await fetch('/baseline_assets.json');
     if (!resp.ok) throw new Error('基线文件未找到');
     const data = await resp.json();
@@ -1374,7 +1418,7 @@ async function loadProductionBaseline() {
     for (const c of data.collectors) {
       project.configs[c.code] = config(c.code);
     }
-    // 默认选中拥有物理测点的有效采集器 (8 DAQ + 1 PLC_MAIN)
+    // 默认选中拥有物理测点的有效采集器 (8 DAQ + 8 子系统 PLC)
     project.selected = data.collectors.filter(c => points(c.code).length > 0).map(c => c.code);
     currentCode = data.collectors[0].code;
     currentPoint = null;
@@ -1412,6 +1456,7 @@ $('noCollectorsBtn').onclick = () => {
 
 /* MQTT 连接 / 断开 */
 $('connectBroker').onclick = () => action(async () => {
+  ensureBrokerPasswordReady();
   await api('/brokers/connect', { ...project.broker, password: secret().password });
   await refreshStatus();
   toast(`⚡ MQTT Broker (${project.broker.host}:${project.broker.port}) 连接成功`);
@@ -1696,8 +1741,9 @@ if (copyBtn) {
 
 /* 核心启动逻辑：自动连接 MQTT，过滤掉无测点的采集器，确保 0 失败率 */
 async function startCodes(codes, once) {
-  if (!runtime.connected) {
+  if (!runtime.connected || (runtime.broker && runtime.broker !== expectedBrokerUri())) {
     const brokerLabel = `${project.broker.host}:${project.broker.port}`;
+    ensureBrokerPasswordReady();
     notice(`正在自动连接 MQTT Broker (${brokerLabel})...`);
     try {
       await api('/brokers/connect', { ...project.broker, password: secret().password });

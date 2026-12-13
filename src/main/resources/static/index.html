@@ -170,12 +170,12 @@
       <div class="station-pill" title="主系统 HTTP 接口 (wd-process 18880)">
         <span id="assetDot" class="status-dot"></span>
         <span class="station-label">主系统:</span>
-        <span id="assetStatus" class="station-val">基线就绪 (9流)</span>
+        <span id="assetStatus" class="station-val">基线就绪 (16流)</span>
         <button id="loadAssets" class="ghost-btn sm" title="从主系统 18880 同步真实资产">
           <svg class="icon sm"><use href="#icon-refresh-cw"></use></svg>
           <span>同步</span>
         </button>
-        <button id="demoBtn" class="ghost-btn sm" title="重载出厂 9 流 507 点基线">基线</button>
+        <button id="demoBtn" class="ghost-btn sm" title="重载出厂 16 流 507 点基线">基线</button>
       </div>
 
       <!-- Broker 状态 -->
@@ -259,7 +259,7 @@
         <svg class="icon sm" style="color:var(--text-faint);"><use href="#icon-layers"></use></svg>
         <span>来源:</span>
         <strong id="selectedStat">0</strong>
-        <span>/ <span id="totalCollectorsStat">9</span></span>
+        <span>/ <span id="totalCollectorsStat">16</span></span>
       </div>
       <span class="counter-divider"></span>
       <div class="counter-group">
@@ -705,18 +705,6 @@
             <span id="algoBrokerText">MQTT 连接中...</span>
           </button>
           <span id="algoLoopBadge" class="badge-running" hidden>● 推流中 (1s/50ms/1s)</span>
-          <div id="algoModeSwitcher" class="algo-mode-switcher header-mode-switcher" role="tablist" aria-label="算法仿真工作模式">
-            <button type="button" class="algo-mode-btn active" data-algo-view="synthetic" role="tab" aria-selected="true">
-              <svg class="icon sm"><use href="#icon-cpu"></use></svg>
-              <span>合成模拟 (86组)</span>
-              <span id="algoSyntheticLiveDot" class="mode-live-dot" hidden title="合成三轨引擎运行中"></span>
-            </button>
-            <button type="button" class="algo-mode-btn" data-algo-view="import" role="tab" aria-selected="false">
-              <svg class="icon sm"><use href="#icon-upload"></use></svg>
-              <span>JSON 回放池</span>
-              <span id="algoImportPoolBadge" class="mode-count-badge">0/0</span>
-            </button>
-          </div>
         </div>
         <div class="panel-header-actions">
           <button id="jumpSseFromTab2" class="ghost-btn sm" title="跳转至 Tab 3 核验主系统 SSE 接收">
@@ -734,8 +722,23 @@
         </div>
       </div>
 
-      <!-- 0. 顶部统一运行态总线横幅 (Live Bus Banner - 跨模式常驻可见) -->
+      <!-- 0. 顶部工作模式切换 + 统一运行态总线横幅 (跨模式常驻可见) -->
       <div id="algoLiveBus" class="algo-live-bus">
+        <div id="algoModeSwitcher" class="algo-mode-switcher" role="tablist" aria-label="算法仿真工作模式">
+          <button type="button" class="algo-mode-btn active" data-algo-view="synthetic" role="tab" aria-selected="true">
+            <svg class="icon sm"><use href="#icon-cpu"></use></svg>
+            <span>模拟生成 (86组)</span>
+            <span id="algoSyntheticLiveDot" class="mode-live-dot" hidden title="合成三轨引擎运行中"></span>
+          </button>
+          <button type="button" class="algo-mode-btn" data-algo-view="import" role="tab" aria-selected="false">
+            <svg class="icon sm"><use href="#icon-upload"></use></svg>
+            <span>JSON 加载回放</span>
+            <span id="algoImportPoolBadge" class="mode-count-badge">0/0</span>
+          </button>
+        </div>
+
+        <span class="live-bus-divider"></span>
+
         <div class="live-bus-engines">
           <!-- 合成三轨引擎状态槽 -->
           <div class="live-bus-slot" id="busSyntheticSlot">
@@ -1448,7 +1451,7 @@
           <textarea id="settingMapping" rows="4" style="width:100%; margin-top:4px; font-size:10px; font-family:var(--font-mono); background:var(--surface-subtle); border:1px solid var(--border); color:var(--text-main); border-radius:var(--radius-sm); padding:6px;"></textarea>
         </details>
 
-        <div class="deck-section-title" style="margin-top:6px;">MQTT Broker 认证 (默认 wd-process / wd)</div>
+        <div class="deck-section-title" style="margin-top:6px;">MQTT Broker 认证 (默认 mock / mock)</div>
         <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
           <div class="field-block">
             <label for="settingHost">Broker IP/域名</label>
@@ -1463,11 +1466,11 @@
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="field-block">
             <label for="settingUser">用户名</label>
-            <input id="settingUser" value="wd-process">
+            <input id="settingUser" value="mock">
           </div>
           <div class="field-block">
             <label for="settingPassword">密码</label>
-            <input id="settingPassword" type="password" value="wd">
+            <input id="settingPassword" type="password" value="mock">
           </div>
         </div>
 

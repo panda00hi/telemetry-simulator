@@ -28,9 +28,15 @@ import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken;
 import org.eclipse.paho.client.mqttv3.MqttAsyncClient;
 import org.eclipse.paho.client.mqttv3.MqttCallbackExtended;
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
+import org.eclipse.paho.client.mqttv3.MqttException;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.springframework.stereotype.Component;
+
+import javax.net.ssl.SSLException;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -48,9 +54,9 @@ import java.util.function.IntSupplier;
 @RequiredArgsConstructor
 public class SimulationManager {
     public static final int MAX_ALGORITHM_BYTES = 1_048_576;
-    public static final int MAX_RAW_BYTES = 16_777_216;
+    public static final int MAX_RAW_BYTES = 67_108_864;
     private static final int MAX_BATCHES_PER_COLLECTOR = 6;
-    private static final long MAX_BATCH_BYTES = 32_000_000L;
+    private static final long MAX_BATCH_BYTES = 128_000_000L;
     private static final long MAX_CLOCK_ROLLBACK_WAIT_US = 10_000_000L;
 
     private final PacketGenerator generator;
@@ -142,8 +148,56 @@ public class SimulationManager {
             log("", "info", "MQTT 已连接 " + uri);
         } catch (Exception ex) {
             config.clearSecret();
-            throw new IllegalArgumentException("MQTT 连接失败，请检查地址、端口、认证及 TLS 设置");
+            throw new IllegalArgumentException(describeConnectFailure(uri, ex));
         }
+    }
+
+    private static String describeConnectFailure(String uri, Exception ex) {
+        MqttException mqttEx = findCause(ex, MqttException.class);
+        if (mqttEx != null) {
+            switch (mqttEx.getReasonCode()) {
+                case MqttException.REASON_CODE_FAILED_AUTHENTICATION:
+                    return "MQTT 认证失败（用户名或密码错误），请在系统设置中重新核对用户名和密码（刷新页面后密码需重新填写）";
+                case MqttException.REASON_CODE_NOT_AUTHORIZED:
+                    return "MQTT 未授权（Broker 拒绝该账号或 ClientId 接入），请检查权限配置";
+                case MqttException.REASON_CODE_INVALID_CLIENT_ID:
+                    return "MQTT ClientId 被拒绝，请检查 Broker 接入规则";
+                default:
+                    break;
+            }
+        }
+        if (findCause(ex, SSLException.class) != null) {
+            return "MQTT TLS 握手失败 (" + uri + ")，请确认是否应关闭 TLS 或检查系统信任证书";
+        }
+        if (findCause(ex, UnknownHostException.class) != null) {
+            return "无法解析 Broker 主机地址 (" + uri + ")，请检查 IP 或域名拼写";
+        }
+        if (findCause(ex, ConnectException.class) != null || findCause(ex, SocketTimeoutException.class) != null) {
+            return "无法连接到 Broker (" + uri + ")，请检查 IP、端口、服务状态与防火墙";
+        }
+        String detail = mqttEx != null && mqttEx.getMessage() != null ? mqttEx.getMessage() : ex.getMessage();
+        return "MQTT 连接失败 (" + uri + ")" + (detail != null && !detail.isBlank() ? ": " + detail : "，请检查地址、端口、认证及 TLS 设置");
+    }
+
+    private static void publishWithConfirm(MqttAsyncClient mqtt, String topic, byte[] encoded) {
+        try {
+            mqtt.publish(topic, encoded, 1, false).waitForCompletion(5000);
+        } catch (Exception ex) {
+            MqttException mqttEx = findCause(ex, MqttException.class);
+            String detail = mqttEx != null && mqttEx.getMessage() != null
+                    ? mqttEx.getMessage()
+                    : (ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName());
+            throw new IllegalArgumentException("MQTT 发布失败 (" + topic + "): " + detail);
+        }
+    }
+
+    private static <T extends Throwable> T findCause(Throwable ex, Class<T> type) {
+        for (Throwable cur = ex; cur != null; cur = cur.getCause()) {
+            if (type.isInstance(cur)) {
+                return type.cast(cur);
+            }
+        }
+        return null;
     }
 
     private MqttAsyncClient openClient(BrokerConfig config, String clientId, String logCode) throws Exception {
@@ -233,7 +287,7 @@ public class SimulationManager {
             for (MqttAsyncClient mqtt : opened) {
                 closeClientQuietly(mqtt);
             }
-            throw new IllegalArgumentException("采集器独立 MQTT 通道连接失败，请检查 Broker 状态");
+            throw new IllegalArgumentException("采集器独立 MQTT 通道连接失败: " + describeConnectFailure(config.uri(), ex));
         }
         long staggerDaqCount = requests.stream().filter(r -> "daq".equals(r.type()) && r.publishMs() >= 500).count();
         int daqIndex = 0;
@@ -388,7 +442,7 @@ public class SimulationManager {
                 controlCount += count;
                 totalGroups += count;
             }
-            mqtt.publish(p.topic(), encoded, 1, false).waitForCompletion(5000);
+            publishWithConfirm(mqtt, p.topic(), encoded);
             algorithmPacketsSent.incrementAndGet();
         }
         algorithmGroupsSent.addAndGet(totalGroups);
@@ -710,7 +764,7 @@ public class SimulationManager {
         if (maxBytes > 0 && encoded.length > maxBytes) {
             throw new IllegalArgumentException("报文超过大小限制 (" + encoded.length + " / " + maxBytes + " bytes)");
         }
-        mqtt.publish(topic, encoded, 1, false).waitForCompletion(5000);
+        publishWithConfirm(mqtt, topic, encoded);
         customPacketsSent.incrementAndGet();
         if (!silentLog) {
             String tag = (logTag != null && !logTag.isBlank()) ? logTag : "custom";
@@ -800,7 +854,7 @@ public class SimulationManager {
                     phase = "running";
                     Packet packet = generator.generate(req, start, offset);
                     byte[] payload = mapper.writeValueAsBytes(packet.payload());
-                    if (payload.length > MAX_RAW_BYTES) throw new IllegalArgumentException("报文超过 16MB，请减少测点或点数");
+                    if (payload.length > MAX_RAW_BYTES) throw new IllegalArgumentException("报文超过 64MB，请减少测点或点数");
                     try {
                         mqttClient.publish(packet.topic(), payload, 1, false).waitForCompletion(5000);
                     } catch (Exception ex) {

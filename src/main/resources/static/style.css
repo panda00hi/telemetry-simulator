@@ -2392,13 +2392,17 @@ select option {
 .algo-live-bus {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 12px;
   flex-wrap: wrap;
   background: var(--surface-raised);
   border-bottom: 1px solid var(--border);
-  padding: 4px 12px;
+  padding: 6px 12px;
   flex-shrink: 0;
+}
+
+.live-bus-global-actions {
+  margin-left: auto;
 }
 
 .algo-live-bus.has-active {
@@ -2576,40 +2580,56 @@ select option {
 .algo-mode-switcher {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   background: var(--surface-subtle);
-  border: none;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-full);
   padding: 3px;
-  margin-left: 6px;
+  flex-shrink: 0;
 }
 
 .algo-mode-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 12px;
+  gap: 6px;
+  height: 28px;
+  padding: 0 14px;
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
   white-space: nowrap;
 }
 
-.algo-mode-btn:hover {
+.algo-mode-btn:hover:not(.active) {
   color: var(--text-main);
+  background: var(--surface-hover);
 }
 
 .algo-mode-btn.active {
-  background: var(--surface);
-  color: var(--text-main);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 2px 6px var(--accent-glow);
   font-weight: 600;
+}
+
+:root:not([data-theme="light"]) .algo-mode-btn.active {
+  color: #062823;
+}
+
+.algo-mode-btn.active .mode-count-badge {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+:root:not([data-theme="light"]) .algo-mode-btn.active .mode-count-badge {
+  background: rgba(6, 40, 35, 0.2);
+  color: #062823;
 }
 
 .mode-live-dot {

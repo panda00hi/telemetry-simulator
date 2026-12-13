@@ -35,10 +35,10 @@ Token 与 MQTT 密码只保留在当前页面内存，刷新页面后需重新�
 
 - PHM 业务时间统一微秒，采样间隔也是微秒；界面发送周期使用毫秒，明确换算。
 - DAQ 连续采集要求单包采样跨度不超过上报周期：`每包点数 × intervalUs <= publishMs × 1000`。生产连续满速率基准为等间隔完全对齐（如 10,000点/1000ms 或 200,000点/1000ms），开发调测阶段允许用户自主配置单包采样点数（如 10kHz 缩至 10点/包，200kHz 缩至 200点/包）以大幅降低测试流量。显式发送末点 `ts`、`tsMode=-1`、`interval`，在线正常调度时包间时间轴连续。
-- PLC 显式发送严格递增的 `timestamps`，同时使用首点作为包级 `ts`；不发送 `interval/tsMode`。全厂 410 个 PLC 测点已统一归并至单采集器 `PLC_MAIN`（全厂共 9 路采集流：8 DAQ + 1 `PLC_MAIN`，合计 507 测点）。默认每 50ms 上报 1 次（20Hz），开发调测支持配置低频上报（如每秒 2 次：publishMs=500ms 或 2点/包）。可设置间隔抖动，最大批次跨度必须小于上报周期。首批与重连首批时间轴不超前于生成时刻。
+- PLC 显式发送严格递增的 `timestamps`，同时使用首点作为包级 `ts`；不发送 `interval/tsMode`。全厂 410 个 PLC 测点按工艺子系统划分为 8 路采集器（`PLC_CNFS`/`PLC_OAFS`/`PLC_ACFS`/`PLC_WSFS`/`PLC_RSFS`/`PLC_FILT`/`PLC_FTGT`/`PLC_CAS`，全厂共 16 路采集流：8 DAQ + 8 PLC，合计 507 测点）。默认每 50ms 上报 1 次（20Hz），开发调测支持配置低频上报（如每秒 2 次：publishMs=500ms 或 2点/包）。可设置间隔抖动，最大批次跨度必须小于上报周期。首批与重连首批时间轴不超前于生成时刻。
 - 停止/重启会建立新的采样窗口；重连或明显落后时跳过积压时段，不追发无限历史数据。跳过时段会形成明确时间缺口。
 - MQTT 固定 QoS 1、retain=false。连接掉线时等待客户端自动重连；发布已提交但未收到确认时停止该采集器，避免工具自行重复重试整包。MQTT QoS 1 本身仍允许重复投递，目标平台须按其契约处理。
-- DAQ 每包 1～64 个测点、PLC 支持 `PLC_MAIN` 全量 410+ 测点；每通道 1～200000 点，总计不超过 10,000,000（1000 万）个数值，编码后最多 16MB（算法报文上限 1 MiB）；同时最多运行 100 台采集器。这是输入上限，不代表在任意机器上的吞吐保证。
+- DAQ 每包 1～64 个测点（默认 1 秒打包，上限支持手动扩展至现场 2 秒 400,000 点/通道）、PLC 支持单子系统全量测点；总计不超过 10,000,000（1000 万）个数值，编码后最多 64 MiB（算法报文上限 1 MiB）；同时最多运行 100 台采集器。这是输入上限，不代表在任意机器上的吞吐保证。
 - Broker 确认只表示 MQTT 确认。工具不伪造平台落库成功、算法结果或健康状态。
 
 ## 接入其他项目
@@ -74,7 +74,7 @@ src/test/                    协议、时间、网络与接口测试
 
 工作台有“01 采集推流 / 02 算法仿真 / 03 SSE 实时接收核验”三个页签，算法通道全面使用 **1128 新版报文协议**（详见 [接入契约](docs/INTEGRATION.md)）：
 
-1. **算法字典（86 组 · 9 工艺子系统 · 765 特征 · 128 条 PLC 输入绑定）**：离线基线已包含 9 个子系统（`CNFS`/`OAFS`/`RSFS`/`ACFS`/`WSFS`/`FILT`/`FTGT`/`CAS`/`NPCS`）及特征物理类别（板卡 `vib`/`current`/`voltage`/`ae`/`pressure`/`noise`/`temp`，PLC 统一 `process`；六台戽斗 `gy_feature` 为勺轮流量偏差/驱动转速/转速偏差率，F323 编码已对齐 `F323_VIB_RMS`），也可点击“同步主系统字典 (18880)”实时拉取（缺省 `seq` 时按基线精确回填组内位置）。
+1. **算法字典（86 组 · 9 工艺子系统 · 767 特征 · 130 条 PLC 输入绑定）**：离线基线已包含 9 个子系统（`CNFS`/`OAFS`/`RSFS`/`ACFS`/`WSFS`/`FILT`/`FTGT`/`CAS`/`NPCS`）及特征物理类别（板卡 `vib`/`current`/`voltage`/`ae`/`pressure`/`noise`/`temp`，PLC 统一 `process`；六台戽斗 `gy_feature` 为勺轮流量偏差/驱动转速/转速偏差率，过滤系统 `V116`/`V113` 含压力/液位两项特征，F323 编码已对齐 `F323_VIB_RMS`），也可点击“同步主系统字典 (18880)”实时拉取（缺省 `seq` 时按基线精确回填组内位置）。
 2. **三通道算法推送与持续循环**（`producerCode` 禁止为 `"PLATFORM"`，单包上限 1 MiB，线协议不含 `*_code_lst`）：
    - `jx`（状态表征）：按物理类别输出 `vib_feature`/`current_feature`/`voltage_feature`/`noise_feature`/`ae_feature`/`pressure_feature`/`temp_feature`、`jx_score`、`dq_score`、`health_state`、`fault_alarm_flag`、`data_len` 及可选相关性矩阵（`correlate_v2v`、`top10_v2v`、`correlate_v2v_name_lst`）；
    - `gy`（关键控制参数）：输出 `gy_feature`、`gy_score` 及子系统级 `feature_importance`（PLC 测点贡献度），严禁携带 `health_state` / `fault_alarm_flag`；
@@ -82,7 +82,7 @@ src/test/                    协议、时间、网络与接口测试
 3. **双模式 Tab 2 与多文件 JSON 基准回放任务池**：Tab 2 顶部常驻**统一运行态总线横幅**（并行展示“合成三轨引擎”与“JSON 基准回放池”的实时运行状态，并提供单引擎快停与“一键停止全部算法发送”按钮），以及**智能 Topic 冲突预警**（自动检测合成引擎与 JSON 任务之间、或多个 JSON 任务之间的 MQTT Topic 重叠并提供一键隔离或停机）。通过分段标签页在**合成算法模拟（86组全量 / 故障注入）**与**JSON 基准回放与微调（多文件任务池）**间无中断切换：
    - 支持一次选择或拖拽多个本地 `.json` 文件（如 `wd-process/inputs/1128/` 下的 `jx`/`gy`/`control` 真实样例）、新建空白粘贴任务或一键**“载入 1128 样例包”**（直接从内置预览引擎生成 `jx`/`gy`/`control` 三类回放任务），自动调用 `POST /api/v1/packets/inspect` 识别类型、解析 Topic、默认分配 `producerCode=JSON_REPLAY`（与合成引擎隔离）与按类型智能间隔（`jx`/`control`/`raw_*` 1000ms，`gy` 500ms），并保留局部报文非阻塞提示；
    - 支持按任务独立或批量**单次发送**、**启动/停止基准微调持续发送**（`POST /api/v1/packets/loop/start`、`POST /api/v1/packets/loop/stop`、`POST /api/v1/packets/loops/stop-all`、`GET /api/v1/packets/loops/status?includePayload=false`、`GET /api/v1/packets/loop/status?taskId=`），支持任务复制、基准 JSON 实时语法状态提示 + `Cmd/Ctrl+Enter` 快捷应用校验、格式化/下载/未保存提醒，以及轻量轮询下按需拉取并保留滚动位置刷新最新微调报文；全局顶部“全部停止”与运行警示横幅同步覆盖 JSON 回放池。
-4. **Tab 1 原始包联动与工作台效率**：支持测点关键字/数据类型/启用状态快速过滤、`PLC_MAIN` 410 点就地切换不重建列表、测点波形调谐 200ms 实时联动右侧示波器、底部监控台折叠态错误计数徽标与日志过滤、以及一键跳转 Tab 3 SSE 核验；工作台自动持久化当前页签/视图状态（不含敏感凭据），支持 `Alt+1/2/3` 切页、`/` 聚焦搜索、`Esc` 清空搜索；原始包联动算法同样统一输出 1128 子系统对象结构，保留来源原始包的微秒 `ts` 作为 `timestamp`。
+4. **Tab 1 原始包联动与工作台效率**：支持测点关键字/数据类型/启用状态快速过滤、多路子系统 PLC 测点就地切换不重建列表、测点波形调谐 200ms 实时联动右侧示波器、底部监控台折叠态错误计数徽标与日志过滤、以及一键跳转 Tab 3 SSE 核验；工作台自动持久化当前页签/视图状态（不含敏感凭据），支持 `Alt+1/2/3` 切页、`/` 聚焦搜索、`Esc` 清空搜索；原始包联动算法同样统一输出 1128 子系统对象结构，保留来源原始包的微秒 `ts` 作为 `timestamp`。
 5. **Tab 3 SSE 实时核验**：支持 `/api/v1/stream/points`（PLC `POINT_VALUES`）、`/api/v1/stream/hf/points`（高频板卡 `RAW_DATA`，同频限流：`≤10kHz` 最多 6 个、`>10kHz` 如 200kHz 仅限 1 个）、`/api/v1/stream/features`（`FEATURE_VALUES`）与 `/api/v1/stream/overview`（`OVERVIEW_SNAPSHOT`）四条通道，单图表模式自动铺满视口，支持 Bearer Token、自动重连、动态追加新到达测点/特征 ID 与原始帧日志暂停/继续。
 
 SSE经本地服务中转，支持同一平台Bearer认证，使用POST+fetch流接收具名事件；Token不写URL。前端可关闭自动重连；默认断线3秒后重连并保留筛选，重连不回放历史实时数据。切换项目或平台配置会关闭旧订阅、清空接收视图。清空视图仅影响本地观察，不修改平台数据。

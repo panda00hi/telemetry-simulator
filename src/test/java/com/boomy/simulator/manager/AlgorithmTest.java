@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -327,13 +328,13 @@ class AlgorithmTest {
     }
 
     @Test
-    void defaultBaselineCatalogLoads9Subsystems86Groups765FeaturesAndBuildsValid1128Payloads() throws Exception {
+    void defaultBaselineCatalogLoads9Subsystems86Groups767FeaturesAndBuildsValid1128Payloads() throws Exception {
         var algorithms = new AlgorithmManager(new PlatformManager(mapper));
         var catalog = algorithms.defaultCatalog();
         assertNotNull(catalog);
         assertEquals(86, catalog.groups().size());
         int totalFeatures = catalog.groups().stream().mapToInt(g -> g.features().size()).sum();
-        assertEquals(765, totalFeatures);
+        assertEquals(767, totalFeatures);
         long mechGroups = catalog.groups().stream().filter(g -> !AlgorithmManager.isPlcGroup(g)).count();
         long gyGroups = catalog.groups().stream().filter(AlgorithmManager::isPlcGroup).count();
         assertEquals(39, mechGroups);
@@ -488,29 +489,32 @@ class AlgorithmTest {
             assertThrows(IllegalArgumentException.class, () -> algorithms.validate(badFlag, "DAQ_A", Set.of("P")));
         }
 
-        // Baseline assets JSON integrity: 9 collectors (8 DAQ + 1 PLC_MAIN), 507 points (410 PLC_MAIN)
+        // Baseline assets JSON integrity: 16 collectors (8 DAQ + 8 subsystem PLC), 507 points (410 PLC)
         try (var in = getClass().getResourceAsStream("/static/baseline_assets.json")) {
             assertNotNull(in);
             JsonNode assets = mapper.readTree(in);
-            assertEquals(9, assets.path("collectors").size());
+            assertEquals(16, assets.path("collectors").size());
             assertEquals(507, assets.path("points").size());
-            long plcCollectorCount = 0;
+            Set<String> expectedPlcCollectors = Set.of(
+                    "PLC_CNFS", "PLC_OAFS", "PLC_ACFS", "PLC_WSFS",
+                    "PLC_RSFS", "PLC_FILT", "PLC_FTGT", "PLC_CAS"
+            );
+            Set<String> actualPlcCollectors = new HashSet<>();
             long daqCollectorCount = 0;
             for (JsonNode c : assets.path("collectors")) {
                 if ("plc".equals(c.path("type").asText())) {
-                    plcCollectorCount++;
-                    assertEquals("PLC_MAIN", c.path("code").asText());
+                    actualPlcCollectors.add(c.path("code").asText());
                 } else if ("daq".equals(c.path("type").asText())) {
                     daqCollectorCount++;
                 }
             }
             assertEquals(8, daqCollectorCount);
-            assertEquals(1, plcCollectorCount);
-            long plcMainPoints = 0;
+            assertEquals(expectedPlcCollectors, actualPlcCollectors);
+            long plcPoints = 0;
             for (JsonNode pt : assets.path("points")) {
-                if ("PLC_MAIN".equals(pt.path("collectorCode").asText())) plcMainPoints++;
+                if (expectedPlcCollectors.contains(pt.path("collectorCode").asText())) plcPoints++;
             }
-            assertEquals(410, plcMainPoints);
+            assertEquals(410, plcPoints);
         }
 
         // Baseline algorithms seq ordering integrity: 0-based contiguous per (component, type) for DAQ and per component for PLC
@@ -539,7 +543,7 @@ class AlgorithmTest {
             }
         }
         assertEquals(86, catalog.groups().size());
-        assertEquals(765, totalFeatures);
+        assertEquals(767, totalFeatures);
         try (var algIn = getClass().getResourceAsStream("/static/baseline_algorithms.json")) {
             assertNotNull(algIn);
             JsonNode algRoot = mapper.readTree(algIn);
@@ -551,8 +555,15 @@ class AlgorithmTest {
                     }
                 }
             }
-            assertEquals(128, plcBindings);
+            assertEquals(130, plcBindings);
         }
+
+        var v116Group = catalog.groups().stream().filter(g -> "FILT|V116|PROCESS_ANALYSIS_V1".equals(g.key())).findFirst().orElseThrow();
+        assertTrue(v116Group.features().stream().anyMatch(f -> "V116_PRES".equals(f.code()) && f.seq() == 0));
+        assertTrue(v116Group.features().stream().anyMatch(f -> "V116_LVL".equals(f.code()) && f.seq() == 1));
+        var v113Group = catalog.groups().stream().filter(g -> "FILT|V113|PROCESS_ANALYSIS_V1".equals(g.key())).findFirst().orElseThrow();
+        assertTrue(v113Group.features().stream().anyMatch(f -> "V113_PRES".equals(f.code()) && f.seq() == 0));
+        assertTrue(v113Group.features().stream().anyMatch(f -> "V113_LVL".equals(f.code()) && f.seq() == 1));
 
         var f323Group = catalog.groups().stream().filter(g -> "FTGT|F323|MECHANICAL_ANALYSIS_V1".equals(g.key())).findFirst().orElseThrow();
         assertTrue(f323Group.features().stream().anyMatch(f -> "F323_VIB_RMS".equals(f.code()) && f.seq() == 1));
